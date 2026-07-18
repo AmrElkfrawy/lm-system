@@ -1,8 +1,19 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 
-from api.models import Role
-from api.selectors import get_user_by_email
 from rest_framework import serializers
+
+from api.models import EducationLevel, Interest, Role, Skill
+from api.selectors import get_user_by_email
+
+
+def _validate_password_strength(value):
+    try:
+        validate_password(value)
+    except DjangoValidationError as exc:
+        raise serializers.ValidationError(list(exc.messages))
+    return value
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -24,9 +35,7 @@ class RegisterSerializer(serializers.Serializer):
         return value
 
     def validate_password(self, value):
-        if len(value) < 8:
-            raise serializers.ValidationError("Password must be at least 8 characters.")
-        return value
+        return _validate_password_strength(value)
 
     def validate(self, data):
         if data["password"] != data["confirm_password"]:
@@ -45,9 +54,99 @@ class LoginSerializer(serializers.Serializer):
         user = get_user_by_email(data["email"])
         if not user or not user.check_password(data["password"]):
             raise serializers.ValidationError({"error": "Invalid email or password."})
+        if not user.is_active:
+            raise serializers.ValidationError({"error": "This account is deactivated."})
         data["user"] = user
         return data
 
 
 class TokenRefreshSerializer(serializers.Serializer):
     refresh = serializers.CharField()
+
+
+class StudentProfileUpdateSerializer(serializers.Serializer):
+    first_name = serializers.CharField(max_length=150, required=False)
+    last_name = serializers.CharField(max_length=150, required=False)
+    bio = serializers.CharField(required=False, allow_blank=True)
+    education_level = serializers.ChoiceField(
+        choices=EducationLevel.choices, required=False, allow_blank=True
+    )
+    learning_goal = serializers.CharField(
+        max_length=255, required=False, allow_blank=True
+    )
+    interests = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=Interest.objects.all(), required=False
+    )
+
+
+class TeacherProfileUpdateSerializer(serializers.Serializer):
+    first_name = serializers.CharField(max_length=150, required=False)
+    last_name = serializers.CharField(max_length=150, required=False)
+    bio = serializers.CharField(required=False, allow_blank=True)
+    headline = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    years_of_experience = serializers.IntegerField(min_value=0, required=False)
+    website = serializers.URLField(required=False, allow_blank=True)
+    linkedin = serializers.URLField(required=False, allow_blank=True)
+    skills = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=Skill.objects.all(), required=False
+    )
+
+
+class AvatarSerializer(serializers.Serializer):
+    avatar = serializers.ImageField()
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    old_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True)
+    confirm_password = serializers.CharField(write_only=True)
+
+    def validate_new_password(self, value):
+        return _validate_password_strength(value)
+
+    def validate(self, data):
+        user = self.context["request"].user
+        if not user.check_password(data["old_password"]):
+            raise serializers.ValidationError(
+                {"old_password": "Current password is incorrect."}
+            )
+        if data["new_password"] != data["confirm_password"]:
+            raise serializers.ValidationError(
+                {"confirm_password": "Passwords do not match."}
+            )
+        return data
+
+
+class DeactivateSerializer(serializers.Serializer):
+    password = serializers.CharField(write_only=True)
+
+    def validate(self, data):
+        user = self.context["request"].user
+        if not user.check_password(data["password"]):
+            raise serializers.ValidationError({"password": "Password is incorrect."})
+        return data
+
+
+class ForgotPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class VerifyCodeSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    code = serializers.CharField(max_length=12)
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+    reset_token = serializers.CharField()
+    new_password = serializers.CharField(write_only=True)
+    confirm_password = serializers.CharField(write_only=True)
+
+    def validate_new_password(self, value):
+        return _validate_password_strength(value)
+
+    def validate(self, data):
+        if data["new_password"] != data["confirm_password"]:
+            raise serializers.ValidationError(
+                {"confirm_password": "Passwords do not match."}
+            )
+        return data

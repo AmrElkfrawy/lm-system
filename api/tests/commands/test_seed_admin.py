@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 
 from api.models import Role
+from api.tests.factories import UserFactory
 
 User = get_user_model()
 
@@ -44,12 +45,7 @@ def test_seed_admin_custom_name(capsys):
 
 @pytest.mark.django_db
 def test_seed_admin_existing_email_shows_warning(capsys):
-    User.objects.create_user(
-        email="existing@example.com",
-        first_name="Existing",
-        last_name="User",
-        password="test1234",
-    )
+    UserFactory(email="existing@example.com", first_name="Existing", last_name="User")
 
     call_command(
         "seed_admin",

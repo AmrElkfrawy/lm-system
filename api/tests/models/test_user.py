@@ -2,6 +2,7 @@ import pytest
 from django.contrib.auth import get_user_model
 
 from api.models import Role
+from api.tests.factories import AdminFactory, StudentFactory, TeacherFactory
 
 User = get_user_model()
 
@@ -62,23 +63,18 @@ def test_create_superuser():
 
 @pytest.mark.django_db
 def test_user_default_role_is_student():
+    # Exercises the model field default, so it must go through create_user.
     user = User.objects.create_user(
         email="student@example.com",
         first_name="John",
         last_name="Doe",
-        password="test1234",
     )
     assert user.role == Role.STUDENT
 
 
 @pytest.mark.django_db
 def test_user_has_role_helper():
-    user = User.objects.create_user(
-        email="teacher@example.com",
-        first_name="Jane",
-        last_name="Doe",
-        role=Role.TEACHER,
-    )
+    user = TeacherFactory()
     assert user.has_role(Role.TEACHER) is True
     assert user.has_role(Role.TEACHER, Role.ADMIN) is True
     assert user.has_role(Role.STUDENT) is False
@@ -86,15 +82,9 @@ def test_user_has_role_helper():
 
 @pytest.mark.django_db
 def test_user_role_properties():
-    student = User.objects.create_user(
-        email="s@example.com", first_name="S", last_name="S", role=Role.STUDENT
-    )
-    teacher = User.objects.create_user(
-        email="t@example.com", first_name="T", last_name="T", role=Role.TEACHER
-    )
-    admin = User.objects.create_user(
-        email="a@example.com", first_name="A", last_name="A", role=Role.ADMIN
-    )
+    student = StudentFactory()
+    teacher = TeacherFactory()
+    admin = AdminFactory()
 
     assert student.is_student and not student.is_teacher and not student.is_admin
     assert teacher.is_teacher and not teacher.is_student and not teacher.is_admin

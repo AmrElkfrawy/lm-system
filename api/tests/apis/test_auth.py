@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import status
 
 from api.models import Role
+from api.tests.factories import UserFactory
 
 User = get_user_model()
 
@@ -98,12 +99,7 @@ def test_register_short_password(api_client):
 
 @pytest.mark.django_db
 def test_register_duplicate_email(api_client):
-    User.objects.create_user(
-        email="existing@example.com",
-        first_name="Jane",
-        last_name="Doe",
-        password="securepass",
-    )
+    UserFactory(email="existing@example.com")
     payload = {
         "email": "existing@example.com",
         "password": "securepass",

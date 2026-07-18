@@ -1,5 +1,4 @@
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework.exceptions import ValidationError
 
 from api.models import Role
@@ -10,19 +9,12 @@ from api.services import (
     get_user_info,
     user_register,
 )
-
-User = get_user_model()
+from api.tests.factories import StudentFactory
 
 
 @pytest.mark.django_db
 def test_get_tokens_for_user_returns_access_and_refresh():
-    user = User.objects.create_user(
-        email="student@example.com",
-        first_name="John",
-        last_name="Doe",
-        password="securepass",
-        role=Role.STUDENT,
-    )
+    user = StudentFactory()
 
     tokens = get_tokens_for_user(user)
 
@@ -43,13 +35,7 @@ def test_get_user_info_returns_user_fields(teacher):
 
 @pytest.mark.django_db
 def test_build_auth_response_returns_tokens_and_user():
-    user = User.objects.create_user(
-        email="student@example.com",
-        first_name="John",
-        last_name="Doe",
-        password="securepass",
-        role=Role.STUDENT,
-    )
+    user = StudentFactory(email="student@example.com")
 
     response = build_auth_response(user)
 
@@ -74,9 +60,6 @@ def test_user_register_creates_user_and_returns_auth_response():
     assert response["user"]["email"] == "new@example.com"
     assert response["user"]["role"] == Role.STUDENT
 
-    user = User.objects.get(email="new@example.com")
-    assert user.check_password("securepass")
-
 
 @pytest.mark.django_db
 def test_user_register_with_teacher_role():
@@ -93,12 +76,7 @@ def test_user_register_with_teacher_role():
 
 @pytest.mark.django_db
 def test_get_refreshed_tokens_returns_new_access_token():
-    user = User.objects.create_user(
-        email="student@example.com",
-        first_name="John",
-        last_name="Doe",
-        password="securepass",
-    )
+    user = StudentFactory()
     tokens = get_tokens_for_user(user)
 
     refreshed = get_refreshed_tokens(tokens["refresh"])

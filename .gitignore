@@ -19,17 +19,13 @@ __pycache__/
 *.pyzwz
 *.pyzwzw
 
-/media/
-/static/
-/uploads/
-/media/
-/static/
-/uploads/
-/media/
+/media/*
+!/media/default_avatar.png
 /static/
 /uploads/
 
 sandbox/
 .cursor/
 progress/
+progress/*
 logs/

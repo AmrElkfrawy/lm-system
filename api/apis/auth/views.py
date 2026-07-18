@@ -1,21 +1,43 @@
 import logging
 
 from rest_framework import status
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from api.apis.auth.serializers import (
+    AvatarSerializer,
+    ChangePasswordSerializer,
+    DeactivateSerializer,
+    ForgotPasswordSerializer,
     LoginSerializer,
     RegisterSerializer,
+    ResetPasswordSerializer,
+    StudentProfileUpdateSerializer,
+    TeacherProfileUpdateSerializer,
     TokenRefreshSerializer,
+    VerifyCodeSerializer,
 )
+from api.models import Role
+from api.selectors import get_profile_for_user
 from api.services import (
     build_auth_response,
+    change_password,
+    deactivate_user,
     get_refreshed_tokens,
     get_user_info,
+    remove_avatar,
+    reset_password_with_token,
+    send_password_reset_code,
+    set_avatar,
+    update_student_profile,
+    update_teacher_profile,
     user_register,
+    verify_password_reset_code,
 )
+from api.services.profile import get_avatar_url
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +49,7 @@ class UserRegisterView(APIView):
         logger.info("User registration request from %s", request.data.get("email"))
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        auth_response = user_register(**serializer.validated_data)
+        auth_response = user_register(request=request, **serializer.validated_data)
         logger.info("User registered successfully: %s", request.data.get("email"))
         return Response(auth_response, status=status.HTTP_201_CREATED)
 
@@ -39,7 +61,7 @@ class UserLoginView(APIView):
         logger.info("User login request from %s", request.data.get("email"))
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        auth_response = build_auth_response(serializer.validated_data["user"])
+        auth_response = build_auth_response(serializer.validated_data["user"], request)
         logger.info("User logged in successfully: %s", request.data.get("email"))
         return Response(auth_response, status=status.HTTP_200_OK)
 
@@ -59,5 +81,132 @@ class UserMeView(APIView):
 
     def get(self, request, *args, **kwargs):
         return Response(
-            {"user": get_user_info(request.user)}, status=status.HTTP_200_OK
+            {"user": get_user_info(request.user, request)},
+            status=status.HTTP_200_OK,
+        )
+
+    def patch(self, request, *args, **kwargs):
+        user = request.user
+        if user.role == Role.STUDENT:
+            serializer = StudentProfileUpdateSerializer(data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            update_student_profile(user, serializer.validated_data)
+        elif user.role == Role.TEACHER:
+            serializer = TeacherProfileUpdateSerializer(data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            update_teacher_profile(user, serializer.validated_data)
+        else:
+            return Response(
+                {"detail": "This account type has no editable profile."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.refresh_from_db()
+        return Response(
+            {"user": get_user_info(user, request)}, status=status.HTTP_200_OK
+        )
+
+
+class AvatarView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request, *args, **kwargs):
+        profile = get_profile_for_user(request.user)
+        if profile is None:
+            return Response(
+                {"detail": "This account type has no avatar."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        serializer = AvatarSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        set_avatar(profile, serializer.validated_data["avatar"])
+        return Response(
+            {"avatar": get_avatar_url(profile, request)}, status=status.HTTP_200_OK
+        )
+
+    def delete(self, request, *args, **kwargs):
+        profile = get_profile_for_user(request.user)
+        if profile is None:
+            return Response(
+                {"detail": "This account type has no avatar."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        remove_avatar(profile)
+        return Response(
+            {"avatar": get_avatar_url(profile, request)}, status=status.HTTP_200_OK
+        )
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        serializer = ChangePasswordSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        change_password(request.user, serializer.validated_data["new_password"])
+        return Response(
+            {"detail": "Password changed successfully. Please log in again."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class DeactivateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        serializer = DeactivateSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        deactivate_user(request.user)
+        return Response(
+            {"detail": "Account deactivated."}, status=status.HTTP_200_OK
+        )
+
+
+class ForgotPasswordView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_forgot"
+
+    def post(self, request, *args, **kwargs):
+        serializer = ForgotPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        send_password_reset_code(serializer.validated_data["email"])
+        return Response(
+            {"detail": "If an account exists, a reset code has been sent."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class VerifyResetCodeView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_verify"
+
+    def post(self, request, *args, **kwargs):
+        serializer = VerifyCodeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        reset_token = verify_password_reset_code(
+            serializer.validated_data["email"], serializer.validated_data["code"]
+        )
+        return Response({"reset_token": reset_token}, status=status.HTTP_200_OK)
+
+
+class ResetPasswordView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        serializer = ResetPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        reset_password_with_token(
+            serializer.validated_data["reset_token"],
+            serializer.validated_data["new_password"],
+        )
+        return Response(
+            {"detail": "Password has been reset. Please log in."},
+            status=status.HTTP_200_OK,
         )

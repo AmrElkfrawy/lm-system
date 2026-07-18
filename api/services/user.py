@@ -1,10 +1,25 @@
+import hashlib
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import check_password, make_password
+from django.core.mail import send_mail
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 
 from api.models import Role
+from api.selectors import get_profile_for_user, get_user_by_email
+from api.services.profile import serialize_profile
 
 User = get_user_model()
+
+CODE_LENGTH = getattr(settings, "PASSWORD_RESET_CODE_LENGTH", 6)
+CODE_TTL_MINUTES = getattr(settings, "PASSWORD_RESET_CODE_TTL_MINUTES", 10)
+TOKEN_TTL_MINUTES = getattr(settings, "PASSWORD_RESET_TOKEN_TTL_MINUTES", 10)
+MAX_ATTEMPTS = getattr(settings, "PASSWORD_RESET_MAX_ATTEMPTS", 5)
 
 
 def get_tokens_for_user(user):
@@ -15,24 +30,29 @@ def get_tokens_for_user(user):
     }
 
 
-def get_user_info(user):
-    return {
+def get_user_info(user, request=None):
+    info = {
         "id": user.id,
         "email": user.email,
         "first_name": user.first_name,
         "last_name": user.last_name,
         "role": user.role,
     }
+    profile = get_profile_for_user(user)
+    profile_data = serialize_profile(profile, user.role, request)
+    if profile_data is not None:
+        info["profile"] = profile_data
+    return info
 
 
-def build_auth_response(user):
+def build_auth_response(user, request=None):
     return {
         "tokens": get_tokens_for_user(user),
-        "user": get_user_info(user),
+        "user": get_user_info(user, request),
     }
 
 
-def user_register(*, email, password, first_name, last_name, role=Role.STUDENT):
+def user_register(*, email, password, first_name, last_name, role=Role.STUDENT, request=None):
     user = User.objects.create_user(
         email=email,
         password=password,
@@ -40,7 +60,7 @@ def user_register(*, email, password, first_name, last_name, role=Role.STUDENT):
         last_name=last_name,
         role=role,
     )
-    return build_auth_response(user)
+    return build_auth_response(user, request)
 
 
 def get_refreshed_tokens(refresh_token):
@@ -49,7 +69,126 @@ def get_refreshed_tokens(refresh_token):
     except TokenError as exc:
         raise ValidationError({"refresh": str(exc)}) from exc
 
+    user_id = refresh.get("user_id")
+    iat = refresh.get("iat")
+    user = User.objects.filter(id=user_id).first()
+    if user is None or not user.is_active:
+        raise ValidationError({"refresh": "Token is no longer valid."})
+    if user.password_changed_at and iat is not None:
+        if int(user.password_changed_at.timestamp()) > int(iat):
+            raise ValidationError({"refresh": "Token is no longer valid."})
+
     return {
         "access": str(refresh.access_token),
         "refresh": refresh_token,
     }
+
+
+def change_password(user, new_password):
+    # We never issue a token in the same request as a password change (clients
+    # must re-authenticate), so stamping the exact change time minimises the
+    # window in which previously issued tokens remain valid.
+    user.set_password(new_password)
+    user.password_changed_at = timezone.now()
+    user.save(update_fields=["password", "password_changed_at"])
+    return user
+
+
+def deactivate_user(user):
+    user.is_active = False
+    user.save(update_fields=["is_active"])
+    return user
+
+
+def _hash_token(raw_token):
+    return hashlib.sha256(raw_token.encode()).hexdigest()
+
+
+def send_password_reset_code(email):
+    from api.models import PasswordResetCode
+
+    user = get_user_by_email(email)
+    if user is None or not user.is_active:
+        return
+
+    PasswordResetCode.objects.filter(user=user, is_used=False).update(is_used=True)
+
+    code = f"{secrets.randbelow(10 ** CODE_LENGTH):0{CODE_LENGTH}d}"
+    PasswordResetCode.objects.create(
+        user=user,
+        code_hash=make_password(code),
+        expires_at=timezone.now() + timedelta(minutes=CODE_TTL_MINUTES),
+    )
+
+    send_mail(
+        subject="Your password reset code",
+        message=(
+            f"Your password reset code is {code}. "
+            f"It expires in {CODE_TTL_MINUTES} minutes."
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+        fail_silently=False,
+    )
+
+
+def verify_password_reset_code(email, code):
+    from api.models import PasswordResetCode
+
+    generic_error = ValidationError({"code": "Invalid or expired code."})
+
+    user = get_user_by_email(email)
+    if user is None:
+        raise generic_error
+
+    record = (
+        PasswordResetCode.objects.filter(user=user, is_used=False, is_verified=False)
+        .order_by("-created_at")
+        .first()
+    )
+    if record is None or record.is_expired():
+        raise generic_error
+
+    if record.attempts >= MAX_ATTEMPTS:
+        record.is_used = True
+        record.save(update_fields=["is_used"])
+        raise generic_error
+
+    if not check_password(code, record.code_hash):
+        record.attempts += 1
+        if record.attempts >= MAX_ATTEMPTS:
+            record.is_used = True
+        record.save(update_fields=["attempts", "is_used"])
+        raise generic_error
+
+    reset_token = secrets.token_urlsafe(32)
+    record.reset_token_hash = _hash_token(reset_token)
+    record.is_verified = True
+    record.expires_at = timezone.now() + timedelta(minutes=TOKEN_TTL_MINUTES)
+    record.save(update_fields=["reset_token_hash", "is_verified", "expires_at"])
+
+    return reset_token
+
+
+def reset_password_with_token(reset_token, new_password):
+    from api.models import PasswordResetCode
+
+    record = (
+        PasswordResetCode.objects.filter(
+            reset_token_hash=_hash_token(reset_token),
+            is_verified=True,
+            is_used=False,
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    if record is None or record.is_expired():
+        raise ValidationError({"reset_token": "Invalid or expired reset token."})
+
+    user = record.user
+    change_password(user, new_password)
+
+    record.is_used = True
+    record.save(update_fields=["is_used"])
+
+    return user
