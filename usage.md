@@ -1,0 +1,819 @@
+# LMS Backend — Usage & Reference
+
+Complete guide to models, architecture, flows, and every API endpoint.
+
+---
+
+## Table of contents
+
+1. [Architecture](#architecture)
+2. [File structure](#file-structure)
+3. [Models](#models)
+4. [User flows](#user-flows)
+5. [REST API reference](#rest-api-reference)
+6. [WebSocket API reference](#websocket-api-reference)
+7. [Permissions cheat sheet](#permissions-cheat-sheet)
+8. [Common patterns for clients](#common-patterns-for-clients)
+
+---
+
+## Architecture
+
+The codebase follows a **layered Django pattern** so HTTP/WebSocket handlers stay thin and business rules live in one place.
+
+```
+Client (REST / WebSocket)
+        │
+        ▼
+   api/apis/          ← Views, serializers, URL routing (transport layer)
+        │
+        ├── api/selectors/   ← Read-only queries (no side effects)
+        └── api/services/    ← Writes, transactions, domain rules, broadcasts
+                │
+                ▼
+           api/models/       ← Database schema
+```
+
+**Why this split?**
+
+| Layer | Responsibility | Why separate |
+|-------|----------------|--------------|
+| **Models** | Tables, constraints, relations | Single source of truth for data shape |
+| **Selectors** | Optimized reads, filtering, annotations | Reusable queries; views don't embed ORM |
+| **Services** | Enroll, send message, reset password, etc. | Testable business logic; same rules for REST & WS |
+| **APIs** | HTTP status codes, serialization, permissions | Swap transport without touching domain |
+
+Real-time messaging adds **consumers** (`api/consumers/`) on top of services, using Redis channel layers to push events to connected clients.
+
+---
+
+## File structure
+
+```
+django-lms/
+├── config/
+│   ├── settings.py       # Django + DRF + JWT + Redis + email config
+│   ├── urls.py           # Root URL includes: auth, admin, courses, messaging
+│   ├── asgi.py           # HTTP + WebSocket (Channels + JWT middleware)
+│   └── wsgi.py           # WSGI fallback (not used when running Daphne)
+│
+├── api/
+│   ├── models/           # One file per domain entity (see Models section)
+│   ├── migrations/       # Django schema migrations
+│   │
+│   ├── selectors/        # Read queries
+│   │   ├── user.py       # get_user_by_email
+│   │   ├── profile.py    # get_profile_for_user
+│   │   ├── course.py     # get_published_courses, get_course_for_view, is_enrolled
+│   │   ├── enrollment.py # get_enrolled_courses
+│   │   ├── progress.py   # get_course_progress
+│   │   └── messaging.py  # conversations, messages, unread counts, presence partners
+│   │
+│   ├── services/         # Business logic
+│   │   ├── user.py       # Register, login tokens, OTP password reset
+│   │   ├── profile.py    # Profile updates, avatar, teacher verification
+│   │   ├── enrollment.py # enroll_student (free or paid)
+│   │   ├── payment.py    # Mock payment provider (Stripe-ready seam)
+│   │   ├── progress.py   # mark_lesson_complete / incomplete
+│   │   ├── messaging.py  # Chat requests, messages, receipts, broadcasts
+│   │   └── presence.py   # Redis-backed online state + DB last_seen
+│   │
+│   ├── apis/             # REST endpoints grouped by domain
+│   │   ├── auth/         # Register, login, me, password, avatar
+│   │   ├── admin/        # Admin-only ViewSets
+│   │   ├── courses/      # Catalog, enrollment, lessons, reviews, comments
+│   │   └── messaging/    # Chat, conversations, messages, presence REST
+│   │
+│   ├── consumers/        # WebSocket
+│   │   ├── chat.py       # ChatConsumer, TypingConsumer, PresenceConsumer
+│   │   └── middleware.py # JWT auth from query string or subprotocol
+│   │
+│   ├── routing.py        # WebSocket URL patterns
+│   ├── permissions.py    # IsStudent, IsCourseOwner, IsEnrolledOrPreview, etc.
+│   ├── authentication.py # JWT invalidation after password change
+│   ├── signals.py        # Auto-create StudentProfile / TeacherProfile on register
+│   ├── admin.py          # Django admin registrations
+│   └── tests/            # pytest (apis/, services/, models/, consumers/)
+│
+├── docker-compose.yml    # backend + postgres + redis
+├── dockerfile
+├── requirements.txt
+├── pytest.ini
+├── README.md             # Quick start
+└── usage.md              # This file
+```
+
+**Why `apis/` sub-packages?** Each domain (auth, courses, messaging, admin) owns its views, serializers, and URLs. Adding a new feature means adding a folder instead of one giant `views.py`.
+
+**Why `consumers/` separate from `apis/`?** WebSockets use async handlers and channel groups; keeping them apart avoids mixing sync REST with async WS code.
+
+**Why `progress/` docs in repo?** Historical phase notes (`progress/phase_*.md`) — optional reading, not required to run the app.
+
+---
+
+## Models
+
+### Auth & identity
+
+#### `User`
+Custom user model (email login, no username).
+
+| Field | Purpose |
+|-------|---------|
+| `email` | Unique login identifier |
+| `first_name`, `last_name` | Display name |
+| `role` | `student`, `teacher`, or `admin` |
+| `password_changed_at` | Invalidates old JWTs after password change |
+| `is_active` | Soft deactivation |
+
+**Why:** LMS needs three distinct personas with different API capabilities. Email-as-username fits a modern SPA/mobile client.
+
+#### `StudentProfile` / `TeacherProfile`
+One-to-one extension tables created automatically via signals when a user registers.
+
+| StudentProfile | TeacherProfile |
+|----------------|----------------|
+| bio, avatar, education_level, learning_goal | bio, avatar, headline, years_of_experience |
+| M2M → `Interest` | M2M → `Skill` |
+| | website, linkedin, `is_verified` |
+
+**Why:** Profile fields differ by role. Split tables avoid nullable columns that only apply to one role.
+
+#### `Interest` / `Skill`
+Normalized tags for student interests and teacher skills. Managed by admin; referenced by profile M2M.
+
+**Why:** Reusable catalog for filtering/recommendations later; admin controls vocabulary.
+
+#### `PasswordResetCode`
+Stores hashed OTP, attempt count, expiry, and one-time reset token after verification.
+
+**Why:** Secure password recovery without exposing whether an email exists (forgot endpoint always returns 200).
+
+#### `UserPresence`
+Persists `last_seen` timestamp in PostgreSQL when a user goes fully offline.
+
+**Why:** Online status lives in Redis (fast, ref-counted connections); last_seen is durable history for "last active" UI.
+
+---
+
+### Courses & content
+
+#### `Category`
+Course taxonomy (name, slug). Admin-managed.
+
+**Why:** Catalog filtering and organization on the public course list.
+
+#### `Course`
+A teachable product owned by one teacher.
+
+| Field | Purpose |
+|-------|---------|
+| `teacher` | Owning teacher |
+| `title`, `description`, `thumbnail` | Marketing & catalog |
+| `category` | Optional classification |
+| `price` | `0` = free |
+| `status` | `draft` or `published` |
+
+**Why:** Draft lets teachers build content before students see it. Price on the course drives enrollment/payment flow.
+
+#### `Section`
+Chapter/module within a course. Ordered container for lessons.
+
+**Why:** Real courses aren't flat lists; sections group lessons logically.
+
+#### `Lesson`
+Atomic learning unit (video or PDF file).
+
+| Field | Purpose |
+|-------|---------|
+| `content_type` | `video` or `pdf` |
+| `video` / `pdf` | File storage |
+| `duration_seconds` | UI progress bars |
+| `order` | Sort within section |
+| `is_free` | Preview without enrollment |
+
+**Why:** Supports mixed media. Free preview lessons drive conversion before purchase.
+
+---
+
+### Enrollment & commerce
+
+#### `Enrollment`
+Links `student` + `course`. Unique together.
+
+**Why:** Single source of truth for "can this student access paid content?"
+
+#### `Payment`
+Record of a course purchase (amount, status, provider, UUID reference).
+
+**Why:** Mock provider today (`create_payment` auto-completes). Same model works when you plug in Stripe: `initiate_payment` → gateway → `confirm_payment` → enroll.
+
+#### `LessonProgress`
+Per-student, per-lesson completion flag and `completed_at`.
+
+**Why:** Powers `/courses/{id}/progress/` percent-complete and resume UX.
+
+---
+
+### Social
+
+#### `Review`
+One review per student per course (rating 1–5, optional comment).
+
+**Why:** Trust signal on catalog; `average_rating` annotated on course list.
+
+#### `Comment`
+Lesson discussion with optional `parent` for **one level** of replies.
+
+**Why:** Q&A on lessons without infinite nesting complexity.
+
+---
+
+### Messaging
+
+#### `ChatRequest`
+Student/teacher asks to chat with another user (`pending` → `accepted` / `rejected`).
+
+**Why:** Users don't message strangers by default; consent gate before a conversation exists.
+
+#### `Conversation`
+Canonical 1:1 thread between two users (`user_a`, `user_b` with normalized pair ordering).
+
+**Why:** Enforces exactly one thread per user pair; `last_message_at` sorts the inbox.
+
+#### `ConversationParticipant`
+Per-user read cursor (`last_read_message`, `last_read_at`) for unread counts.
+
+**Why:** Sidebar badge counts messages after your last read pointer, excluding your own sends.
+
+#### `Message`
+Text and/or attachment (image, PDF, Word), optional `reply_to`, soft delete & edit flags.
+
+**Why:** Full chat UX with media; soft delete preserves thread integrity.
+
+#### `MessageReceipt`
+Per-recipient `delivered_at` and `seen_at`.
+
+**Why:** WhatsApp-style ticks; sender knows when message was delivered/read.
+
+---
+
+## User flows
+
+### 1. Registration & login
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant API as /api/auth/
+
+    C->>API: POST /register/ {email, password, role}
+    API-->>C: 201 {tokens, user}
+    Note over C: Store access + refresh tokens
+
+    C->>API: GET /me/ (Bearer access)
+    API-->>C: {user with profile}
+
+    C->>API: POST /token/refresh/ {refresh}
+    API-->>C: {tokens}
+```
+
+**Password reset (OTP):**
+
+1. `POST /password/forgot/` → email with 6-digit code (always 200)
+2. `POST /password/verify-code/` → `{reset_token}`
+3. `POST /password/reset/` → password updated; old JWTs invalid
+
+### 2. Teacher creates a course
+
+```mermaid
+flowchart LR
+    A[POST /courses/] --> B[Draft course created]
+    B --> C[POST /courses/id/sections/]
+    C --> D[POST /sections/id/lessons/]
+    D --> E[Upload video or PDF]
+    E --> F[PATCH course status=published]
+```
+
+Only **published** courses appear in the public catalog. Draft courses are visible to the owner and admins.
+
+### 3. Student enrolls & learns
+
+```mermaid
+flowchart TD
+    A[Browse GET /courses/] --> B{Free or paid?}
+    B -->|Free| C[POST /courses/id/enroll/]
+    B -->|Paid| D[POST /courses/id/purchase/]
+    C --> E[Enrollment created]
+    D --> F[Mock payment + enrollment]
+    E --> G[GET /lessons/id/ - content if enrolled or free preview]
+    G --> H[POST /lessons/id/complete/]
+    H --> I[GET /courses/id/progress/]
+```
+
+**Access rules for lesson content:**
+
+- Free preview lesson → anyone (even anonymous for content URL on some fields)
+- Paid lesson → enrolled student, course owner, or admin
+- Locked lessons return `is_locked: true` without `content_url`
+
+### 4. Reviews & comments
+
+1. Student completes enrollment → `POST /courses/{id}/reviews/` (once)
+2. Anyone can **read** reviews and lesson comments (public GET)
+3. Only enrolled students (or teacher/admin) can **post** comments
+4. Author edits own comment; author or course teacher deletes
+
+### 5. Messaging (chat request → conversation)
+
+```mermaid
+sequenceDiagram
+    participant A as User A
+    participant API as REST API
+    participant WS as WebSocket
+
+    A->>API: POST /chat-requests/ {receiver_id}
+    Note over API: Receiver sees pending list
+    API->>API: POST /chat-requests/id/accept/
+    Note over API: Conversation + 2 participants created
+
+    A->>WS: Connect ws/chat/?token=...
+    A->>API: POST /conversations/id/messages/
+    API-->>WS: message.new to conversation group
+
+    Note over API: POST /messages/id/seen/ or /conversations/id/read/
+```
+
+**Chat rules:**
+
+- Cannot message yourself or someone you already have a conversation with
+- Pending duplicate requests blocked; can re-send only after rejection
+- Accepting resolves opposite-direction pending requests too
+
+### 6. Presence
+
+1. Connect `ws/presence/?token=...` → user marked online (Redis ref-count)
+2. Partners in shared conversations receive `presence.update`
+3. Disconnect → offline + `last_seen` saved to DB
+4. REST fallback: `GET /presence/online/`, `GET /presence/users/{id}/last-seen/`
+
+---
+
+## REST API reference
+
+Base URL: `/api/`  
+Auth header (unless noted): `Authorization: Bearer <access_token>`
+
+### Auth — `/api/auth/`
+
+| Method | Path | Auth | Who | Purpose |
+|--------|------|------|-----|---------|
+| POST | `/register/` | Public | Anyone | Create account (student or teacher) |
+| POST | `/login/` | Public | Anyone | Get JWT tokens + user info |
+| POST | `/token/refresh/` | Public | Anyone | Refresh access token |
+| GET | `/me/` | Required | Any | Current user + profile |
+| PATCH | `/me/` | Required | Student/Teacher | Update profile fields |
+| POST | `/me/avatar/` | Required | Student/Teacher | Upload avatar (multipart) |
+| DELETE | `/me/avatar/` | Required | Student/Teacher | Reset to default avatar |
+| POST | `/password/change/` | Required | Any | Change password (revokes old tokens) |
+| POST | `/password/forgot/` | Public | Anyone | Send OTP email (rate limited 5/h) |
+| POST | `/password/verify-code/` | Public | Anyone | Verify OTP → reset_token (10/h) |
+| POST | `/password/reset/` | Public | Anyone | Set new password with reset_token |
+| POST | `/deactivate/` | Required | Any | Deactivate own account |
+
+**Register example:**
+
+```http
+POST /api/auth/register/
+Content-Type: application/json
+
+{
+  "email": "student@example.com",
+  "password": "SecurePass123",
+  "confirm_password": "SecurePass123",
+  "first_name": "Sam",
+  "last_name": "Student",
+  "role": "student"
+}
+```
+
+**Response:**
+
+```json
+{
+  "tokens": { "access": "...", "refresh": "..." },
+  "user": {
+    "id": 1,
+    "email": "student@example.com",
+    "first_name": "Sam",
+    "last_name": "Student",
+    "role": "student",
+    "profile": { "bio": "", "avatar": "/media/default_avatar.png", ... }
+  }
+}
+```
+
+---
+
+### Admin — `/api/admin/`
+
+All endpoints require **admin** role.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET/POST | `/users/` | List / create users |
+| GET/PATCH | `/users/{id}/` | View / update user |
+| POST | `/users/{id}/activate/` | Re-enable account |
+| POST | `/users/{id}/deactivate/` | Disable account |
+| POST | `/users/{id}/verify/` | Mark teacher as verified |
+| CRUD | `/categories/` | Course categories |
+| CRUD | `/interests/` | Student interest tags |
+| CRUD | `/skills/` | Teacher skill tags |
+
+**Why:** Platform operators manage taxonomy and users without Django admin UI.
+
+**List users with filters:**
+
+```http
+GET /api/admin/users/?role=teacher&is_active=true&search=tara
+```
+
+---
+
+### Courses — `/api/courses/`, `/api/sections/`, `/api/lessons/`
+
+#### Catalog & course CRUD
+
+| Method | Path | Auth | Who | Purpose |
+|--------|------|------|-----|---------|
+| GET | `/courses/` | Public | Anyone | Published catalog (filter, search, paginate) |
+| POST | `/courses/` | Required | Teacher/Admin | Create course (starts as draft) |
+| GET | `/courses/{id}/` | Public* | Anyone | Course detail + sections preview |
+| PATCH | `/courses/{id}/` | Required | Owner/Admin | Update course |
+| DELETE | `/courses/{id}/` | Required | Owner/Admin | Delete course |
+| GET | `/me/courses/` | Required | Student | Enrolled courses list |
+
+\*Draft courses return 404 unless requester is owner or admin.
+
+**Catalog query params:**
+
+- `?category=1` — filter by category
+- `?is_free=true` — free vs paid
+- `?search=python` — title/description search
+- `?ordering=-average_rating` — sort
+- `?page=2&page_size=12` — pagination
+
+**Create course (teacher):**
+
+```http
+POST /api/courses/
+Authorization: Bearer ...
+Content-Type: multipart/form-data
+
+title=Intro to Python
+description=Learn basics
+price=49.99
+category=1
+thumbnail=<file>
+```
+
+#### Enrollment & purchase
+
+| Method | Path | Auth | Who | Purpose |
+|--------|------|------|-----|---------|
+| POST | `/courses/{id}/enroll/` | Required | Student | Enroll in free course |
+| POST | `/courses/{id}/purchase/` | Required | Student | Pay (mock) + enroll |
+
+**Why two endpoints?** Clear intent: free enroll vs paid purchase. Purchase returns `{enrollment, payment}`.
+
+#### Progress
+
+| Method | Path | Auth | Who | Purpose |
+|--------|------|------|-----|---------|
+| GET | `/courses/{id}/progress/` | Required | Enrolled student or owner | Completion stats |
+
+**Response:**
+
+```json
+{
+  "total_lessons": 10,
+  "completed_lessons": 3,
+  "percent_complete": 30.0,
+  "completed_lesson_ids": [1, 2, 5]
+}
+```
+
+#### Sections (nested under course)
+
+| Method | Path | Auth | Who | Purpose |
+|--------|------|------|-----|---------|
+| GET | `/courses/{id}/sections/` | Public* | Anyone | List sections + lessons |
+| POST | `/courses/{id}/sections/` | Required | Owner/Admin | Add section |
+| GET | `/sections/{id}/` | Public* | Anyone | Section detail |
+| PATCH/DELETE | `/sections/{id}/` | Required | Owner/Admin | Update / delete |
+
+#### Lessons
+
+| Method | Path | Auth | Who | Purpose |
+|--------|------|------|-----|---------|
+| GET | `/sections/{id}/lessons/` | Public* | Anyone | List lessons in section |
+| POST | `/sections/{id}/lessons/` | Required | Owner/Admin | Create lesson |
+| GET | `/lessons/{id}/` | Public* | Anyone | Lesson detail (content if allowed) |
+| PATCH/DELETE | `/lessons/{id}/` | Required | Owner/Admin | Update / delete |
+| POST | `/lessons/{id}/complete/` | Required | Student | Mark complete |
+| POST | `/lessons/{id}/incomplete/` | Required | Student | Undo complete |
+
+**Create lesson:**
+
+```http
+POST /api/sections/3/lessons/
+Content-Type: multipart/form-data
+
+title=Variables
+content_type=video
+video=<file>
+duration_seconds=600
+is_free=false
+order=1
+```
+
+#### Reviews
+
+| Method | Path | Auth | Who | Purpose |
+|--------|------|------|-----|---------|
+| GET | `/courses/{id}/reviews/` | Public | Anyone | List reviews |
+| POST | `/courses/{id}/reviews/` | Required | Enrolled student | Submit review (once) |
+| GET/PATCH/DELETE | `/reviews/{id}/` | Public / Author | Author for write | Detail CRUD |
+
+**Submit review:**
+
+```json
+POST /api/courses/5/reviews/
+{ "rating": 5, "comment": "Excellent course!" }
+```
+
+#### Comments
+
+| Method | Path | Auth | Who | Purpose |
+|--------|------|------|-----|---------|
+| GET | `/lessons/{id}/comments/` | Public | Anyone | Thread list with replies |
+| POST | `/lessons/{id}/comments/` | Required | Enrolled / teacher / admin | Add comment or reply |
+| GET/PATCH/DELETE | `/comments/{id}/` | Public / Author | Author or moderator delete | Detail CRUD |
+
+**Reply (one level only):**
+
+```json
+POST /api/lessons/12/comments/
+{ "body": "Thanks!", "parent": 45 }
+```
+
+---
+
+### Messaging — `/api/chat-requests/`, `/api/conversations/`, `/api/messages/`, `/api/presence/`
+
+#### Chat requests
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| POST | `/chat-requests/` | Required | Ask to chat `{receiver_id}` |
+| GET | `/chat-requests/pending/` | Required | Incoming pending requests |
+| POST | `/chat-requests/{id}/accept/` | Receiver | Accept → creates conversation |
+| POST | `/chat-requests/{id}/reject/` | Receiver | Decline request |
+
+**Why:** Prevents unsolicited DMs. Receiver must accept before messaging.
+
+#### Conversations
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| GET | `/conversations/` | Required | Inbox list (latest message, unread) |
+| GET | `/conversations/unread-count/` | Required | Count of conversations with unread |
+| GET | `/conversations/{id}/` | Participant | Conversation detail |
+| POST | `/conversations/{id}/read/` | Participant | Mark all messages read |
+| GET | `/conversations/{id}/messages/` | Participant | Paginated message history |
+| POST | `/conversations/{id}/messages/` | Participant | Send message |
+
+**Send message:**
+
+```http
+POST /api/conversations/2/messages/
+Content-Type: application/json
+
+{ "text": "Hello!", "reply_to": null }
+```
+
+With attachment (multipart):
+
+```http
+POST /api/conversations/2/messages/
+Content-Type: multipart/form-data
+
+text=See attached
+attachment=<file>
+```
+
+Supported attachments: images (≤5 MB), PDF (≤10 MB), Word doc/docx (≤10 MB).
+
+#### Messages (flat)
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| POST | `/messages/{id}/seen/` | Participant | Mark single message seen |
+| PATCH | `/messages/{id}/` | Sender | Edit text |
+| DELETE | `/messages/{id}/` | Sender | Soft delete |
+
+#### Presence (REST)
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| GET | `/presence/online/` | Required | Online conversation partners |
+| GET | `/presence/users/{id}/last-seen/` | Required | Last seen (must share conversation) |
+
+---
+
+## WebSocket API reference
+
+Connect with JWT: `?token=<access_token>` or pass token as `Sec-WebSocket-Protocol`.
+
+| URL | Purpose |
+|-----|---------|
+| `ws://host/ws/chat/` | Message events, delivery acks |
+| `ws://host/ws/typing/{conversation_id}/` | Typing indicators |
+| `ws://host/ws/presence/` | Live online/offline for partners |
+
+### `ws/chat/`
+
+**On connect:** Joins `user_{your_id}` and every `conversation_{id}` you belong to.
+
+**Client → server:**
+
+```json
+{ "action": "delivered", "message_id": 42 }
+```
+
+**Server → client events:**
+
+| Event | When | Payload |
+|-------|------|---------|
+| `message.new` | Someone sends in open conversation | `{ "message": { ... } }` |
+| `message.edited` | Message edited | `{ "message": { ... } }` |
+| `message.deleted` | Message soft-deleted | `{ "message_id", "conversation_id" }` |
+
+**Why WebSocket + REST?** REST persists messages; WS pushes to clients already connected so UI updates without polling.
+
+### `ws/typing/{conversation_id}/`
+
+**Client → server:**
+
+```json
+{ "action": "typing.start" }
+{ "action": "typing.stop" }
+```
+
+**Server → others in conversation:**
+
+```json
+{
+  "event": "typing.start",
+  "conversation_id": 2,
+  "user_id": 5,
+  "first_name": "Tara",
+  "last_name": "Teacher"
+}
+```
+
+Sender does not receive their own typing event.
+
+### `ws/presence/`
+
+**On connect:** Marks you online; subscribes to partners' presence groups.
+
+**Server → client:**
+
+```json
+{
+  "event": "presence.update",
+  "user_id": 5,
+  "is_online": true,
+  "last_seen": "2026-07-18T22:00:00+00:00"
+}
+```
+
+---
+
+## Permissions cheat sheet
+
+| Permission | Rule |
+|------------|------|
+| `IsStudent` | Role is student |
+| `IsTeacher` | Role is teacher |
+| `IsAdmin` | Role is admin |
+| `IsTeacherOrAdmin` | Teacher or admin |
+| `IsCourseOwner` | Teacher owns course (or admin) |
+| `IsEnrolledOrPreview` | Free lesson, enrolled, owner, or admin |
+| `IsReviewAuthor` | Own review (or admin) |
+| `IsCommentAuthor` | Own comment (or admin) |
+| `IsCommentAuthorOrModerator` | Author, course teacher, or admin (delete) |
+| `IsChatRequestReceiver` | Receiver of chat request |
+| `IsConversationParticipant` | Member of conversation |
+| `IsMessageSender` | Sent the message (or admin) |
+
+---
+
+## Common patterns for clients
+
+### 1. Auth header on every request
+
+```javascript
+headers: { Authorization: `Bearer ${accessToken}` }
+```
+
+On 401, refresh token then retry once.
+
+### 2. Student journey
+
+1. Register → browse `/courses/` → enroll or purchase
+2. `/me/courses/` for dashboard
+3. `/courses/{id}/sections/` → `/lessons/{id}/` for content
+4. Mark complete → check `/courses/{id}/progress/`
+5. Leave review; comment on lessons
+
+### 3. Teacher journey
+
+1. Register as `teacher`
+2. Create course → add sections → upload lessons
+3. Publish (`status: published`)
+4. Monitor reviews; moderate comments on own courses
+
+### 4. Messaging client
+
+1. `POST /chat-requests/` → wait for accept
+2. Open `ws/chat/?token=...`
+3. Load history: `GET /conversations/{id}/messages/?page=1`
+4. Send via REST POST; listen for `message.new` on WS
+5. On open chat: `POST /conversations/{id}/read/`
+6. Optional: `ws/typing/{id}/` while composing
+
+### 5. File uploads
+
+Use `multipart/form-data` for:
+
+- Avatar, course thumbnail
+- Lesson video/PDF
+- Message attachments
+
+### 6. Error responses
+
+Most errors return:
+
+```json
+{ "detail": "Human-readable message." }
+```
+
+Validation errors:
+
+```json
+{ "field_name": ["Error message."] }
+```
+
+Common status codes: `400` validation, `401` auth, `403` forbidden, `404` not found, `409` conflict (duplicate enroll/review/chat request).
+
+---
+
+## HTTP status & business errors (messaging)
+
+| Situation | Status |
+|-----------|--------|
+| Chat with self | 400 |
+| Duplicate pending chat request | 409 |
+| Conversation already exists | 409 |
+| Not conversation participant | 404 |
+| Edit/delete someone else's message | 403 |
+| Empty message (no text or attachment) | 400 |
+
+---
+
+## Testing endpoints locally
+
+```bash
+# Login and save token
+curl -X POST http://localhost:8000/api/auth/login/ \
+  -H "Content-Type: application/json" \
+  -d '{"email":"student@example.com","password":"securepass"}'
+
+# List courses (public)
+curl http://localhost:8000/api/courses/
+
+# Authenticated inbox
+curl http://localhost:8000/api/conversations/ \
+  -H "Authorization: Bearer <access>"
+```
+
+Run full suite: `pytest`
+
+---
+
+## Related docs
+
+- [README.md](README.md) — Quick start, env vars, stack overview
+- `progress/phase_*.md` — Build-phase notes (optional)

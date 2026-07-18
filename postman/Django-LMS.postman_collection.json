@@ -1,0 +1,1176 @@
+{
+  "info": {
+    "_postman_id": "django-lms-api-collection",
+    "name": "Django LMS API",
+    "description": "Complete REST API collection for the Django LMS backend.\n\n**Setup**\n1. Import `Django-LMS.postman_environment.json`\n2. Run **Auth → Login** — tokens are saved automatically\n3. Other requests use Bearer `{{access_token}}`\n\n**WebSockets** (Postman WS tab or another client):\n- `ws://localhost:8000/ws/chat/?token={{access_token}}`\n- `ws://localhost:8000/ws/typing/{{conversation_id}}/?token={{access_token}}`\n- `ws://localhost:8000/ws/presence/?token={{access_token}}`\n\nSee [usage.md](../usage.md) for full reference.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "access_token", "value": "" },
+    { "key": "refresh_token", "value": "" },
+    { "key": "reset_token", "value": "" },
+    { "key": "course_id", "value": "1" },
+    { "key": "section_id", "value": "1" },
+    { "key": "lesson_id", "value": "1" },
+    { "key": "review_id", "value": "1" },
+    { "key": "comment_id", "value": "1" },
+    { "key": "chat_request_id", "value": "1" },
+    { "key": "conversation_id", "value": "1" },
+    { "key": "message_id", "value": "1" },
+    { "key": "user_id", "value": "1" },
+    { "key": "category_id", "value": "1" },
+    { "key": "receiver_id", "value": "2" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Registration, login, profile, password management.",
+      "item": [
+        {
+          "name": "Register (Student)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newstudent@example.com\",\n  \"password\": \"SecurePass123\",\n  \"confirm_password\": \"SecurePass123\",\n  \"first_name\": \"New\",\n  \"last_name\": \"Student\",\n  \"role\": \"student\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/register/",
+            "description": "Creates account and returns JWT tokens."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    const body = pm.response.json();",
+                  "    if (body.tokens) {",
+                  "        pm.collectionVariables.set('access_token', body.tokens.access);",
+                  "        pm.collectionVariables.set('refresh_token', body.tokens.refresh);",
+                  "        if (pm.environment.name) {",
+                  "            pm.environment.set('access_token', body.tokens.access);",
+                  "            pm.environment.set('refresh_token', body.tokens.refresh);",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register (Teacher)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newteacher@example.com\",\n  \"password\": \"SecurePass123\",\n  \"confirm_password\": \"SecurePass123\",\n  \"first_name\": \"New\",\n  \"last_name\": \"Teacher\",\n  \"role\": \"teacher\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/register/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    const body = pm.response.json();",
+                  "    if (body.tokens) {",
+                  "        pm.collectionVariables.set('access_token', body.tokens.access);",
+                  "        pm.collectionVariables.set('refresh_token', body.tokens.refresh);",
+                  "        if (pm.environment.name) {",
+                  "            pm.environment.set('access_token', body.tokens.access);",
+                  "            pm.environment.set('refresh_token', body.tokens.refresh);",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"student@example.com\",\n  \"password\": \"securepass\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/login/",
+            "description": "Run this first. Saves access_token and refresh_token to variables."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    const body = pm.response.json();",
+                  "    if (body.tokens) {",
+                  "        pm.collectionVariables.set('access_token', body.tokens.access);",
+                  "        pm.collectionVariables.set('refresh_token', body.tokens.refresh);",
+                  "        if (pm.environment.name) {",
+                  "            pm.environment.set('access_token', body.tokens.access);",
+                  "            pm.environment.set('refresh_token', body.tokens.refresh);",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/token/refresh/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "    if (body.tokens) {",
+                  "        pm.collectionVariables.set('access_token', body.tokens.access);",
+                  "        pm.collectionVariables.set('refresh_token', body.tokens.refresh);",
+                  "        if (pm.environment.name) {",
+                  "            pm.environment.set('access_token', body.tokens.access);",
+                  "            pm.environment.set('refresh_token', body.tokens.refresh);",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/me/"
+          }
+        },
+        {
+          "name": "Update Me (Student)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Learning Django\",\n  \"learning_goal\": \"Backend development\",\n  \"education_level\": \"bachelor\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/me/"
+          }
+        },
+        {
+          "name": "Upload Avatar",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "avatar",
+                  "type": "file",
+                  "description": "Select a local image file"
+                }
+              ]
+            },
+            "url": "{{base_url}}/api/auth/me/avatar/",
+            "description": "Multipart form-data. Student/Teacher only."
+          }
+        },
+        {
+          "name": "Delete Avatar",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/auth/me/avatar/"
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"old_password\": \"securepass\",\n  \"new_password\": \"NewSecurePass123\",\n  \"confirm_password\": \"NewSecurePass123\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/password/change/",
+            "description": "Revokes old JWTs. Log in again after."
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"student@example.com\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/password/forgot/",
+            "description": "Always returns 200. Check email or console for OTP."
+          }
+        },
+        {
+          "name": "Verify Reset Code",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"student@example.com\",\n  \"code\": \"123456\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/password/verify-code/",
+            "description": "Replace code with OTP from email."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "    if (body.reset_token) {",
+                  "        pm.collectionVariables.set('reset_token', body.reset_token);",
+                  "        if (pm.environment.name) pm.environment.set('reset_token', body.reset_token);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reset_token\": \"{{reset_token}}\",\n  \"new_password\": \"ResetPass123\",\n  \"confirm_password\": \"ResetPass123\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/password/reset/"
+          }
+        },
+        {
+          "name": "Deactivate Account",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"securepass\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/deactivate/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "description": "Requires admin role.",
+      "item": [
+        {
+          "name": "Users",
+          "item": [
+            {
+              "name": "List Users",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/admin/users/?role=teacher&search=",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "admin", "users", ""],
+                  "query": [
+                    { "key": "role", "value": "teacher" },
+                    { "key": "is_active", "value": "true", "disabled": true },
+                    { "key": "search", "value": "" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get User",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/admin/users/{{user_id}}/"
+              }
+            },
+            {
+              "name": "Update User",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"first_name\": \"Updated\",\n  \"last_name\": \"Name\",\n  \"role\": \"teacher\",\n  \"is_active\": true\n}"
+                },
+                "url": "{{base_url}}/api/admin/users/{{user_id}}/"
+              }
+            },
+            {
+              "name": "Activate User",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/admin/users/{{user_id}}/activate/"
+              }
+            },
+            {
+              "name": "Deactivate User",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/admin/users/{{user_id}}/deactivate/"
+              }
+            },
+            {
+              "name": "Verify Teacher",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/admin/users/{{user_id}}/verify/",
+                "description": "Sets teacher is_verified=true"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Categories",
+          "item": [
+            {
+              "name": "List Categories",
+              "request": { "method": "GET", "url": "{{base_url}}/api/admin/categories/" }
+            },
+            {
+              "name": "Create Category",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"name\": \"Programming\"\n}" },
+                "url": "{{base_url}}/api/admin/categories/"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('category_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('category_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Category",
+              "request": { "method": "GET", "url": "{{base_url}}/api/admin/categories/{{category_id}}/" }
+            },
+            {
+              "name": "Update Category",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"name\": \"Web Development\"\n}" },
+                "url": "{{base_url}}/api/admin/categories/{{category_id}}/"
+              }
+            },
+            {
+              "name": "Delete Category",
+              "request": { "method": "DELETE", "url": "{{base_url}}/api/admin/categories/{{category_id}}/" }
+            }
+          ]
+        },
+        {
+          "name": "Interests",
+          "item": [
+            {
+              "name": "List Interests",
+              "request": { "method": "GET", "url": "{{base_url}}/api/admin/interests/" }
+            },
+            {
+              "name": "Create Interest",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"name\": \"Machine Learning\"\n}" },
+                "url": "{{base_url}}/api/admin/interests/"
+              }
+            },
+            {
+              "name": "Get Interest",
+              "request": { "method": "GET", "url": "{{base_url}}/api/admin/interests/1/" }
+            },
+            {
+              "name": "Update Interest",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"name\": \"AI\"\n}" },
+                "url": "{{base_url}}/api/admin/interests/1/"
+              }
+            },
+            {
+              "name": "Delete Interest",
+              "request": { "method": "DELETE", "url": "{{base_url}}/api/admin/interests/1/" }
+            }
+          ]
+        },
+        {
+          "name": "Skills",
+          "item": [
+            {
+              "name": "List Skills",
+              "request": { "method": "GET", "url": "{{base_url}}/api/admin/skills/" }
+            },
+            {
+              "name": "Create Skill",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"name\": \"Django\"\n}" },
+                "url": "{{base_url}}/api/admin/skills/"
+              }
+            },
+            {
+              "name": "Get Skill",
+              "request": { "method": "GET", "url": "{{base_url}}/api/admin/skills/1/" }
+            },
+            {
+              "name": "Update Skill",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"name\": \"Python\"\n}" },
+                "url": "{{base_url}}/api/admin/skills/1/"
+              }
+            },
+            {
+              "name": "Delete Skill",
+              "request": { "method": "DELETE", "url": "{{base_url}}/api/admin/skills/1/" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Courses",
+      "description": "Catalog, enrollment, sections, lessons, progress, reviews, comments.",
+      "item": [
+        {
+          "name": "Catalog",
+          "item": [
+            {
+              "name": "List Courses (Public)",
+              "request": {
+                "auth": { "type": "noauth" },
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/courses/?page=1&page_size=12&ordering=-created_at",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "courses", ""],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "page_size", "value": "12" },
+                    { "key": "search", "value": "", "disabled": true },
+                    { "key": "category", "value": "{{category_id}}", "disabled": true },
+                    { "key": "is_free", "value": "true", "disabled": true },
+                    { "key": "ordering", "value": "-created_at" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Create Course",
+              "request": {
+                "method": "POST",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "title", "value": "Intro to Python", "type": "text" },
+                    { "key": "description", "value": "Learn Python basics", "type": "text" },
+                    { "key": "price", "value": "0", "type": "text" },
+                    { "key": "category", "value": "{{category_id}}", "type": "text" },
+                    { "key": "status", "value": "draft", "type": "text" },
+                    { "key": "thumbnail", "type": "file", "description": "Optional image" }
+                  ]
+                },
+                "url": "{{base_url}}/api/courses/",
+                "description": "Teacher/Admin only."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('course_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('course_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Course Detail",
+              "request": {
+                "auth": { "type": "noauth" },
+                "method": "GET",
+                "url": "{{base_url}}/api/courses/{{course_id}}/"
+              }
+            },
+            {
+              "name": "Update Course",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Intro to Python (Updated)\",\n  \"status\": \"published\",\n  \"price\": \"49.99\"\n}"
+                },
+                "url": "{{base_url}}/api/courses/{{course_id}}/",
+                "description": "Course owner or admin."
+              }
+            },
+            {
+              "name": "Delete Course",
+              "request": {
+                "method": "DELETE",
+                "url": "{{base_url}}/api/courses/{{course_id}}/"
+              }
+            },
+            {
+              "name": "My Enrolled Courses",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/me/courses/",
+                "description": "Student only."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Enrollment & Progress",
+          "item": [
+            {
+              "name": "Enroll (Free)",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/courses/{{course_id}}/enroll/",
+                "description": "Student only. Free courses."
+              }
+            },
+            {
+              "name": "Purchase (Paid)",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/courses/{{course_id}}/purchase/",
+                "description": "Student only. Mock payment + enrollment."
+              }
+            },
+            {
+              "name": "Course Progress",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/courses/{{course_id}}/progress/",
+                "description": "Enrolled student or course owner."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sections",
+          "item": [
+            {
+              "name": "List Sections",
+              "request": {
+                "auth": { "type": "noauth" },
+                "method": "GET",
+                "url": "{{base_url}}/api/courses/{{course_id}}/sections/"
+              }
+            },
+            {
+              "name": "Create Section",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Getting Started\",\n  \"order\": 1\n}"
+                },
+                "url": "{{base_url}}/api/courses/{{course_id}}/sections/"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('section_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('section_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Section",
+              "request": {
+                "auth": { "type": "noauth" },
+                "method": "GET",
+                "url": "{{base_url}}/api/sections/{{section_id}}/"
+              }
+            },
+            {
+              "name": "Update Section",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"title\": \"Chapter 1\",\n  \"order\": 1\n}" },
+                "url": "{{base_url}}/api/sections/{{section_id}}/"
+              }
+            },
+            {
+              "name": "Delete Section",
+              "request": {
+                "method": "DELETE",
+                "url": "{{base_url}}/api/sections/{{section_id}}/"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lessons",
+          "item": [
+            {
+              "name": "List Lessons",
+              "request": {
+                "auth": { "type": "noauth" },
+                "method": "GET",
+                "url": "{{base_url}}/api/sections/{{section_id}}/lessons/"
+              }
+            },
+            {
+              "name": "Create Lesson (Video)",
+              "request": {
+                "method": "POST",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "title", "value": "Variables and Types", "type": "text" },
+                    { "key": "caption", "value": "Introduction to variables", "type": "text" },
+                    { "key": "content_type", "value": "video", "type": "text" },
+                    { "key": "duration_seconds", "value": "600", "type": "text" },
+                    { "key": "order", "value": "1", "type": "text" },
+                    { "key": "is_free", "value": "false", "type": "text" },
+                    { "key": "video", "type": "file", "description": "mp4, mov, webm, mkv, avi" }
+                  ]
+                },
+                "url": "{{base_url}}/api/sections/{{section_id}}/lessons/"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('lesson_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('lesson_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Lesson",
+              "request": {
+                "auth": { "type": "noauth" },
+                "method": "GET",
+                "url": "{{base_url}}/api/lessons/{{lesson_id}}/"
+              }
+            },
+            {
+              "name": "Update Lesson",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Updated Lesson Title\",\n  \"is_free\": true\n}"
+                },
+                "url": "{{base_url}}/api/lessons/{{lesson_id}}/"
+              }
+            },
+            {
+              "name": "Delete Lesson",
+              "request": {
+                "method": "DELETE",
+                "url": "{{base_url}}/api/lessons/{{lesson_id}}/"
+              }
+            },
+            {
+              "name": "Mark Complete",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/lessons/{{lesson_id}}/complete/",
+                "description": "Student. Must be enrolled or lesson is free preview."
+              }
+            },
+            {
+              "name": "Mark Incomplete",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/lessons/{{lesson_id}}/incomplete/"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reviews",
+          "item": [
+            {
+              "name": "List Course Reviews",
+              "request": {
+                "auth": { "type": "noauth" },
+                "method": "GET",
+                "url": "{{base_url}}/api/courses/{{course_id}}/reviews/"
+              }
+            },
+            {
+              "name": "Create Review",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Great course!\"\n}"
+                },
+                "url": "{{base_url}}/api/courses/{{course_id}}/reviews/",
+                "description": "Enrolled student. One review per course."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('review_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('review_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Review",
+              "request": {
+                "auth": { "type": "noauth" },
+                "method": "GET",
+                "url": "{{base_url}}/api/reviews/{{review_id}}/"
+              }
+            },
+            {
+              "name": "Update Review",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Updated review\"\n}"
+                },
+                "url": "{{base_url}}/api/reviews/{{review_id}}/"
+              }
+            },
+            {
+              "name": "Delete Review",
+              "request": {
+                "method": "DELETE",
+                "url": "{{base_url}}/api/reviews/{{review_id}}/"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comments",
+          "item": [
+            {
+              "name": "List Lesson Comments",
+              "request": {
+                "auth": { "type": "noauth" },
+                "method": "GET",
+                "url": "{{base_url}}/api/lessons/{{lesson_id}}/comments/"
+              }
+            },
+            {
+              "name": "Create Comment",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"Great explanation!\"\n}"
+                },
+                "url": "{{base_url}}/api/lessons/{{lesson_id}}/comments/"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('comment_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('comment_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reply to Comment",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"Thanks!\",\n  \"parent\": 1\n}"
+                },
+                "url": "{{base_url}}/api/lessons/{{lesson_id}}/comments/",
+                "description": "One level of replies. Set parent to top-level comment id."
+              }
+            },
+            {
+              "name": "Get Comment",
+              "request": {
+                "auth": { "type": "noauth" },
+                "method": "GET",
+                "url": "{{base_url}}/api/comments/{{comment_id}}/"
+              }
+            },
+            {
+              "name": "Update Comment",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"body\": \"Edited comment\"\n}" },
+                "url": "{{base_url}}/api/comments/{{comment_id}}/"
+              }
+            },
+            {
+              "name": "Delete Comment",
+              "request": {
+                "method": "DELETE",
+                "url": "{{base_url}}/api/comments/{{comment_id}}/",
+                "description": "Author, course teacher, or admin."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Messaging",
+      "description": "Chat requests, conversations, messages, presence.",
+      "item": [
+        {
+          "name": "Chat Requests",
+          "item": [
+            {
+              "name": "Send Chat Request",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"receiver_id\": {{receiver_id}}\n}"
+                },
+                "url": "{{base_url}}/api/chat-requests/"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('chat_request_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('chat_request_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "List Pending Requests",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/chat-requests/pending/"
+              }
+            },
+            {
+              "name": "Accept Chat Request",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/chat-requests/{{chat_request_id}}/accept/"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "    const body = pm.response.json();",
+                      "    if (body.conversation_id) {",
+                      "        pm.collectionVariables.set('conversation_id', String(body.conversation_id));",
+                      "        if (pm.environment.name) pm.environment.set('conversation_id', String(body.conversation_id));",
+                      "    }",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject Chat Request",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/chat-requests/{{chat_request_id}}/reject/"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conversations",
+          "item": [
+            {
+              "name": "List Conversations",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/conversations/"
+              }
+            },
+            {
+              "name": "Unread Conversations Count",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/conversations/unread-count/"
+              }
+            },
+            {
+              "name": "Get Conversation",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/conversations/{{conversation_id}}/"
+              }
+            },
+            {
+              "name": "Mark Conversation Read",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/conversations/{{conversation_id}}/read/"
+              }
+            },
+            {
+              "name": "List Messages",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/conversations/{{conversation_id}}/messages/?page=1&page_size=30",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "conversations", "{{conversation_id}}", "messages", ""],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "page_size", "value": "30" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Send Message (Text)",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"text\": \"Hello!\",\n  \"reply_to\": null\n}"
+                },
+                "url": "{{base_url}}/api/conversations/{{conversation_id}}/messages/"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('message_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('message_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Send Message (Attachment)",
+              "request": {
+                "method": "POST",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "text", "value": "See attached file", "type": "text" },
+                    { "key": "attachment", "type": "file", "description": "Image, PDF, or Word doc" }
+                  ]
+                },
+                "url": "{{base_url}}/api/conversations/{{conversation_id}}/messages/"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('message_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('message_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Messages",
+          "item": [
+            {
+              "name": "Mark Message Seen",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/messages/{{message_id}}/seen/",
+                "description": "Recipient only."
+              }
+            },
+            {
+              "name": "Edit Message",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"text\": \"Edited message text\"\n}" },
+                "url": "{{base_url}}/api/messages/{{message_id}}/",
+                "description": "Sender only."
+              }
+            },
+            {
+              "name": "Delete Message",
+              "request": {
+                "method": "DELETE",
+                "url": "{{base_url}}/api/messages/{{message_id}}/",
+                "description": "Sender only. Soft delete."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Presence",
+          "item": [
+            {
+              "name": "Online Partners",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/presence/online/"
+              }
+            },
+            {
+              "name": "User Last Seen",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/presence/users/{{user_id}}/last-seen/"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "WebSocket Reference",
+      "description": "Use Postman WebSocket tab or another WS client. Connect with ?token={{access_token}}\n\nChat send: {\"action\":\"delivered\",\"message_id\":1}\nTyping send: {\"action\":\"typing.start\"} or typing.stop",
+      "item": [
+        {
+          "name": "Chat WS",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/me/",
+            "description": "Connect to:\nws://localhost:8000/ws/chat/?token={{access_token}}\n\nEvents: message.new, message.edited, message.deleted"
+          }
+        },
+        {
+          "name": "Typing WS",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/me/",
+            "description": "Connect to:\nws://localhost:8000/ws/typing/{{conversation_id}}/?token={{access_token}}"
+          }
+        },
+        {
+          "name": "Presence WS",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/me/",
+            "description": "Connect to:\nws://localhost:8000/ws/presence/?token={{access_token}}\n\nEvents: presence.update"
+          }
+        }
+      ]
+    }
+  ]
+}

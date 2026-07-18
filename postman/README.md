@@ -1,0 +1,52 @@
+# Postman Collection
+
+Import both files into Postman:
+
+1. **`Django-LMS.postman_collection.json`** — all REST endpoints (~70 requests)
+2. **`Django-LMS.postman_environment.json`** — local variables (`base_url`, tokens, IDs)
+
+## Quick start
+
+1. Select the **Django LMS — Local** environment
+2. Run **Auth → Login** (edit email/password if needed)
+3. Tokens are saved automatically to `access_token` and `refresh_token`
+4. Run any other request — Bearer auth is applied at collection level
+
+## Variables (auto-saved by test scripts)
+
+| Variable | Set by |
+|----------|--------|
+| `access_token`, `refresh_token` | Login, Register, Refresh |
+| `reset_token` | Verify Reset Code |
+| `course_id` | Create Course |
+| `section_id` | Create Section |
+| `lesson_id` | Create Lesson |
+| `review_id` | Create Review |
+| `comment_id` | Create Comment |
+| `chat_request_id` | Send Chat Request |
+| `conversation_id` | Accept Chat Request |
+| `message_id` | Send Message |
+| `category_id` | Create Category |
+
+Update `receiver_id`, `user_id`, etc. manually in the environment as needed.
+
+## WebSockets
+
+Use Postman's **WebSocket** tab (or another client):
+
+```
+ws://localhost:8000/ws/chat/?token={{access_token}}
+ws://localhost:8000/ws/typing/{{conversation_id}}/?token={{access_token}}
+ws://localhost:8000/ws/presence/?token={{access_token}}
+```
+
+See the **WebSocket Reference** folder in the collection for event details.
+
+## Suggested flow
+
+1. **Admin** → Create Category  
+2. **Auth** → Login as teacher  
+3. **Courses** → Create Course → Create Section → Create Lesson → Update Course (publish)  
+4. **Auth** → Login as student  
+5. **Courses** → Enroll → Mark Complete → Create Review  
+6. **Messaging** → Send Chat Request → (login as receiver) Accept → Send Message
