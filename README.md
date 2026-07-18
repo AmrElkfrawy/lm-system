@@ -99,12 +99,85 @@ See **[usage.md](usage.md)** for full documentation: every model, file structure
 | `ws/typing/{id}/` | Typing indicators |
 | `ws/presence/` | Live online/offline updates |
 
-## Testing
+## Common commands
+
+The backend service in `docker-compose.yml` is named `backend`. Run one-off commands with
+`docker compose run --rm backend sh -c "..."` (no lingering container) or, if the stack is already
+up, `docker compose exec backend sh -c "..."`. Local (venv) equivalents are listed alongside.
+
+### Linting & formatting (black)
 
 ```bash
+# Format all code
+docker compose run --rm backend sh -c "black ."
+
+# Check only, no changes (useful in CI)
+docker compose run --rm backend sh -c "black --check ."
+
+# Local
+black .
+black --check .
+```
+
+### Testing (pytest)
+
+```bash
+# Full suite
+docker compose run --rm backend sh -c "pytest"
+
+# Verbose
+docker compose run --rm backend sh -c "pytest -v"
+
+# A single file or test
+docker compose run --rm backend sh -c "pytest api/tests/apis/test_auth.py -v"
+docker compose run --rm backend sh -c "pytest api/tests/apis/test_courses.py::test_list_courses"
+
+# Local
 pytest
-# or a subset:
 pytest api/tests/apis/test_auth.py api/tests/apis/test_courses.py -v
+```
+
+### Migrations
+
+```bash
+# Create migrations after changing models
+docker compose run --rm backend sh -c "python manage.py makemigrations"
+
+# Apply migrations
+docker compose run --rm backend sh -c "python manage.py migrate"
+
+# Local
+python manage.py makemigrations
+python manage.py migrate
+```
+
+> The `backend` service already runs `migrate` on startup (see `docker-compose.yml`), so you mainly
+> need `makemigrations` after editing models, then restart or run `migrate`.
+
+### Seeding an admin
+
+```bash
+docker compose run --rm backend sh -c "python manage.py seed_admin \
+  --email admin@example.com --password YourSecurePass1"
+
+# Local
+python manage.py seed_admin --email admin@example.com --password YourSecurePass1
+```
+
+### Other useful commands
+
+```bash
+# Wait for the database to be ready (used in container startup)
+docker compose run --rm backend sh -c "python manage.py wait_for_db"
+
+# Django shell
+docker compose run --rm backend sh -c "python manage.py shell"
+
+# Create a full Django superuser (interactive)
+docker compose exec backend python manage.py createsuperuser
+
+# Collect static files
+docker compose run --rm backend sh -c "python manage.py collectstatic --noinput"
 ```
 
 ## Environment variables

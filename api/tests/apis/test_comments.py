@@ -18,9 +18,7 @@ def _auth(api_client, user, password="securepass"):
         {"email": user.email, "password": password},
         format="json",
     )
-    api_client.credentials(
-        HTTP_AUTHORIZATION=f'Bearer {resp.data["tokens"]["access"]}'
-    )
+    api_client.credentials(HTTP_AUTHORIZATION=f'Bearer {resp.data["tokens"]["access"]}')
 
 
 def _enrolled_lesson(teacher, student):

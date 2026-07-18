@@ -34,18 +34,16 @@ def is_conversation_participant(user, conversation):
 
 def get_pending_requests(user):
     return (
-        ChatRequest.objects.filter(
-            receiver=user, status=ChatRequestStatus.PENDING
-        )
+        ChatRequest.objects.filter(receiver=user, status=ChatRequestStatus.PENDING)
         .select_related("sender")
         .order_by("-created_at")
     )
 
 
 def get_conversations_for_user(user):
-    latest_message = Message.objects.filter(
-        conversation=OuterRef("pk")
-    ).order_by("-created_at", "-id")
+    latest_message = Message.objects.filter(conversation=OuterRef("pk")).order_by(
+        "-created_at", "-id"
+    )
 
     conversations = (
         Conversation.objects.filter(participants__user=user)
@@ -139,9 +137,10 @@ def get_unread_conversation_count(user):
         "conversation", "last_read_message"
     )
     for participant in participants:
-        if _count_unread_for_conversation(
-            participant.conversation, user, participant
-        ) > 0:
+        if (
+            _count_unread_for_conversation(participant.conversation, user, participant)
+            > 0
+        ):
             count += 1
     return count
 

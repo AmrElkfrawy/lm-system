@@ -13,9 +13,7 @@ def _auth(api_client, user, password="securepass"):
         {"email": user.email, "password": password},
         format="json",
     )
-    api_client.credentials(
-        HTTP_AUTHORIZATION=f'Bearer {resp.data["tokens"]["access"]}'
-    )
+    api_client.credentials(HTTP_AUTHORIZATION=f'Bearer {resp.data["tokens"]["access"]}')
 
 
 @pytest.mark.django_db

@@ -16,9 +16,7 @@ def _auth(api_client, user, password="securepass"):
         {"email": user.email, "password": password},
         format="json",
     )
-    api_client.credentials(
-        HTTP_AUTHORIZATION=f'Bearer {resp.data["tokens"]["access"]}'
-    )
+    api_client.credentials(HTTP_AUTHORIZATION=f'Bearer {resp.data["tokens"]["access"]}')
 
 
 @pytest.mark.django_db
@@ -96,9 +94,7 @@ def test_author_can_update_and_delete_review(api_client, teacher, student):
     review = ReviewFactory(course=course, student=student, rating=3)
     _auth(api_client, student)
 
-    patch = api_client.patch(
-        f"/api/reviews/{review.id}/", {"rating": 5}, format="json"
-    )
+    patch = api_client.patch(f"/api/reviews/{review.id}/", {"rating": 5}, format="json")
     assert patch.status_code == status.HTTP_200_OK
     review.refresh_from_db()
     assert review.rating == 5
@@ -114,7 +110,5 @@ def test_other_student_cannot_edit_review(api_client, teacher, student):
     other = StudentFactory(email="other-student@example.com", password="securepass")
     _auth(api_client, other)
 
-    resp = api_client.patch(
-        f"/api/reviews/{review.id}/", {"rating": 1}, format="json"
-    )
+    resp = api_client.patch(f"/api/reviews/{review.id}/", {"rating": 1}, format="json")
     assert resp.status_code == status.HTTP_403_FORBIDDEN

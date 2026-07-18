@@ -261,9 +261,7 @@ class Migration(migrations.Migration):
                 ("provider", models.CharField(default="mock", max_length=50)),
                 (
                     "reference",
-                    models.UUIDField(
-                        default=uuid.uuid4, editable=False, unique=True
-                    ),
+                    models.UUIDField(default=uuid.uuid4, editable=False, unique=True),
                 ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 (

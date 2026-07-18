@@ -25,7 +25,6 @@ from api.models import (
 )
 
 
-
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
     ordering = ("email",)
@@ -190,7 +189,13 @@ class ConversationParticipantAdmin(admin.ModelAdmin):
 
 @admin.register(Message)
 class MessageAdmin(admin.ModelAdmin):
-    list_display = ("conversation", "sender", "attachment_type", "is_deleted", "created_at")
+    list_display = (
+        "conversation",
+        "sender",
+        "attachment_type",
+        "is_deleted",
+        "created_at",
+    )
     list_filter = ("is_deleted", "attachment_type")
     search_fields = ("sender__email", "text")
 

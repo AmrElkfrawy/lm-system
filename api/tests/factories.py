@@ -156,7 +156,9 @@ class ConversationFactory(factory.django.DjangoModelFactory):
         user_a = kwargs.pop("user_a", None) or StudentFactory()
         user_b = kwargs.pop("user_b", None) or TeacherFactory()
         user_a, user_b = normalize_pair(user_a, user_b)
-        conversation = model_class.objects.create(user_a=user_a, user_b=user_b, **kwargs)
+        conversation = model_class.objects.create(
+            user_a=user_a, user_b=user_b, **kwargs
+        )
         ConversationParticipant.objects.create(conversation=conversation, user=user_a)
         ConversationParticipant.objects.create(conversation=conversation, user=user_b)
         return conversation

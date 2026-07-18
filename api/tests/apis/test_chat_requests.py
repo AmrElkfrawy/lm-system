@@ -91,9 +91,7 @@ def test_accept_creates_conversation(api_client, student, teacher):
         format="json",
     )
     assert resp.status_code == status.HTTP_200_OK
-    assert Conversation.objects.filter(
-        pk=resp.data["conversation_id"]
-    ).exists()
+    assert Conversation.objects.filter(pk=resp.data["conversation_id"]).exists()
 
 
 @pytest.mark.django_db

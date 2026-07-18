@@ -323,9 +323,7 @@ def mark_message_seen(user, message_id):
         return message
 
     now = timezone.now()
-    receipt, _ = MessageReceipt.objects.get_or_create(
-        message=message, recipient=user
-    )
+    receipt, _ = MessageReceipt.objects.get_or_create(message=message, recipient=user)
     updates = []
     if receipt.delivered_at is None:
         receipt.delivered_at = now

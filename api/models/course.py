@@ -26,12 +26,8 @@ class Course(TimeStampedModel):
         blank=True,
         related_name="courses",
     )
-    thumbnail = models.ImageField(
-        upload_to="course_thumbnails/", null=True, blank=True
-    )
-    price = models.DecimalField(
-        max_digits=8, decimal_places=2, default=Decimal("0.00")
-    )
+    thumbnail = models.ImageField(upload_to="course_thumbnails/", null=True, blank=True)
+    price = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal("0.00"))
     status = models.CharField(
         max_length=10, choices=CourseStatus.choices, default=CourseStatus.DRAFT
     )

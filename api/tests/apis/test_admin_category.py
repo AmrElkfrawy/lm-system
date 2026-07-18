@@ -10,9 +10,7 @@ def _auth(api_client, user, password="securepass"):
         {"email": user.email, "password": password},
         format="json",
     )
-    api_client.credentials(
-        HTTP_AUTHORIZATION=f'Bearer {resp.data["tokens"]["access"]}'
-    )
+    api_client.credentials(HTTP_AUTHORIZATION=f'Bearer {resp.data["tokens"]["access"]}')
 
 
 @pytest.mark.django_db
@@ -29,9 +27,7 @@ def test_admin_create_category_generates_slug(api_client, admin):
 @pytest.mark.django_db
 def test_non_admin_cannot_manage_categories(api_client, teacher):
     _auth(api_client, teacher)
-    resp = api_client.post(
-        "/api/admin/categories/", {"name": "Nope"}, format="json"
-    )
+    resp = api_client.post("/api/admin/categories/", {"name": "Nope"}, format="json")
     assert resp.status_code == status.HTTP_403_FORBIDDEN
 
 

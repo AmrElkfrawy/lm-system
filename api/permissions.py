@@ -142,9 +142,7 @@ class IsChatRequestReceiver(BasePermission):
 
     def has_object_permission(self, request, view, obj):
         user = request.user
-        return bool(
-            user and user.is_authenticated and obj.receiver_id == user.id
-        )
+        return bool(user and user.is_authenticated and obj.receiver_id == user.id)
 
 
 class IsConversationParticipant(BasePermission):

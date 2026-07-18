@@ -52,7 +52,9 @@ def build_auth_response(user, request=None):
     }
 
 
-def user_register(*, email, password, first_name, last_name, role=Role.STUDENT, request=None):
+def user_register(
+    *, email, password, first_name, last_name, role=Role.STUDENT, request=None
+):
     user = User.objects.create_user(
         email=email,
         password=password,

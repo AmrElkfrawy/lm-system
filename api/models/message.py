@@ -33,9 +33,7 @@ class Message(TimeStampedModel):
         blank=True,
         validators=[
             FileExtensionValidator(
-                allowed_extensions=IMAGE_EXTENSIONS
-                + PDF_EXTENSIONS
-                + WORD_EXTENSIONS
+                allowed_extensions=IMAGE_EXTENSIONS + PDF_EXTENSIONS + WORD_EXTENSIONS
             )
         ],
     )

@@ -24,4 +24,6 @@ class MessageReceipt(models.Model):
         ]
 
     def __str__(self):
-        return f"MessageReceipt(message={self.message_id}, recipient={self.recipient_id})"
+        return (
+            f"MessageReceipt(message={self.message_id}, recipient={self.recipient_id})"
+        )

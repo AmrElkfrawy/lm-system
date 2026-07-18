@@ -78,7 +78,9 @@ def test_non_participant_cannot_send(api_client, student, teacher):
 def test_pdf_attachment(api_client, student, teacher):
     conversation = _accept_conversation(student, teacher)
     _auth(api_client, student)
-    pdf = SimpleUploadedFile("doc.pdf", b"%PDF-1.4 test", content_type="application/pdf")
+    pdf = SimpleUploadedFile(
+        "doc.pdf", b"%PDF-1.4 test", content_type="application/pdf"
+    )
     resp = api_client.post(
         f"/api/conversations/{conversation.id}/messages/",
         {"attachment": pdf},

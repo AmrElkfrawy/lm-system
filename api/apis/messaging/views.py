@@ -238,9 +238,7 @@ class ConversationMessagesView(RequestLoggingMixin, generics.ListAPIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_queryset(self):
-        conversation = get_conversation_for_user(
-            self.request.user, self.kwargs["pk"]
-        )
+        conversation = get_conversation_for_user(self.request.user, self.kwargs["pk"])
         if conversation is None:
             return Message.objects.none()
         self._conversation = conversation
@@ -298,9 +296,7 @@ class MessageDetailView(RequestLoggingMixin, APIView):
     def patch(self, request, pk):
         message = get_object_or_404(Message, pk=pk)
         _check_object_permission(self, request, IsMessageSender, message)
-        _check_object_permission(
-            self, request, IsConversationParticipant, message
-        )
+        _check_object_permission(self, request, IsConversationParticipant, message)
         serializer = MessageEditSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
@@ -319,9 +315,7 @@ class MessageDetailView(RequestLoggingMixin, APIView):
     def delete(self, request, pk):
         message = get_object_or_404(Message, pk=pk)
         _check_object_permission(self, request, IsMessageSender, message)
-        _check_object_permission(
-            self, request, IsConversationParticipant, message
-        )
+        _check_object_permission(self, request, IsConversationParticipant, message)
         try:
             message = soft_delete_message(request.user, pk)
         except Exception as exc:

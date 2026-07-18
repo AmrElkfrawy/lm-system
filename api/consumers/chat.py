@@ -26,9 +26,9 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
         self.conversation_groups = []
         await self.channel_layer.group_add(f"user_{user.id}", self.channel_name)
 
-        conversation_ids = await database_sync_to_async(
-            get_conversation_ids_for_user
-        )(user)
+        conversation_ids = await database_sync_to_async(get_conversation_ids_for_user)(
+            user
+        )
         for conv_id in conversation_ids:
             group = f"conversation_{conv_id}"
             await self.channel_layer.group_add(group, self.channel_name)
@@ -128,9 +128,9 @@ class PresenceConsumer(AsyncJsonWebsocketConsumer):
 
         from api.models import Conversation
 
-        conversation_ids = await database_sync_to_async(
-            get_conversation_ids_for_user
-        )(user)
+        conversation_ids = await database_sync_to_async(get_conversation_ids_for_user)(
+            user
+        )
 
         partner_ids = set()
         for conv_id in conversation_ids:

@@ -162,9 +162,7 @@ class DeactivateView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         deactivate_user(request.user)
-        return Response(
-            {"detail": "Account deactivated."}, status=status.HTTP_200_OK
-        )
+        return Response({"detail": "Account deactivated."}, status=status.HTTP_200_OK)
 
 
 class ForgotPasswordView(APIView):
