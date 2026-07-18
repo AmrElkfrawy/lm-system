@@ -36,23 +36,32 @@ except OSError:
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-oc6jy7a3h22g3d720u!9i@iz(%evic79563k70b0+srv@(wfv-"
+SECRET_KEY = os.getenv(
+    "SECRET_KEY",
+    "django-insecure-oc6jy7a3h22g3d720u!9i@iz(%evic79563k70b0+srv@(wfv-",
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DEBUG", "True") == "True"
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "*").split(",")
+    if host.strip()
+]
 
 
 # Application definition
 
 INSTALLED_APPS = [
+    "daphne",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "channels",
     "rest_framework",
     "django_filters",
     "api",
@@ -87,6 +96,23 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+
+REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
+PRESENCE_REDIS_PREFIX = "presence"
+PRESENCE_ONLINE_TTL_SECONDS = 86400
+
+if any("pytest" in arg for arg in __import__("sys").argv):
+    CHANNEL_LAYERS = {
+        "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"},
+    }
+else:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [REDIS_URL]},
+        },
+    }
 
 
 # Database
@@ -176,18 +202,23 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AVATAR_URL = MEDIA_URL + "default_avatar.png"
 
 # Email
-EMAIL_BACKEND = os.getenv(
-    "EMAIL_BACKEND",
-    "django.core.mail.backends.console.EmailBackend"
-    if DEBUG
-    else "django.core.mail.backends.smtp.EmailBackend",
-)
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True") == "True"
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "no-reply@lms.local")
+
+# Use real SMTP when a host is configured (even in DEBUG, so dev can send real
+# mail via a provider); otherwise print to the console in DEBUG. An explicit
+# EMAIL_BACKEND env var always wins.
+if EMAIL_HOST:
+    _default_email_backend = "django.core.mail.backends.smtp.EmailBackend"
+elif DEBUG:
+    _default_email_backend = "django.core.mail.backends.console.EmailBackend"
+else:
+    _default_email_backend = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", _default_email_backend)
 
 # Password reset OTP
 PASSWORD_RESET_CODE_LENGTH = 6
@@ -231,10 +262,3 @@ if LOG_TO_FILE:
         "delay": True,
     }
     _api_log_handlers.append("file")
-
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = os.getenv("EMAIL_HOST")
-EMAIL_HOST_USER = os.getenv("EMAIL_USERNAME")
-EMAIL_HOST_PASSWORD = os.getenv("EMAIL_PASSWORD")
-EMAIL_PORT = os.getenv("EMAIL_PORT")
-DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL")

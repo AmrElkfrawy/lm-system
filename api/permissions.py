@@ -135,3 +135,38 @@ class IsCommentAuthorOrModerator(BasePermission):
         if user.is_admin or obj.author_id == user.id:
             return True
         return obj.lesson.section.course.teacher_id == user.id
+
+
+class IsChatRequestReceiver(BasePermission):
+    message = "Only the receiver can respond to this chat request."
+
+    def has_object_permission(self, request, view, obj):
+        user = request.user
+        return bool(
+            user and user.is_authenticated and obj.receiver_id == user.id
+        )
+
+
+class IsConversationParticipant(BasePermission):
+    message = "You are not a participant in this conversation."
+
+    def has_object_permission(self, request, view, obj):
+        from api.selectors.messaging import is_conversation_participant
+
+        user = request.user
+        if not (user and user.is_authenticated):
+            return False
+        conversation = getattr(obj, "conversation", obj)
+        return is_conversation_participant(user, conversation)
+
+
+class IsMessageSender(BasePermission):
+    message = "You can only modify your own messages."
+
+    def has_object_permission(self, request, view, obj):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and (user.is_admin or obj.sender_id == user.id)
+        )

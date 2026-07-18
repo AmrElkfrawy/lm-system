@@ -1,5 +1,6 @@
 import logging
 
+from django.db import IntegrityError
 from django.shortcuts import get_object_or_404
 
 from rest_framework import generics, status
@@ -257,7 +258,7 @@ class CourseSectionsView(RequestLoggingMixin, APIView):
         if not (course.is_published or is_course_owner(request.user, course)):
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
         serializer = SectionSerializer(
-            course.sections.all(),
+            course.sections.prefetch_related("lessons"),
             many=True,
             context=_enrolled_context(request, course),
         )
@@ -315,7 +316,13 @@ class CourseReviewsView(RequestLoggingMixin, APIView):
             )
         serializer = ReviewSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save(course=course, student=request.user)
+        try:
+            serializer.save(course=course, student=request.user)
+        except IntegrityError:
+            return Response(
+                {"detail": "You have already reviewed this course."},
+                status=status.HTTP_409_CONFLICT,
+            )
         logger.info(
             "Review created for course %s by user %s",
             course.id,

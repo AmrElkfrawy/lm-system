@@ -12,6 +12,15 @@ def clear_throttle_cache():
     cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def reset_presence_backend():
+    from api.services.presence import reset_memory_backend
+
+    reset_memory_backend()
+    yield
+    reset_memory_backend()
+
+
 @pytest.fixture
 def api_client():
     return APIClient()

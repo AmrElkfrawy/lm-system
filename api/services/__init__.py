@@ -9,6 +9,12 @@ from api.services.profile import (
     verify_teacher,
 )
 from api.services.progress import mark_lesson_complete, mark_lesson_incomplete
+from api.services.messaging import (
+    accept_chat_request,
+    reject_chat_request,
+    send_chat_request,
+    send_message,
+)
 from api.services.user import (
     build_auth_response,
     change_password,
@@ -24,6 +30,7 @@ from api.services.user import (
 
 __all__ = [
     "AlreadyEnrolledError",
+    "accept_chat_request",
     "build_auth_response",
     "change_password",
     "confirm_payment",
@@ -36,8 +43,11 @@ __all__ = [
     "initiate_payment",
     "mark_lesson_complete",
     "mark_lesson_incomplete",
+    "reject_chat_request",
     "remove_avatar",
     "reset_password_with_token",
+    "send_chat_request",
+    "send_message",
     "send_password_reset_code",
     "serialize_profile",
     "set_avatar",

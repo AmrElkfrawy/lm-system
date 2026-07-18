@@ -3,17 +3,23 @@ from django.contrib.auth import get_user_model
 
 from api.models import (
     Category,
+    ChatRequest,
+    ChatRequestStatus,
     Comment,
+    Conversation,
+    ConversationParticipant,
     Course,
     CourseStatus,
     Enrollment,
     Interest,
     Lesson,
     LessonContentType,
+    Message,
     Review,
     Role,
     Section,
     Skill,
+    normalize_pair,
 )
 
 User = get_user_model()
@@ -130,3 +136,36 @@ class CommentFactory(factory.django.DjangoModelFactory):
     lesson = factory.SubFactory(LessonFactory)
     author = factory.SubFactory(StudentFactory)
     body = "A comment."
+
+
+class ChatRequestFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = ChatRequest
+
+    sender = factory.SubFactory(StudentFactory)
+    receiver = factory.SubFactory(TeacherFactory)
+    status = ChatRequestStatus.PENDING
+
+
+class ConversationFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Conversation
+
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        user_a = kwargs.pop("user_a", None) or StudentFactory()
+        user_b = kwargs.pop("user_b", None) or TeacherFactory()
+        user_a, user_b = normalize_pair(user_a, user_b)
+        conversation = model_class.objects.create(user_a=user_a, user_b=user_b, **kwargs)
+        ConversationParticipant.objects.create(conversation=conversation, user=user_a)
+        ConversationParticipant.objects.create(conversation=conversation, user=user_b)
+        return conversation
+
+
+class MessageFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Message
+
+    conversation = factory.SubFactory(ConversationFactory)
+    sender = factory.SelfAttribute("conversation.user_a")
+    text = "Hello there."

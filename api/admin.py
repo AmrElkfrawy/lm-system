@@ -3,12 +3,17 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
 from api.models import (
     Category,
+    ChatRequest,
     Comment,
+    Conversation,
+    ConversationParticipant,
     Course,
     Enrollment,
     Interest,
     Lesson,
     LessonProgress,
+    Message,
+    MessageReceipt,
     Payment,
     Review,
     Section,
@@ -16,6 +21,7 @@ from api.models import (
     StudentProfile,
     TeacherProfile,
     User,
+    UserPresence,
 )
 
 
@@ -161,3 +167,40 @@ class LessonProgressAdmin(admin.ModelAdmin):
     list_display = ("student", "lesson", "is_completed", "completed_at")
     list_filter = ("is_completed",)
     search_fields = ("student__email", "lesson__title")
+
+
+@admin.register(ChatRequest)
+class ChatRequestAdmin(admin.ModelAdmin):
+    list_display = ("sender", "receiver", "status", "created_at")
+    list_filter = ("status",)
+    search_fields = ("sender__email", "receiver__email")
+
+
+@admin.register(Conversation)
+class ConversationAdmin(admin.ModelAdmin):
+    list_display = ("user_a", "user_b", "last_message_at", "created_at")
+    search_fields = ("user_a__email", "user_b__email")
+
+
+@admin.register(ConversationParticipant)
+class ConversationParticipantAdmin(admin.ModelAdmin):
+    list_display = ("conversation", "user", "last_read_at")
+    search_fields = ("user__email",)
+
+
+@admin.register(Message)
+class MessageAdmin(admin.ModelAdmin):
+    list_display = ("conversation", "sender", "attachment_type", "is_deleted", "created_at")
+    list_filter = ("is_deleted", "attachment_type")
+    search_fields = ("sender__email", "text")
+
+
+@admin.register(MessageReceipt)
+class MessageReceiptAdmin(admin.ModelAdmin):
+    list_display = ("message", "recipient", "delivered_at", "seen_at")
+    search_fields = ("recipient__email",)
+
+
+@admin.register(UserPresence)
+class UserPresenceAdmin(admin.ModelAdmin):
+    list_display = ("user", "last_seen")
