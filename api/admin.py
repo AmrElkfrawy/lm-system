@@ -1,7 +1,22 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from api.models import Interest, Skill, StudentProfile, TeacherProfile, User
+from api.models import (
+    Category,
+    Comment,
+    Course,
+    Enrollment,
+    Interest,
+    Lesson,
+    LessonProgress,
+    Payment,
+    Review,
+    Section,
+    Skill,
+    StudentProfile,
+    TeacherProfile,
+    User,
+)
 
 
 
@@ -74,3 +89,75 @@ class TeacherProfileAdmin(admin.ModelAdmin):
     list_filter = ("is_verified",)
     search_fields = ("user__email",)
     filter_horizontal = ("skills",)
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ("name", "slug")
+    search_fields = ("name",)
+    prepopulated_fields = {"slug": ("name",)}
+
+
+class SectionInline(admin.TabularInline):
+    model = Section
+    extra = 0
+
+
+class LessonInline(admin.TabularInline):
+    model = Lesson
+    extra = 0
+
+
+@admin.register(Course)
+class CourseAdmin(admin.ModelAdmin):
+    list_display = ("title", "teacher", "category", "price", "status", "created_at")
+    list_filter = ("status", "category")
+    search_fields = ("title", "teacher__email")
+    inlines = [SectionInline]
+
+
+@admin.register(Section)
+class SectionAdmin(admin.ModelAdmin):
+    list_display = ("title", "course", "order")
+    search_fields = ("title", "course__title")
+    inlines = [LessonInline]
+
+
+@admin.register(Lesson)
+class LessonAdmin(admin.ModelAdmin):
+    list_display = ("title", "section", "content_type", "is_free", "order")
+    list_filter = ("content_type", "is_free")
+    search_fields = ("title",)
+
+
+@admin.register(Enrollment)
+class EnrollmentAdmin(admin.ModelAdmin):
+    list_display = ("student", "course", "enrolled_at")
+    search_fields = ("student__email", "course__title")
+
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    list_display = ("reference", "student", "course", "amount", "status", "provider")
+    list_filter = ("status", "provider")
+    search_fields = ("student__email", "course__title", "reference")
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ("course", "student", "rating", "created_at")
+    list_filter = ("rating",)
+    search_fields = ("course__title", "student__email")
+
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    list_display = ("lesson", "author", "parent", "created_at")
+    search_fields = ("author__email", "lesson__title")
+
+
+@admin.register(LessonProgress)
+class LessonProgressAdmin(admin.ModelAdmin):
+    list_display = ("student", "lesson", "is_completed", "completed_at")
+    list_filter = ("is_completed",)
+    search_fields = ("student__email", "lesson__title")

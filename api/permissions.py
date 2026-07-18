@@ -39,3 +39,99 @@ class IsTeacherOrAdmin(BasePermission):
             and request.user.is_authenticated
             and request.user.has_role(Role.TEACHER, Role.ADMIN)
         )
+
+
+def _resolve_course(obj):
+    """Return the Course an object belongs to (Course, Section, or Lesson)."""
+    from api.models import Course, Lesson, Section
+
+    if isinstance(obj, Course):
+        return obj
+    if isinstance(obj, Section):
+        return obj.course
+    if isinstance(obj, Lesson):
+        return obj.section.course
+    return getattr(obj, "course", None)
+
+
+class IsCourseOwner(BasePermission):
+    """Object-level: only the owning teacher (or an admin) may modify."""
+
+    message = "You do not have permission to modify this course."
+
+    def has_object_permission(self, request, view, obj):
+        user = request.user
+        if not (user and user.is_authenticated):
+            return False
+        if user.is_admin:
+            return True
+        course = _resolve_course(obj)
+        return course is not None and course.teacher_id == user.id
+
+
+class IsEnrolledOrPreview(BasePermission):
+    """Object-level gate for lesson content.
+
+    Access is granted when the lesson is a free preview, the requester is the
+    owning teacher or an admin, or the requester is a student enrolled in the
+    lesson's course.
+    """
+
+    message = "Enroll in this course to access this lesson."
+
+    def has_object_permission(self, request, view, obj):
+        from api.models import Enrollment
+
+        lesson = obj
+        if lesson.is_free:
+            return True
+
+        user = request.user
+        if not (user and user.is_authenticated):
+            return False
+        if user.is_admin:
+            return True
+
+        course = lesson.section.course
+        if course.teacher_id == user.id:
+            return True
+
+        return Enrollment.objects.filter(student=user, course=course).exists()
+
+
+class IsReviewAuthor(BasePermission):
+    message = "You can only modify your own review."
+
+    def has_object_permission(self, request, view, obj):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and (user.is_admin or obj.student_id == user.id)
+        )
+
+
+class IsCommentAuthor(BasePermission):
+    message = "You can only modify your own comment."
+
+    def has_object_permission(self, request, view, obj):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and (user.is_admin or obj.author_id == user.id)
+        )
+
+
+class IsCommentAuthorOrModerator(BasePermission):
+    """Comment author, the owning course teacher, or an admin may delete."""
+
+    message = "You cannot delete this comment."
+
+    def has_object_permission(self, request, view, obj):
+        user = request.user
+        if not (user and user.is_authenticated):
+            return False
+        if user.is_admin or obj.author_id == user.id:
+            return True
+        return obj.lesson.section.course.teacher_id == user.id

@@ -1,3 +1,5 @@
+from api.services.enrollment import AlreadyEnrolledError, enroll_student
+from api.services.payment import confirm_payment, create_payment, initiate_payment
 from api.services.profile import (
     remove_avatar,
     serialize_profile,
@@ -6,6 +8,7 @@ from api.services.profile import (
     update_teacher_profile,
     verify_teacher,
 )
+from api.services.progress import mark_lesson_complete, mark_lesson_incomplete
 from api.services.user import (
     build_auth_response,
     change_password,
@@ -20,12 +23,19 @@ from api.services.user import (
 )
 
 __all__ = [
+    "AlreadyEnrolledError",
     "build_auth_response",
     "change_password",
+    "confirm_payment",
+    "create_payment",
     "deactivate_user",
+    "enroll_student",
     "get_refreshed_tokens",
     "get_tokens_for_user",
     "get_user_info",
+    "initiate_payment",
+    "mark_lesson_complete",
+    "mark_lesson_incomplete",
     "remove_avatar",
     "reset_password_with_token",
     "send_password_reset_code",

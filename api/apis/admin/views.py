@@ -9,14 +9,21 @@ from rest_framework.response import Response
 
 from api.apis.admin.serializers import (
     AdminUserSerializer,
+    CategorySerializer,
     InterestSerializer,
     SkillSerializer,
 )
-from api.models import Interest, Skill
+from api.models import Category, Interest, Skill
 from api.permissions import IsAdmin
 from api.services import deactivate_user, verify_teacher
 
 User = get_user_model()
+
+
+class CategoryViewSet(viewsets.ModelViewSet):
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+    permission_classes = [IsAdmin]
 
 
 class InterestViewSet(viewsets.ModelViewSet):

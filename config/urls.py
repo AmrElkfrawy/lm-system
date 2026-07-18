@@ -11,6 +11,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("api.apis.auth.urls")),
     path("api/admin/", include("api.apis.admin.urls")),
+    path("api/", include("api.apis.courses.urls")),
 ]
 
 if settings.DEBUG:

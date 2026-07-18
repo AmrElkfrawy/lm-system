@@ -1,0 +1,649 @@
+import logging
+
+from django.shortcuts import get_object_or_404
+
+from rest_framework import generics, status
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from api.apis.courses.serializers import (
+    CommentCreateSerializer,
+    CommentSerializer,
+    CourseDetailSerializer,
+    CourseListSerializer,
+    CourseWriteSerializer,
+    EnrollmentSerializer,
+    LessonSerializer,
+    LessonWriteSerializer,
+    PaymentSerializer,
+    ReviewSerializer,
+    SectionSerializer,
+    SectionWriteSerializer,
+)
+from api.models import Comment, Course, Enrollment, Lesson, Review, Section
+from api.permissions import (
+    IsCommentAuthor,
+    IsCommentAuthorOrModerator,
+    IsCourseOwner,
+    IsEnrolledOrPreview,
+    IsReviewAuthor,
+    IsStudent,
+    IsTeacherOrAdmin,
+)
+from api.selectors import (
+    get_course_for_view,
+    get_course_progress,
+    get_enrolled_courses,
+    get_published_courses,
+    is_course_owner,
+    is_enrolled,
+)
+from api.services import (
+    AlreadyEnrolledError,
+    enroll_student,
+    mark_lesson_complete,
+    mark_lesson_incomplete,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class CoursePagination(PageNumberPagination):
+    page_size = 12
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+
+class RequestLoggingMixin:
+    """Log every request handled by the view (HTTP method + path)."""
+
+    def initial(self, request, *args, **kwargs):
+        logger.info("%s %s", request.method, request.get_full_path())
+        super().initial(request, *args, **kwargs)
+
+
+def _truthy(value):
+    return str(value).lower() in ("true", "1", "yes")
+
+
+def _check_object_permission(view, request, permission_class, obj):
+    permission = permission_class()
+    if not permission.has_object_permission(request, view, obj):
+        message = getattr(permission, "message", None)
+        view.permission_denied(request, message=message)
+
+
+def _enrolled_context(request, course):
+    enrolled = is_enrolled(request.user, course)
+    return {
+        "request": request,
+        "is_enrolled": enrolled,
+        "enrolled_course_ids": {course.id} if enrolled else set(),
+    }
+
+
+def _lesson_list_context(request, course):
+    enrolled = is_enrolled(request.user, course)
+    return {
+        "request": request,
+        "enrolled_course_ids": {course.id} if enrolled else set(),
+    }
+
+
+def _can_track(user, lesson):
+    if lesson.is_free:
+        return True
+    return Enrollment.objects.filter(
+        student=user, course=lesson.section.course
+    ).exists()
+
+
+def _enroll_response(request, course):
+    if is_enrolled(request.user, course):
+        return Response(
+            {"detail": "Already enrolled in this course."},
+            status=status.HTTP_409_CONFLICT,
+        )
+    try:
+        enrollment, payment = enroll_student(request.user, course)
+    except AlreadyEnrolledError:
+        return Response(
+            {"detail": "Already enrolled in this course."},
+            status=status.HTTP_409_CONFLICT,
+        )
+    data = {"enrollment": EnrollmentSerializer(enrollment).data}
+    if payment is not None:
+        data["payment"] = PaymentSerializer(payment).data
+    logger.info("User %s enrolled in course %s", request.user.id, course.id)
+    return Response(data, status=status.HTTP_201_CREATED)
+
+
+# --- Courses -----------------------------------------------------------------
+
+
+class CourseListCreateView(RequestLoggingMixin, generics.ListCreateAPIView):
+    """Catalog list (filtered/ordered/paginated) + course creation."""
+
+    pagination_class = CoursePagination
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    filterset_fields = ["category"]
+    search_fields = ["title", "description"]
+    ordering_fields = ["created_at", "price", "average_rating"]
+    ordering = ["-created_at"]
+
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsTeacherOrAdmin()]
+        return [AllowAny()]
+
+    def get_serializer_class(self):
+        if self.request.method == "POST":
+            return CourseWriteSerializer
+        return CourseListSerializer
+
+    def get_queryset(self):
+        qs = get_published_courses()
+        is_free = self.request.query_params.get("is_free")
+        if is_free is not None:
+            if _truthy(is_free):
+                qs = qs.filter(price__lte=0)
+            else:
+                qs = qs.filter(price__gt=0)
+        return qs
+
+    def perform_create(self, serializer):
+        serializer.save(teacher=self.request.user)
+        logger.info("Course created by user %s", self.request.user.id)
+
+
+class CourseDetailView(RequestLoggingMixin, APIView):
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_permissions(self):
+        if self.request.method in ("PATCH", "PUT", "DELETE"):
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    def get(self, request, pk):
+        course = get_course_for_view(pk, request.user)
+        if course is None:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        serializer = CourseDetailSerializer(
+            course, context=_enrolled_context(request, course)
+        )
+        return Response(serializer.data)
+
+    def patch(self, request, pk):
+        course = get_object_or_404(Course, pk=pk)
+        _check_object_permission(self, request, IsCourseOwner, course)
+        serializer = CourseWriteSerializer(
+            course, data=request.data, partial=True, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        logger.info("Course %s updated by user %s", course.id, request.user.id)
+        return Response(serializer.data)
+
+    def delete(self, request, pk):
+        course = get_object_or_404(Course, pk=pk)
+        _check_object_permission(self, request, IsCourseOwner, course)
+        course.delete()
+        logger.info("Course %s deleted by user %s", pk, request.user.id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CourseEnrollView(RequestLoggingMixin, APIView):
+    permission_classes = [IsStudent]
+
+    def post(self, request, pk):
+        course = get_object_or_404(Course, pk=pk)
+        if not course.is_published and not is_course_owner(request.user, course):
+            return Response(
+                {"detail": "Course is not available."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return _enroll_response(request, course)
+
+
+class CoursePurchaseView(RequestLoggingMixin, APIView):
+    permission_classes = [IsStudent]
+
+    def post(self, request, pk):
+        course = get_object_or_404(Course, pk=pk)
+        if not course.is_published and not is_course_owner(request.user, course):
+            return Response(
+                {"detail": "Course is not available."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if course.is_free:
+            return Response(
+                {"detail": "This course is free; use enroll instead."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return _enroll_response(request, course)
+
+
+class CourseProgressView(RequestLoggingMixin, APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        course = get_object_or_404(Course, pk=pk)
+        can_view = is_enrolled(request.user, course) or is_course_owner(
+            request.user, course
+        )
+        if not can_view:
+            return Response(
+                {"detail": "You are not enrolled in this course."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return Response(get_course_progress(request.user, course))
+
+
+class CourseSectionsView(RequestLoggingMixin, APIView):
+    """Nested list/create of sections under a course."""
+
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    def get(self, request, pk):
+        course = get_object_or_404(Course, pk=pk)
+        if not (course.is_published or is_course_owner(request.user, course)):
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        serializer = SectionSerializer(
+            course.sections.all(),
+            many=True,
+            context=_enrolled_context(request, course),
+        )
+        return Response(serializer.data)
+
+    def post(self, request, pk):
+        course = get_object_or_404(Course, pk=pk)
+        if not is_course_owner(request.user, course):
+            return Response(
+                {"detail": "You do not have permission to modify this course."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        serializer = SectionWriteSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save(course=course)
+        logger.info(
+            "Section created under course %s by user %s",
+            course.id,
+            request.user.id,
+        )
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class CourseReviewsView(RequestLoggingMixin, APIView):
+    """Nested list/create of reviews under a course."""
+
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    def get(self, request, pk):
+        course = get_object_or_404(Course, pk=pk)
+        qs = Review.objects.filter(course=course).select_related("student")
+        return Response(ReviewSerializer(qs, many=True).data)
+
+    def post(self, request, pk):
+        course = get_object_or_404(Course, pk=pk)
+        if not request.user.is_student:
+            return Response(
+                {"detail": "Only students can review courses."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if not is_enrolled(request.user, course):
+            return Response(
+                {"detail": "You must be enrolled to review this course."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if Review.objects.filter(course=course, student=request.user).exists():
+            return Response(
+                {"detail": "You have already reviewed this course."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        serializer = ReviewSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(course=course, student=request.user)
+        logger.info(
+            "Review created for course %s by user %s",
+            course.id,
+            request.user.id,
+        )
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class MyCoursesView(RequestLoggingMixin, APIView):
+    permission_classes = [IsStudent]
+
+    def get(self, request):
+        courses = get_enrolled_courses(request.user)
+        data = CourseListSerializer(
+            courses, many=True, context={"request": request}
+        ).data
+        return Response({"results": data})
+
+
+# --- Sections ----------------------------------------------------------------
+
+
+class SectionDetailView(RequestLoggingMixin, APIView):
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_permissions(self):
+        if self.request.method in ("PATCH", "PUT", "DELETE"):
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    def _get_section(self, pk):
+        return get_object_or_404(Section.objects.select_related("course"), pk=pk)
+
+    def get(self, request, pk):
+        section = self._get_section(pk)
+        course = section.course
+        if not (course.is_published or is_course_owner(request.user, course)):
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        serializer = SectionSerializer(
+            section, context=_enrolled_context(request, course)
+        )
+        return Response(serializer.data)
+
+    def patch(self, request, pk):
+        section = self._get_section(pk)
+        _check_object_permission(self, request, IsCourseOwner, section)
+        serializer = SectionWriteSerializer(
+            section,
+            data=request.data,
+            partial=True,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request, pk):
+        section = self._get_section(pk)
+        _check_object_permission(self, request, IsCourseOwner, section)
+        section.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SectionLessonsView(RequestLoggingMixin, APIView):
+    """Nested list/create of lessons under a section."""
+
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    def _get_section(self, pk):
+        return get_object_or_404(Section.objects.select_related("course"), pk=pk)
+
+    def get(self, request, pk):
+        section = self._get_section(pk)
+        course = section.course
+        if not (course.is_published or is_course_owner(request.user, course)):
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        serializer = LessonSerializer(
+            section.lessons.all(),
+            many=True,
+            context=_lesson_list_context(request, course),
+        )
+        return Response(serializer.data)
+
+    def post(self, request, pk):
+        section = self._get_section(pk)
+        course = section.course
+        if not is_course_owner(request.user, course):
+            return Response(
+                {"detail": "You do not have permission to modify this course."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        serializer = LessonWriteSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save(section=section)
+        logger.info(
+            "Lesson created under section %s by user %s",
+            section.id,
+            request.user.id,
+        )
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+# --- Lessons -----------------------------------------------------------------
+
+
+class LessonDetailView(RequestLoggingMixin, APIView):
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_permissions(self):
+        if self.request.method in ("PATCH", "PUT", "DELETE"):
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    def _get_lesson(self, pk):
+        return get_object_or_404(
+            Lesson.objects.select_related("section", "section__course"), pk=pk
+        )
+
+    def get(self, request, pk):
+        lesson = self._get_lesson(pk)
+        _check_object_permission(self, request, IsEnrolledOrPreview, lesson)
+        serializer = LessonSerializer(lesson, context={"request": request})
+        return Response(serializer.data)
+
+    def patch(self, request, pk):
+        lesson = self._get_lesson(pk)
+        _check_object_permission(self, request, IsCourseOwner, lesson)
+        serializer = LessonWriteSerializer(
+            lesson,
+            data=request.data,
+            partial=True,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request, pk):
+        lesson = self._get_lesson(pk)
+        _check_object_permission(self, request, IsCourseOwner, lesson)
+        lesson.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class LessonCompleteView(RequestLoggingMixin, APIView):
+    permission_classes = [IsStudent]
+
+    def post(self, request, pk):
+        lesson = get_object_or_404(
+            Lesson.objects.select_related("section", "section__course"), pk=pk
+        )
+        if not _can_track(request.user, lesson):
+            return Response(
+                {"detail": "Enroll in this course to track progress."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        progress = mark_lesson_complete(request.user, lesson)
+        return Response(
+            {
+                "lesson": lesson.id,
+                "is_completed": progress.is_completed,
+                "completed_at": progress.completed_at,
+            }
+        )
+
+
+class LessonIncompleteView(RequestLoggingMixin, APIView):
+    permission_classes = [IsStudent]
+
+    def post(self, request, pk):
+        lesson = get_object_or_404(
+            Lesson.objects.select_related("section", "section__course"), pk=pk
+        )
+        if not _can_track(request.user, lesson):
+            return Response(
+                {"detail": "Enroll in this course to track progress."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        progress = mark_lesson_incomplete(request.user, lesson)
+        return Response(
+            {
+                "lesson": lesson.id,
+                "is_completed": progress.is_completed,
+                "completed_at": progress.completed_at,
+            }
+        )
+
+
+class LessonCommentsView(RequestLoggingMixin, APIView):
+    """Nested list/create of comments under a lesson (one-level replies)."""
+
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    def get(self, request, pk):
+        lesson = get_object_or_404(Lesson, pk=pk)
+        qs = (
+            Comment.objects.filter(lesson=lesson, parent__isnull=True)
+            .select_related("author")
+            .prefetch_related("replies__author")
+        )
+        return Response(
+            CommentSerializer(qs, many=True, context={"request": request}).data
+        )
+
+    def post(self, request, pk):
+        lesson = get_object_or_404(
+            Lesson.objects.select_related("section", "section__course"), pk=pk
+        )
+        course = lesson.section.course
+        allowed = (
+            request.user.is_admin
+            or course.teacher_id == request.user.id
+            or is_enrolled(request.user, course)
+        )
+        if not allowed:
+            return Response(
+                {"detail": "You must be enrolled to comment on this lesson."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        serializer = CommentCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        parent = serializer.validated_data.get("parent")
+        if parent is not None:
+            if parent.lesson_id != lesson.id:
+                return Response(
+                    {"parent": "Parent comment belongs to a different lesson."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if parent.parent_id is not None:
+                return Response(
+                    {"parent": "Replies can only be one level deep."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        comment = Comment.objects.create(
+            lesson=lesson,
+            author=request.user,
+            body=serializer.validated_data["body"],
+            parent=parent,
+        )
+        logger.info(
+            "Comment created on lesson %s by user %s", lesson.id, request.user.id
+        )
+        return Response(
+            CommentSerializer(comment, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+# --- Reviews (flat detail) ---------------------------------------------------
+
+
+class ReviewDetailView(RequestLoggingMixin, APIView):
+    def get_permissions(self):
+        if self.request.method in ("PATCH", "PUT", "DELETE"):
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    def _get_review(self, pk):
+        return get_object_or_404(
+            Review.objects.select_related("student", "course"), pk=pk
+        )
+
+    def get(self, request, pk):
+        review = self._get_review(pk)
+        return Response(ReviewSerializer(review).data)
+
+    def patch(self, request, pk):
+        review = self._get_review(pk)
+        _check_object_permission(self, request, IsReviewAuthor, review)
+        serializer = ReviewSerializer(review, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request, pk):
+        review = self._get_review(pk)
+        _check_object_permission(self, request, IsReviewAuthor, review)
+        review.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# --- Comments (flat detail) --------------------------------------------------
+
+
+class CommentDetailView(RequestLoggingMixin, APIView):
+    def get_permissions(self):
+        if self.request.method in ("PATCH", "PUT", "DELETE"):
+            return [IsAuthenticated()]
+        return [AllowAny()]
+
+    def _get_comment(self, pk):
+        return get_object_or_404(
+            Comment.objects.select_related(
+                "author", "lesson", "lesson__section__course"
+            ),
+            pk=pk,
+        )
+
+    def get(self, request, pk):
+        comment = self._get_comment(pk)
+        data = CommentSerializer(comment, context={"request": request}).data
+        return Response(data)
+
+    def patch(self, request, pk):
+        comment = self._get_comment(pk)
+        _check_object_permission(self, request, IsCommentAuthor, comment)
+        serializer = CommentSerializer(
+            comment,
+            data=request.data,
+            partial=True,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request, pk):
+        comment = self._get_comment(pk)
+        _check_object_permission(self, request, IsCommentAuthorOrModerator, comment)
+        comment.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

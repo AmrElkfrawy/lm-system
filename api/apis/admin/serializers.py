@@ -3,9 +3,16 @@ from django.core.exceptions import ObjectDoesNotExist
 
 from rest_framework import serializers
 
-from api.models import Interest, Skill
+from api.models import Category, Interest, Skill
 
 User = get_user_model()
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ["id", "name", "slug"]
+        read_only_fields = ["id", "slug"]
 
 
 class InterestSerializer(serializers.ModelSerializer):
