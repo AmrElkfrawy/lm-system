@@ -1,0 +1,51 @@
+# Python
+.venv/
+.venv
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+.docker
+.dockerignore
+Dockerfile
+
+# Environment
+.env
+.env.local
+
+# Misc
+commands.txt
+*.log
+node_modules/
+media/
+staticfiles/
+
+sandbox/
+project.pdf

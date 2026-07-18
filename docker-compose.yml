@@ -1,0 +1,35 @@
+services:
+  backend:
+    build:
+      context: .
+      args:
+        - DEV=true
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/backend
+    command: >
+      sh -c "python manage.py wait_for_db &&
+      python manage.py migrate &&
+      python manage.py runserver 0.0.0.0:8000"
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=lmsdb
+      - DB_USER=postgres
+      - DB_PASSWORD=password
+    depends_on:
+      - db
+
+  db:
+    container_name: lms-db
+    image: postgres:17.9-alpine3.23
+    volumes:
+      - lms-db-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: lmsdb
+
+volumes:
+  lms-db-data:
