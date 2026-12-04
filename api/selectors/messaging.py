@@ -9,10 +9,6 @@ from api.models import (
     User,
     normalize_pair,
 )
-from api.services.presence import (
-    build_presence_info,
-    get_online_user_ids,
-)
 
 
 def get_conversation_for_users(user1, user2):
@@ -153,6 +149,8 @@ def get_online_conversation_partners(user):
         partner_ids.add(other.id)
         partners[other.id] = other
 
+    from api.services.presence import build_presence_info, get_online_user_ids
+
     online_ids = get_online_user_ids(list(partner_ids))
     results = []
     for uid in sorted(online_ids):
@@ -169,6 +167,8 @@ def get_user_last_seen(viewer, target_id):
         return None
     if not users_share_conversation(viewer, target):
         return None
+    from api.services.presence import build_presence_info
+
     return build_presence_info(target)
 
 
