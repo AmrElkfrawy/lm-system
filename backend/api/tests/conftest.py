@@ -21,6 +21,12 @@ def reset_presence_backend():
     reset_memory_backend()
 
 
+@pytest.fixture(autouse=True)
+def temp_media_root(settings, tmp_path):
+    # CI bind-mounts the project, so the container user cannot write to media/.
+    settings.MEDIA_ROOT = tmp_path
+
+
 @pytest.fixture
 def api_client():
     return APIClient()

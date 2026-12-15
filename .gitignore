@@ -1,31 +1,27 @@
-.venv/
+# Rules for the whole repo. backend/ and frontend/ add their own.
+
+# Secrets
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env.development
-.env.test
-.env.production
+.env.*
+!.env.example
 
+# Dependencies and caches
+node_modules/
+.venv/
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-*.pyw
-*.pyz
-*.pywz
-*.pyzw
-*.pyzwz
-*.pyzwzw
+.pytest_cache/
 
-/media/*
-!/media/default_avatar.png
-/static/
-/uploads/
+# Logs
+*.log
+claude long errors/
 
-sandbox/
-.cursor/
-progress/
-progress/*
-logs/
+# Editor and OS files
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Personal Claude Code settings
+.claude/settings.local.json
+CLAUDE.local.md

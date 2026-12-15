@@ -1,0 +1,66 @@
+:root {
+  --bg: light-dark(#ffffff, #0e1512);
+  --surface: light-dark(#f2f7f4, #17211c);
+  --text: light-dark(#12201a, #e8efeb);
+  --text-muted: light-dark(#52625a, #9fb0a7);
+  --border: light-dark(#dbe5df, #2a3831);
+  --accent: light-dark(#0d6b4a, #5fd3a3);
+  --accent-hover: light-dark(#0a5339, #86e2bb);
+  --on-accent: light-dark(#ffffff, #06281b);
+
+  --radius: 10px;
+  --page-width: 1120px;
+  --gutter: 24px;
+
+  /* Follows the system until the visitor picks a theme */
+  color-scheme: light dark;
+  font: 16px/1.6 system-ui, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
