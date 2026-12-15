@@ -1,4 +1,4 @@
-# Django LMS — Learning Management System API
+# Learnloom backend
 
 A Django REST Framework backend for an online learning platform with role-based auth, course catalog, enrollment, progress tracking, reviews, comments, and real-time messaging.
 

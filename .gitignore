@@ -1,0 +1,27 @@
+# Rules for the whole repo. backend/ and frontend/ add their own.
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and caches
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Logs
+*.log
+claude long errors/
+
+# Editor and OS files
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Personal Claude Code settings
+.claude/settings.local.json
+CLAUDE.local.md
