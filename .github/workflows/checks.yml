@@ -1,6 +1,11 @@
 ---
 name: checks
-on: [push]
+on:
+  push:
+    paths:
+      - "backend/**"
+      - ".github/workflows/checks.yml"
+      - "!backend/**/*.md"
 
 jobs:
   test-lint:
