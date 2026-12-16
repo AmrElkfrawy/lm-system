@@ -1,0 +1,127 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 32px 48px;
+  padding: 32px 0 80px;
+}
+
+.title {
+  margin: 8px 0 20px;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  overflow-wrap: anywhere;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  background: #000;
+}
+
+.file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 48px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+  background: var(--surface);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.main > .actions {
+  margin-top: 20px;
+}
+
+.notes {
+  max-width: 720px;
+  margin-top: 24px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.side > h2 {
+  margin-bottom: 16px;
+  font-size: 1.25rem;
+}
+
+.side h3 {
+  font-size: 1rem;
+}
+
+.side > ol {
+  margin-top: 24px;
+}
+
+.comments {
+  max-width: 720px;
+  margin-top: 48px;
+}
+
+.comments h2 {
+  margin-bottom: 16px;
+}
+
+.comments > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.replies {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 12px;
+  padding-left: 20px;
+  border-left: 2px solid var(--border);
+}
+
+.author {
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.author .muted {
+  margin-left: 8px;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.body {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Lines the text buttons up with the comment above them */
+.commentActions {
+  display: flex;
+  margin-left: -8px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,11 @@
+.progress {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+.progress progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--accent);
+}

@@ -16,6 +16,7 @@ const ForgotPassword = lazy(
 )
 const Courses = lazy(() => import('./pages/Courses/Courses'))
 const Course = lazy(() => import('./pages/Course/Course'))
+const Lesson = lazy(() => import('./pages/Lesson/Lesson'))
 const Dashboard = lazy(() => import('./pages/teacher/Dashboard/Dashboard'))
 const NewCourse = lazy(() => import('./pages/teacher/NewCourse/NewCourse'))
 const EditCourse = lazy(() => import('./pages/teacher/EditCourse/EditCourse'))
@@ -27,6 +28,7 @@ function App() {
         <Route index element={<Welcome />} />
         <Route path="courses" element={<Courses />} />
         <Route path="courses/:id" element={<Course />} />
+        <Route path="courses/:id/lessons/:lessonId" element={<Lesson />} />
         <Route element={<RequireGuest />}>
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />

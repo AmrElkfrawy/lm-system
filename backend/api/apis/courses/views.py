@@ -17,6 +17,7 @@ from api.apis.courses.serializers import (
     CourseDetailSerializer,
     CourseListSerializer,
     CourseWriteSerializer,
+    EnrolledCourseSerializer,
     EnrollmentSerializer,
     LessonSerializer,
     LessonWriteSerializer,
@@ -350,7 +351,7 @@ class MyCoursesView(RequestLoggingMixin, APIView):
 
     def get(self, request):
         courses = get_enrolled_courses(request.user)
-        data = CourseListSerializer(
+        data = EnrolledCourseSerializer(
             courses, many=True, context={"request": request}
         ).data
         return Response({"results": data})

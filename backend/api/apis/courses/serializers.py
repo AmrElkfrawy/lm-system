@@ -190,6 +190,17 @@ class CourseListSerializer(serializers.ModelSerializer):
         return round(value, 2) if value is not None else None
 
 
+class EnrolledCourseSerializer(CourseListSerializer):
+    total_lessons = serializers.IntegerField(read_only=True)
+    completed_lessons = serializers.IntegerField(read_only=True)
+
+    class Meta(CourseListSerializer.Meta):
+        fields = CourseListSerializer.Meta.fields + [
+            "total_lessons",
+            "completed_lessons",
+        ]
+
+
 class CourseDetailSerializer(CourseListSerializer):
     sections = SectionSerializer(many=True, read_only=True)
     is_enrolled = serializers.SerializerMethodField()

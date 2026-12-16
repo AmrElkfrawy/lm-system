@@ -1,38 +1,20 @@
-import { isAxiosError } from 'axios'
-import { useParams } from 'react-router'
-import Button from '../../components/Button/Button'
-import Message from '../../components/Message/Message'
-import {
-  formatCount,
-  formatDuration,
-  formatName,
-  formatPrice,
-} from '../../features/courses/format'
-import { useCourse } from '../../features/courses/queries'
+import { formatCount, formatDuration, formatName } from '../../features/courses/format'
+import LoadCourse from '../../features/courses/LoadCourse'
+import Outline from '../../features/courses/Outline/Outline'
 import Rating from '../../features/courses/Rating'
 import Thumbnail from '../../features/courses/Thumbnail'
-import NotFound from '../NotFound/NotFound'
+import { useProgress } from '../../features/learning/api'
+import type { CourseDetail } from '../../types/course'
 import styles from './Course.module.css'
-import Outline from './Outline'
+import Enroll from './Enroll'
 import Reviews from './Reviews'
 
 function Course() {
-  const { id = '' } = useParams()
-  return /^\d+$/.test(id) ? <CoursePage id={id} /> : <NotFound />
+  return <LoadCourse>{(course) => <CoursePage course={course} />}</LoadCourse>
 }
 
-function CoursePage({ id }: { id: string }) {
-  const { data: course, error, refetch } = useCourse(id)
-
-  if (isAxiosError(error) && error.response?.status === 404) return <NotFound />
-  if (error)
-    return (
-      <Message role="alert" title="We couldn’t load this course">
-        <Button onClick={() => refetch()}>Try again</Button>
-      </Message>
-    )
-  if (!course) return <p role="status">Loading course…</p>
-
+function CoursePage({ course }: { course: CourseDetail }) {
+  const { data: progress } = useProgress(course)
   const lessons = course.sections.flatMap((section) => section.lessons)
   const seconds = lessons.reduce(
     (total, lesson) => total + (lesson.duration_seconds ?? 0),
@@ -52,11 +34,9 @@ function CoursePage({ id }: { id: string }) {
             <Rating {...course} />
           </p>
         </div>
-        <aside className={styles.summary} aria-label="Course summary">
+        <aside aria-label="Course summary">
           <Thumbnail src={course.thumbnail} />
-          <p className={styles.price}>
-            {course.is_enrolled ? 'You’re enrolled' : formatPrice(course)}
-          </p>
+          <Enroll course={course} lessons={lessons} progress={progress} />
           <p className={styles.muted}>
             {formatCount(lessons.length, 'lesson')}
             {seconds > 0 && `, ${formatDuration(seconds)}`}
@@ -72,11 +52,14 @@ function CoursePage({ id }: { id: string }) {
       )}
       <section className={styles.section}>
         <h2>What’s inside</h2>
-        <Outline sections={course.sections} />
+        <Outline
+          course={course}
+          completedIds={progress?.completed_lesson_ids}
+        />
       </section>
       <section className={styles.section}>
         <h2>Reviews</h2>
-        <Reviews courseId={id} />
+        <Reviews course={course} />
       </section>
     </article>
   )

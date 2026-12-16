@@ -12,6 +12,9 @@ export const formatPrice = ({ is_free, price }: Pick<Course, 'is_free' | 'price'
 export const formatName = ({ first_name, last_name }: Person) =>
   `${first_name} ${last_name}`
 
+const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
+export const formatDate = (date: string) => dateFormat.format(new Date(date))
+
 export const formatCount = (count: number, noun: string) =>
   `${count} ${noun}${count === 1 ? '' : 's'}`
 

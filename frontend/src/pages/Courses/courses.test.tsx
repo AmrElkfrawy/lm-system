@@ -112,10 +112,10 @@ test('logging out reloads the course without the old user’s data', async () =>
     }),
   )
   openApp('/courses/7')
-  await screen.findByText('You’re enrolled')
+  await screen.findByRole('link', { name: 'Start learning' })
   fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
   await screen.findByText('$49.99')
-  expect(screen.queryByText('You’re enrolled')).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Start learning' })).toBeNull()
 })
 
 test.each(['/courses/99', '/courses/abc'])('%s shows the missing page', async (path) => {

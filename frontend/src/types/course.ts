@@ -24,6 +24,9 @@ export type Lesson = {
   duration_seconds: number | null
   order: number
   is_free: boolean
+  is_locked: boolean
+  // Null when the lesson is locked or has no file
+  content_url: string | null
 }
 
 export type Section = {
@@ -36,6 +39,26 @@ export type Section = {
 export type CourseDetail = Course & {
   sections: Section[]
   is_enrolled: boolean
+}
+
+export type EnrolledCourse = Course & {
+  total_lessons: number
+  completed_lessons: number
+}
+
+export type Progress = {
+  total_lessons: number
+  completed_lessons: number
+  completed_lesson_ids: number[]
+}
+
+export type Comment = {
+  id: number
+  lesson: number
+  author: Person
+  body: string
+  replies: Comment[]
+  created_at: string
 }
 
 export type Review = {

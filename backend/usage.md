@@ -55,6 +55,7 @@ django-lms/
 │   ├── settings.py       # Django + DRF + JWT + Redis + email config
 │   ├── urls.py           # Root URL includes: auth, admin, courses, messaging
 │   ├── asgi.py           # HTTP + WebSocket (Channels + JWT middleware)
+│   ├── media.py          # Serves uploads in development, with partial files for video seeking
 │   └── wsgi.py           # WSGI fallback (not used when running Daphne)
 │
 ├── api/
@@ -452,7 +453,7 @@ GET /api/admin/users/?role=teacher&is_active=true&search=tara
 | GET | `/courses/{id}/` | Public* | Anyone | Course detail + sections preview |
 | PATCH | `/courses/{id}/` | Required | Owner/Admin | Update course |
 | DELETE | `/courses/{id}/` | Required | Owner/Admin | Delete course |
-| GET | `/me/courses/` | Required | Student | Enrolled courses list |
+| GET | `/me/courses/` | Required | Student | Enrolled courses, with `total_lessons` and `completed_lessons` |
 | GET | `/me/teaching/` | Required | Teacher | Own courses, drafts included |
 
 \*Draft courses return 404 unless requester is owner or admin.

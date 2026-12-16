@@ -1,12 +1,10 @@
-import { isAxiosError } from 'axios'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { apiMessage } from '../../../api/formErrors'
 import Button from '../../../components/Button/Button'
 import ButtonLink from '../../../components/ButtonLink/ButtonLink'
-import Message from '../../../components/Message/Message'
-import { useCourse } from '../../../features/courses/queries'
+import LoadCourse from '../../../features/courses/LoadCourse'
 import {
   createSection,
   deleteCourse,
@@ -23,26 +21,15 @@ import SectionEditor from './SectionEditor'
 import TitleForm from './TitleForm'
 
 function EditCourse() {
-  const { id = '' } = useParams()
-  return /^\d+$/.test(id) ? <LoadCourse key={id} id={id} /> : <NotFound />
-}
-
-function LoadCourse({ id }: { id: string }) {
-  const { data: course, error, refetch } = useCourse(id)
   const userId = useAppSelector((state) => state.auth.session?.user.id)
-
-  if (isAxiosError(error) && error.response?.status === 404) return <NotFound />
-  // Keep the editor open if only a background reload failed
-  if (error && !course)
-    return (
-      <Message role="alert" title="We couldn’t load this course">
-        <Button onClick={() => refetch()}>Try again</Button>
-      </Message>
-    )
-  if (!course) return <p role="status">Loading course…</p>
-  // Published courses load for everyone, but only the owner can edit them
-  if (course.teacher.id !== userId) return <NotFound />
-  return <Editor course={course} />
+  return (
+    <LoadCourse>
+      {(course) =>
+        // Published courses load for everyone, but only the owner can edit them
+        course.teacher.id === userId ? <Editor course={course} /> : <NotFound />
+      }
+    </LoadCourse>
+  )
 }
 
 function Editor({ course }: { course: CourseDetail }) {

@@ -4,7 +4,14 @@ import pytest
 from rest_framework import status
 
 from api.models import Enrollment, Payment, PaymentStatus
-from api.tests.factories import CourseFactory, EnrollmentFactory
+from api.services import mark_lesson_complete, mark_lesson_incomplete
+from api.tests.factories import (
+    CourseFactory,
+    EnrollmentFactory,
+    LessonFactory,
+    ReviewFactory,
+    StudentFactory,
+)
 
 
 def _auth(api_client, user, password="securepass"):
@@ -90,3 +97,24 @@ def test_my_courses_lists_enrolled(api_client, teacher, student):
     assert resp.status_code == status.HTTP_200_OK
     titles = [c["title"] for c in resp.data["results"]]
     assert titles == ["Enrolled"]
+
+
+@pytest.mark.django_db
+def test_my_courses_counts_only_own_completed_lessons(api_client, teacher, student):
+    course = CourseFactory(teacher=teacher)
+    empty = CourseFactory(teacher=teacher)
+    for enrolled in (course, empty):
+        EnrollmentFactory(student=student, course=enrolled)
+    ReviewFactory.create_batch(2, course=course)
+    lessons = LessonFactory.create_batch(3, section__course=course)
+    mark_lesson_complete(student, lessons[0])
+    mark_lesson_incomplete(student, lessons[1])
+    mark_lesson_complete(StudentFactory(), lessons[2])
+    _auth(api_client, student)
+
+    resp = api_client.get("/api/me/courses/")
+    counts = {
+        c["id"]: (c["completed_lessons"], c["total_lessons"], c["reviews_count"])
+        for c in resp.data["results"]
+    }
+    assert counts == {course.id: (1, 3, 2), empty.id: (0, 0, 0)}
