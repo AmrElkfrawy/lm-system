@@ -9,8 +9,7 @@ function Deactivate() {
     <div className={styles.page}>
       <h1>Deactivate account</h1>
       <p className={styles.muted}>
-        You won’t be able to log in again unless an admin turns your account back
-        on.{' '}
+        Your account stays off until you log in again.{' '}
         {role === 'teacher'
           ? 'Your published courses stay online. Unpublish them first if you don’t want that.'
           : 'Your reviews and comments stay online.'}

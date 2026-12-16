@@ -47,6 +47,12 @@ class AdminUserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "email", "is_staff", "date_joined"]
 
+    def update(self, instance, validated_data):
+        # An admin's decision replaces the user's own, so logging in can't undo it.
+        if "is_active" in validated_data:
+            instance.self_deactivated = False
+        return super().update(instance, validated_data)
+
     def get_is_verified(self, obj):
         try:
             return obj.teacher_profile.is_verified

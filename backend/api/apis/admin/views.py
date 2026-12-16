@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ObjectDoesNotExist
 
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import status, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
 from rest_framework.response import Response
@@ -15,7 +15,7 @@ from api.apis.admin.serializers import (
 )
 from api.models import Category, Interest, Skill
 from api.permissions import IsAdmin
-from api.services import deactivate_user, verify_teacher
+from api.services import deactivate_user, reactivate_user, verify_teacher
 
 User = get_user_model()
 
@@ -38,7 +38,12 @@ class SkillViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
 
 
-class AdminUserViewSet(viewsets.ModelViewSet):
+class AdminUserViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
     queryset = User.objects.all().order_by("-date_joined")
     serializer_class = AdminUserSerializer
     permission_classes = [IsAdmin]
@@ -50,8 +55,7 @@ class AdminUserViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def activate(self, request, pk=None):
         user = self.get_object()
-        user.is_active = True
-        user.save(update_fields=["is_active"])
+        reactivate_user(user)
         return Response(self.get_serializer(user).data, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=["post"])

@@ -111,3 +111,26 @@ async def test_closing_one_of_two_tabs_keeps_the_user_online(student, teacher):
     await tabs[1].disconnect()
     assert not await student_is_online()
     await watcher.disconnect()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.asyncio
+async def test_typing_and_messages_do_not_close_the_other_socket(student, teacher):
+    conversation = await _create_conversation(student, teacher)
+    chat = _communicator("/ws/chat/", teacher)
+    typing = _typing_communicator(conversation.id, teacher)
+    student_typing = _typing_communicator(conversation.id, student)
+    for socket in (chat, typing, student_typing):
+        await socket.connect()
+
+    url = f"/api/conversations/{conversation.id}/messages/"
+    for _ in range(2):
+        await student_typing.send_json_to({"action": "typing.start"})
+        assert (await typing.receive_json_from())["event"] == "typing.start"
+        await _request("post", student, url, {"text": "Hello"})
+        assert (await chat.receive_json_from())["event"] == "message.new"
+
+    assert await chat.receive_nothing()
+    assert await typing.receive_nothing()
+    for socket in (chat, typing, student_typing):
+        await socket.disconnect()

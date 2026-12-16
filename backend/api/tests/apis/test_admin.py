@@ -33,6 +33,15 @@ def test_admin_can_filter_users_by_role(api_client, admin, student, teacher):
 
 
 @pytest.mark.django_db
+def test_admin_api_does_not_create_users(api_client, admin):
+    _auth(api_client, admin)
+    resp = api_client.post(
+        "/api/admin/users/", {"first_name": "A", "last_name": "B"}, format="json"
+    )
+    assert resp.status_code == status.HTTP_405_METHOD_NOT_ALLOWED
+
+
+@pytest.mark.django_db
 def test_non_admin_cannot_access_admin_api(api_client, student):
     _auth(api_client, student)
     resp = api_client.get("/api/admin/users/")

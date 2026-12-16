@@ -39,6 +39,11 @@ class User(AbstractUser, PermissionsMixin):
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.STUDENT)
 
     is_active = models.BooleanField(default=True)
+    self_deactivated = models.BooleanField(
+        default=False,
+        help_text="The user turned off their own account. "
+        "Logging in turns it back on, so untick this to block them.",
+    )
     is_staff = models.BooleanField(default=False)
 
     password_changed_at = models.DateTimeField(null=True, blank=True)

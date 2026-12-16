@@ -72,3 +72,16 @@ export const saveLesson = (
 
 export const deleteLesson = (id: number) =>
   send({ method: 'delete', url: `/lessons/${id}/` })
+
+export async function saveOrder(
+  kind: 'sections' | 'lessons',
+  changes: { id: number; order: number }[],
+) {
+  try {
+    for (const { id, order } of changes)
+      await api.patch(`/${kind}/${id}/`, { order })
+  } finally {
+    // Also after an error: some of the changes may be saved
+    await queryClient.invalidateQueries({ queryKey: ['courses'] })
+  }
+}

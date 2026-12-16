@@ -61,8 +61,9 @@
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 0 12px;
 }
 
 .row > svg {
@@ -70,8 +71,9 @@
   color: var(--text-muted);
 }
 
+/* On a narrow screen the buttons go below the title */
 .rowTitle {
-  flex: 1;
+  flex: 1 1 160px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -79,6 +81,7 @@
 .rowActions {
   display: flex;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .details {

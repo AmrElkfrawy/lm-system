@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { AxiosError, CanceledError, type InternalAxiosRequestConfig } from 'axios'
+import toast from 'react-hot-toast'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api } from '../../api/client'
 import { sessionChanged } from '../../features/auth/authSlice'
 import { lessonFile } from '../../features/teaching/files'
-import { nextOrder } from '../../features/teaching/order'
+import { moveItem, nextOrder } from '../../features/teaching/order'
 import { queryClient, store } from '../../store/store'
 import { openApp } from '../../testApp'
 
@@ -141,6 +142,97 @@ test('editing a lesson keeps its file and position unless they change', async ()
   })
 })
 
+test('moves sections and lessons, and keeps the keyboard focus', async () => {
+  const lessons = ['A', 'B', 'C'].map((title, index) => ({
+    ...lesson,
+    id: index + 1,
+    title,
+    order: index + 1,
+  }))
+  current = {
+    ...course,
+    sections: [
+      { id: 3, title: 'Basics', order: 1, lessons },
+      { id: 4, title: 'Advanced', order: 2, lessons: [lesson] },
+    ],
+  }
+  // Saves the number like the API, and returns the lists sorted by it
+  onWrite = async (config) => {
+    const [, kind, id] = config.url!.split('/')
+    const { order } = JSON.parse(config.data)
+    const save = <T extends { id: number; order: number }>(items: T[]) =>
+      items
+        .map((item) => (item.id === Number(id) ? { ...item, order } : item))
+        .sort((a, b) => a.order - b.order)
+    const { sections } = current
+    current = {
+      ...current,
+      sections:
+        kind === 'sections'
+          ? save(sections)
+          : sections.map((section) => ({ ...section, lessons: save(section.lessons) })),
+    }
+    return [200, {}]
+  }
+  openApp('/teach/courses/7')
+  const isDisabled = async (name: string) =>
+    ((await button(name)) as HTMLButtonElement).disabled
+  const orderBecomes = (kind: 'Edit' | 'Rename', titles: string) =>
+    waitFor(() =>
+      expect(
+        screen
+          .getAllByRole('button', { name: new RegExp(`^${kind} `) })
+          .map((found) => found.ariaLabel!.slice(kind.length + 1))
+          .join(),
+      ).toBe(titles),
+    )
+  const focusReaches = (name: string) =>
+    waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name })),
+    )
+  // Browsers focus a button when it is pressed
+  const press = async (name: string) => {
+    ;(await button(name)).focus()
+    await click(name)
+  }
+  expect(await isDisabled('Move A up')).toBe(true)
+  expect(await isDisabled('Move C down')).toBe(true)
+  // A lesson on its own has nowhere to go
+  expect(screen.queryByRole('button', { name: 'Move Variables up' })).toBeNull()
+
+  await press('Move A down')
+  await orderBecomes('Edit', 'B,A,C,Variables')
+  await focusReaches('Move A down')
+  expect(writes.map(({ url, body }) => [url, body])).toEqual([
+    ['/lessons/2/', { order: 1 }],
+    ['/lessons/1/', { order: 2 }],
+  ])
+
+  // It is last now, so only the other button can take the focus
+  await press('Move A down')
+  await orderBecomes('Edit', 'B,C,A,Variables')
+  await focusReaches('Move A up')
+
+  writes = []
+  await press('Move Advanced up')
+  await orderBecomes('Rename', 'Advanced,Basics')
+  await focusReaches('Move Advanced down')
+  expect(writes.map(({ url }) => url)).toEqual(['/sections/4/', '/sections/3/'])
+})
+
+test('a move that fails says why', async () => {
+  const second = { ...lesson, id: 6, title: 'Loops', order: 5 }
+  current = { ...course, sections: [{ ...course.sections[0], lessons: [lesson, second] }] }
+  const showError = vi.spyOn(toast, 'error')
+  onWrite = async () => [400, { video: ['A video file is required.'] }]
+  openApp('/teach/courses/7')
+  await click('Move Loops up')
+  await waitFor(() =>
+    expect(showError).toHaveBeenCalledWith('A video file is required.'),
+  )
+  expect(writes).toHaveLength(1)
+})
+
 test('cancel stops an upload, and an API error keeps the form open', async () => {
   let aborted = false
   onWrite = (config) =>
@@ -224,4 +316,16 @@ test('checks file types and sizes before uploading', () => {
 test('new items go last', () => {
   expect(nextOrder([])).toBe(1)
   expect(nextOrder([{ order: 9 }, { order: 2 }])).toBe(10)
+})
+
+test('a move gives every item its own number, and saves only what changed', () => {
+  const items = (...orders: number[]) => orders.map((order, id) => ({ id, order }))
+  expect(moveItem(items(1, 2, 3), 2, -1)).toEqual([
+    { id: 2, order: 2 },
+    { id: 1, order: 3 },
+  ])
+  expect(moveItem(items(0, 1, 1), 0, 1)).toEqual([
+    { id: 0, order: 2 },
+    { id: 2, order: 3 },
+  ])
 })

@@ -41,6 +41,7 @@ class UserAdmin(BaseUserAdmin):
             {
                 "fields": (
                     "is_active",
+                    "self_deactivated",
                     "is_staff",
                     "is_superuser",
                     "groups",
@@ -65,6 +66,12 @@ class UserAdmin(BaseUserAdmin):
             },
         ),
     )
+
+    def save_model(self, request, obj, form, change):
+        # An admin's decision replaces the user's own, so logging in can't undo it.
+        if "is_active" in form.changed_data:
+            obj.self_deactivated = False
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(Interest)

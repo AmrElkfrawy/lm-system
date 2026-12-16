@@ -1,4 +1,4 @@
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Max
 
 from api.models import Course, CourseStatus, Enrollment
 
@@ -50,6 +50,11 @@ def get_course_for_view(course_id, user):
     if is_course_owner(user, course):
         return course
     return None
+
+
+def get_next_order(items):
+    """The ``order`` that puts a new section or lesson after the existing ones."""
+    return (items.aggregate(last=Max("order"))["last"] or 0) + 1
 
 
 def is_enrolled(user, course):
