@@ -29,6 +29,8 @@
     { "key": "message_id", "value": "1" },
     { "key": "user_id", "value": "1" },
     { "key": "category_id", "value": "1" },
+    { "key": "interest_id", "value": "1" },
+    { "key": "skill_id", "value": "1" },
     { "key": "receiver_id", "value": "2" }
   ],
   "item": [
@@ -190,6 +192,18 @@
           }
         },
         {
+          "name": "Update Me (Teacher)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"headline\": \"Senior Python Developer\",\n  \"bio\": \"Teaching Django\",\n  \"years_of_experience\": 5,\n  \"website\": \"https://example.com\",\n  \"linkedin\": \"https://www.linkedin.com/in/example\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/me/"
+          }
+        },
+        {
           "name": "Upload Avatar",
           "request": {
             "method": "POST",
@@ -339,6 +353,19 @@
               }
             },
             {
+              "name": "Create User",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"first_name\": \"New\",\n  \"last_name\": \"User\",\n  \"role\": \"teacher\"\n}"
+                },
+                "url": "{{base_url}}/api/admin/users/",
+                "description": "The API ignores email and password here, so the new user has neither."
+              }
+            },
+            {
               "name": "Get User",
               "request": {
                 "method": "GET",
@@ -444,11 +471,25 @@
                 "header": [{ "key": "Content-Type", "value": "application/json" }],
                 "body": { "mode": "raw", "raw": "{\n  \"name\": \"Machine Learning\"\n}" },
                 "url": "{{base_url}}/api/admin/interests/"
-              }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('interest_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('interest_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "Get Interest",
-              "request": { "method": "GET", "url": "{{base_url}}/api/admin/interests/1/" }
+              "request": { "method": "GET", "url": "{{base_url}}/api/admin/interests/{{interest_id}}/" }
             },
             {
               "name": "Update Interest",
@@ -456,12 +497,12 @@
                 "method": "PATCH",
                 "header": [{ "key": "Content-Type", "value": "application/json" }],
                 "body": { "mode": "raw", "raw": "{\n  \"name\": \"AI\"\n}" },
-                "url": "{{base_url}}/api/admin/interests/1/"
+                "url": "{{base_url}}/api/admin/interests/{{interest_id}}/"
               }
             },
             {
               "name": "Delete Interest",
-              "request": { "method": "DELETE", "url": "{{base_url}}/api/admin/interests/1/" }
+              "request": { "method": "DELETE", "url": "{{base_url}}/api/admin/interests/{{interest_id}}/" }
             }
           ]
         },
@@ -479,11 +520,25 @@
                 "header": [{ "key": "Content-Type", "value": "application/json" }],
                 "body": { "mode": "raw", "raw": "{\n  \"name\": \"Django\"\n}" },
                 "url": "{{base_url}}/api/admin/skills/"
-              }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('skill_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('skill_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "name": "Get Skill",
-              "request": { "method": "GET", "url": "{{base_url}}/api/admin/skills/1/" }
+              "request": { "method": "GET", "url": "{{base_url}}/api/admin/skills/{{skill_id}}/" }
             },
             {
               "name": "Update Skill",
@@ -491,12 +546,12 @@
                 "method": "PATCH",
                 "header": [{ "key": "Content-Type", "value": "application/json" }],
                 "body": { "mode": "raw", "raw": "{\n  \"name\": \"Python\"\n}" },
-                "url": "{{base_url}}/api/admin/skills/1/"
+                "url": "{{base_url}}/api/admin/skills/{{skill_id}}/"
               }
             },
             {
               "name": "Delete Skill",
-              "request": { "method": "DELETE", "url": "{{base_url}}/api/admin/skills/1/" }
+              "request": { "method": "DELETE", "url": "{{base_url}}/api/admin/skills/{{skill_id}}/" }
             }
           ]
         }
@@ -582,7 +637,6 @@
             {
               "name": "Get Course Detail",
               "request": {
-                "auth": { "type": "noauth" },
                 "method": "GET",
                 "url": "{{base_url}}/api/courses/{{course_id}}/"
               }
@@ -619,7 +673,7 @@
               "name": "User Profile",
               "request": {
                 "method": "GET",
-                "url": "{{base_url}}/api/users/1/",
+                "url": "{{base_url}}/api/users/{{user_id}}/",
                 "description": "Name, role, avatar, bio and published courses. Teachers are public, other profiles need a login."
               }
             }
@@ -660,7 +714,6 @@
             {
               "name": "List Sections",
               "request": {
-                "auth": { "type": "noauth" },
                 "method": "GET",
                 "url": "{{base_url}}/api/courses/{{course_id}}/sections/"
               }
@@ -694,7 +747,6 @@
             {
               "name": "Get Section",
               "request": {
-                "auth": { "type": "noauth" },
                 "method": "GET",
                 "url": "{{base_url}}/api/sections/{{section_id}}/"
               }
@@ -723,7 +775,6 @@
             {
               "name": "List Lessons",
               "request": {
-                "auth": { "type": "noauth" },
                 "method": "GET",
                 "url": "{{base_url}}/api/sections/{{section_id}}/lessons/"
               }
@@ -762,9 +813,39 @@
               ]
             },
             {
+              "name": "Create Lesson (PDF)",
+              "request": {
+                "method": "POST",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "title", "value": "Cheat Sheet", "type": "text" },
+                    { "key": "content_type", "value": "pdf", "type": "text" },
+                    { "key": "order", "value": "2", "type": "text" },
+                    { "key": "is_free", "value": "true", "type": "text" },
+                    { "key": "pdf", "type": "file", "description": "PDF, max 25 MB" }
+                  ]
+                },
+                "url": "{{base_url}}/api/sections/{{section_id}}/lessons/"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('lesson_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('lesson_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
               "name": "Get Lesson",
               "request": {
-                "auth": { "type": "noauth" },
                 "method": "GET",
                 "url": "{{base_url}}/api/lessons/{{lesson_id}}/"
               }
@@ -811,7 +892,6 @@
             {
               "name": "List Course Reviews",
               "request": {
-                "auth": { "type": "noauth" },
                 "method": "GET",
                 "url": "{{base_url}}/api/courses/{{course_id}}/reviews/"
               }
@@ -846,7 +926,6 @@
             {
               "name": "Get Review",
               "request": {
-                "auth": { "type": "noauth" },
                 "method": "GET",
                 "url": "{{base_url}}/api/reviews/{{review_id}}/"
               }
@@ -878,7 +957,6 @@
             {
               "name": "List Lesson Comments",
               "request": {
-                "auth": { "type": "noauth" },
                 "method": "GET",
                 "url": "{{base_url}}/api/lessons/{{lesson_id}}/comments/"
               }
@@ -916,7 +994,7 @@
                 "header": [{ "key": "Content-Type", "value": "application/json" }],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"body\": \"Thanks!\",\n  \"parent\": 1\n}"
+                  "raw": "{\n  \"body\": \"Thanks!\",\n  \"parent\": {{comment_id}}\n}"
                 },
                 "url": "{{base_url}}/api/lessons/{{lesson_id}}/comments/",
                 "description": "One level of replies. Set parent to top-level comment id."
@@ -925,7 +1003,6 @@
             {
               "name": "Get Comment",
               "request": {
-                "auth": { "type": "noauth" },
                 "method": "GET",
                 "url": "{{base_url}}/api/comments/{{comment_id}}/"
               }
@@ -1187,7 +1264,7 @@
           "request": {
             "method": "GET",
             "url": "{{base_url}}/api/auth/me/",
-            "description": "Connect to:\nws://localhost:8000/ws/chat/?token={{access_token}}\n\nEvents: message.new, message.edited, message.deleted"
+            "description": "Connect to:\nws://localhost:8000/ws/chat/?token={{access_token}}\n\nEvents: message.new, message.edited, message.deleted, message.delivered (reply to your own delivered action)"
           }
         },
         {

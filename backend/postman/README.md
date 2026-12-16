@@ -2,7 +2,7 @@
 
 Import both files into Postman:
 
-1. **`Django-LMS.postman_collection.json`** — all REST endpoints (~70 requests)
+1. **`Django-LMS.postman_collection.json`** — all REST endpoints (~90 requests)
 2. **`Django-LMS.postman_environment.json`** — local variables (`base_url`, tokens, IDs)
 
 ## Quick start
@@ -27,6 +27,10 @@ Import both files into Postman:
 | `conversation_id` | Accept Chat Request |
 | `message_id` | Send Message |
 | `category_id` | Create Category |
+| `interest_id` | Create Interest |
+| `skill_id` | Create Skill |
+
+Requests that read a course, section, lesson, review or comment send the token, because the answer depends on who asks (drafts, locked lessons). To test them as a visitor, switch their **Authorization** tab to **No Auth**.
 
 Update `receiver_id`, `user_id`, etc. manually in the environment as needed.
 
