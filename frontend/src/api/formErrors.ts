@@ -12,6 +12,10 @@ function readErrors(error: unknown): Record<string, unknown> {
   return response.data
 }
 
+// For actions without a form, such as delete buttons
+export const apiMessage = (error: unknown) =>
+  Object.values(readErrors(error)).flat().join(' ')
+
 // Puts each API message under its field, and any other message above the button
 export function showApiErrors<T extends FieldValues>(
   error: unknown,

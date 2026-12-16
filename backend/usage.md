@@ -453,6 +453,7 @@ GET /api/admin/users/?role=teacher&is_active=true&search=tara
 | PATCH | `/courses/{id}/` | Required | Owner/Admin | Update course |
 | DELETE | `/courses/{id}/` | Required | Owner/Admin | Delete course |
 | GET | `/me/courses/` | Required | Student | Enrolled courses list |
+| GET | `/me/teaching/` | Required | Teacher | Own courses, drafts included |
 
 \*Draft courses return 404 unless requester is owner or admin.
 
@@ -742,9 +743,10 @@ On 401, refresh token then retry once.
 ### 3. Teacher journey
 
 1. Register as `teacher`
-2. Create course → add sections → upload lessons
-3. Publish (`status: published`)
-4. Monitor reviews; moderate comments on own courses
+2. `/me/teaching/` for own courses and drafts
+3. Create course → add sections → upload lessons
+4. Publish (`status: published`)
+5. Monitor reviews; moderate comments on own courses
 
 ### 4. Messaging client
 

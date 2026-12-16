@@ -1,16 +1,16 @@
-import { useId, type ComponentProps } from 'react'
-import styles from '../TextField/TextField.module.css'
+import type { ComponentProps } from 'react'
+import Field, { type FieldProps } from '../Field/Field'
 
-type SelectFieldProps = ComponentProps<'select'> & { label: string }
-
-function SelectField({ label, ...props }: SelectFieldProps) {
-  const id = useId()
-
+function SelectField({
+  label,
+  hint,
+  error,
+  ...props
+}: ComponentProps<'select'> & FieldProps) {
   return (
-    <div className={styles.field}>
-      <label htmlFor={id}>{label}</label>
-      <select id={id} className={styles.input} {...props} />
-    </div>
+    <Field label={label} hint={hint} error={error}>
+      {(field) => <select {...field} {...props} />}
+    </Field>
   )
 }
 

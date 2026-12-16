@@ -33,6 +33,7 @@ from api.permissions import (
     IsEnrolledOrPreview,
     IsReviewAuthor,
     IsStudent,
+    IsTeacher,
     IsTeacherOrAdmin,
 )
 from api.selectors import (
@@ -40,6 +41,7 @@ from api.selectors import (
     get_course_progress,
     get_enrolled_courses,
     get_published_courses,
+    get_teaching_courses,
     is_course_owner,
     is_enrolled,
 )
@@ -348,6 +350,17 @@ class MyCoursesView(RequestLoggingMixin, APIView):
 
     def get(self, request):
         courses = get_enrolled_courses(request.user)
+        data = CourseListSerializer(
+            courses, many=True, context={"request": request}
+        ).data
+        return Response({"results": data})
+
+
+class TeachingCoursesView(RequestLoggingMixin, APIView):
+    permission_classes = [IsTeacher]
+
+    def get(self, request):
+        courses = get_teaching_courses(request.user)
         data = CourseListSerializer(
             courses, many=True, context={"request": request}
         ).data

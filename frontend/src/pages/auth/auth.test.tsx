@@ -1,12 +1,10 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import { Provider } from 'react-redux'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { api } from '../../api/client'
-import App from '../../App'
 import { sessionChanged } from '../../features/auth/authSlice'
 import { store } from '../../store/store'
+import { openApp } from '../../testApp'
 
 let replies: Record<string, [status: number, data: unknown]>
 let requests: { url: string; body: Record<string, string> }[]
@@ -27,14 +25,6 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-const open = (path: string) =>
-  render(
-    <Provider store={store}>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
-    </Provider>,
-  )
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const click = (name: string) =>
@@ -48,7 +38,7 @@ const session = (role: string) => ({
 
 test('login returns to the page that asked for it, and sends a lowercase email', async () => {
   replies['/auth/login/'] = [200, session('student')]
-  open('/my-courses')
+  openApp('/my-courses')
   await heading('Log in')
   type('Email', ' Sam@X.co ')
   type('Password', 'secret')
@@ -62,7 +52,7 @@ test.each([
   [500, '<html>', 'Something went wrong on the server. Please try again.'],
 ])('login shows the reason after a %i', async (status, data, message) => {
   replies['/auth/login/'] = [status, data]
-  open('/login')
+  openApp('/login')
   await heading('Log in')
   type('Email', 'sam@x.co')
   type('Password', 'wrong')
@@ -72,7 +62,7 @@ test.each([
 
 test('admins are pointed to Django admin and not logged in', async () => {
   replies['/auth/login/'] = [200, session('admin')]
-  open('/login')
+  openApp('/login')
   await heading('Log in')
   type('Email', 'sam@x.co')
   type('Password', 'secret')
@@ -86,7 +76,7 @@ test('register checks the form, then shows API errors under their field', async 
     400,
     { email: ['A user with this email already exists.'] },
   ]
-  open('/register')
+  openApp('/register')
   await heading('Create your account')
   fireEvent.click(screen.getByRole('radio', { name: /Teach/ }))
   type('First name', 'Sam')
@@ -115,7 +105,7 @@ test('password reset goes from email to code to new password to login', async ()
     '/auth/password/verify-code/': [200, { reset_token: 'token' }],
     '/auth/password/reset/': [200, {}],
   }
-  open('/forgot-password')
+  openApp('/forgot-password')
   await heading('Reset your password')
   type('Email', 'sam@x.co')
   click('Send code')

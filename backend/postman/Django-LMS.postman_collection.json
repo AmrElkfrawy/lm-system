@@ -562,6 +562,13 @@
               ]
             },
             {
+              "name": "My Teaching Courses (Teacher)",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/me/teaching/"
+              }
+            },
+            {
               "name": "Get Course Detail",
               "request": {
                 "auth": { "type": "noauth" },

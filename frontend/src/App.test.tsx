@@ -1,13 +1,21 @@
-import { cleanup, render, screen } from '@testing-library/react'
-import { Provider } from 'react-redux'
-import { MemoryRouter } from 'react-router'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
-import App from './App'
+import { api } from './api/client'
 import { sessionChanged } from './features/auth/authSlice'
 import { store } from './store/store'
 import type { Role } from './types/auth'
+import { openApp } from './testApp'
 
 afterEach(cleanup)
+
+// These tests are about routes, so every list is empty
+api.defaults.adapter = async (config) => ({
+  data: { results: [] },
+  status: 200,
+  statusText: '',
+  headers: {},
+  config,
+})
 
 const heading = { student: 'My courses', teacher: 'Your courses' }
 const notFound = 'This page doesn’t exist yet'
@@ -33,12 +41,6 @@ test.each<[Role | null, string, string]>([
       },
     ),
   )
-  render(
-    <Provider store={store}>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
-    </Provider>,
-  )
+  openApp(path)
   expect(await screen.findByRole('heading', { level: 1, name: expected })).toBeTruthy()
 })

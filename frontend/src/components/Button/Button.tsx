@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 import styles from '../ButtonLink/ButtonLink.module.css'
 
 type ButtonProps = ComponentProps<'button'> & {
-  variant?: 'primary' | 'secondary'
+  variant?: 'primary' | 'secondary' | 'quiet'
 }
 
 function Button({ variant = 'primary', type = 'button', ...props }: ButtonProps) {

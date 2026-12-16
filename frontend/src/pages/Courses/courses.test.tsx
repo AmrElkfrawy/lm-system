@@ -1,14 +1,11 @@
-import { QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import { Provider } from 'react-redux'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { api } from '../../api/client'
-import App from '../../App'
 import { sessionChanged } from '../../features/auth/authSlice'
 import { formatDuration, formatPrice } from '../../features/courses/format'
 import { queryClient, store } from '../../store/store'
+import { openApp } from '../../testApp'
 
 const course = {
   id: 7,
@@ -64,19 +61,9 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-const open = (path: string) =>
-  render(
-    <Provider store={store}>
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={[path]}>
-          <App />
-        </MemoryRouter>
-      </QueryClientProvider>
-    </Provider>,
-  )
 
 test('filters are sent to the API, and changing one goes back to page 1', async () => {
-  open('/courses?page=2&search=python&utm=ad')
+  openApp('/courses?page=2&search=python&utm=ad')
   await screen.findByText('Page 2 of 3')
   expect(listParams.at(-1)).toEqual({ search: 'python', page: '2', page_size: '12' })
   expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('python')
@@ -93,7 +80,7 @@ test('filters are sent to the API, and changing one goes back to page 1', async 
 
 test('an empty result offers to clear the filters', async () => {
   respond = ({ url }) => [200, url === '/courses/' ? { count: 0, results: [] } : []]
-  open('/courses?search=nothing')
+  openApp('/courses?search=nothing')
   await screen.findByText('No courses found')
   expect(screen.getByRole('link', { name: 'Clear filters' })).toBeTruthy()
 })
@@ -101,7 +88,7 @@ test('an empty result offers to clear the filters', async () => {
 test('a failed list can be tried again', async () => {
   const working = respond
   respond = () => [400, { detail: 'Bad filter.' }]
-  open('/courses')
+  openApp('/courses')
   await screen.findByText('We couldn’t load the courses')
   respond = working
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -109,7 +96,7 @@ test('a failed list can be tried again', async () => {
 })
 
 test('the course page shows the outline and price', async () => {
-  open('/courses/7')
+  openApp('/courses/7')
   await screen.findByRole('heading', { level: 1, name: 'Intro to Python' })
   expect(screen.getByText('$49.99')).toBeTruthy()
   expect(screen.getByText('1 lesson, 10 min')).toBeTruthy()
@@ -124,7 +111,7 @@ test('logging out reloads the course without the old user’s data', async () =>
       user: { id: 1, email: 'a@b.co', first_name: 'A', last_name: 'B', role: 'student' },
     }),
   )
-  open('/courses/7')
+  openApp('/courses/7')
   await screen.findByText('You’re enrolled')
   fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
   await screen.findByText('$49.99')
@@ -132,7 +119,7 @@ test('logging out reloads the course without the old user’s data', async () =>
 })
 
 test.each(['/courses/99', '/courses/abc'])('%s shows the missing page', async (path) => {
-  open(path)
+  openApp(path)
   await screen.findByRole('heading', { name: 'This page doesn’t exist yet' })
 })
 

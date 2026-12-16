@@ -19,6 +19,15 @@
   background: var(--bg);
 }
 
+textarea.input {
+  padding: 10px 14px;
+  resize: vertical;
+}
+
+.input[type='file'] {
+  padding: 9px 14px;
+}
+
 .input[aria-invalid] {
   border-color: var(--danger);
 }

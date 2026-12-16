@@ -32,6 +32,15 @@
   background: var(--accent-hover);
 }
 
+.quiet {
+  padding: 0 8px;
+  color: var(--accent);
+}
+
+.quiet:hover {
+  text-decoration: underline;
+}
+
 .secondary {
   border-color: var(--border);
 }

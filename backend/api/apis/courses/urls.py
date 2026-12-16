@@ -18,6 +18,7 @@ from api.apis.courses.views import (
     ReviewDetailView,
     SectionDetailView,
     SectionLessonsView,
+    TeachingCoursesView,
 )
 
 urlpatterns = [
@@ -51,6 +52,7 @@ urlpatterns = [
         name="course-sections",
     ),
     path("me/courses/", MyCoursesView.as_view(), name="my-courses"),
+    path("me/teaching/", TeachingCoursesView.as_view(), name="teaching-courses"),
     # Sections
     path("sections/<int:pk>/", SectionDetailView.as_view(), name="section-detail"),
     path(

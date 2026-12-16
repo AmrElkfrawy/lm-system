@@ -19,12 +19,19 @@ export type Course = {
 export type Lesson = {
   id: number
   title: string
+  caption: string
   content_type: 'video' | 'pdf'
   duration_seconds: number | null
+  order: number
   is_free: boolean
 }
 
-export type Section = { id: number; title: string; lessons: Lesson[] }
+export type Section = {
+  id: number
+  title: string
+  order: number
+  lessons: Lesson[]
+}
 
 export type CourseDetail = Course & {
   sections: Section[]

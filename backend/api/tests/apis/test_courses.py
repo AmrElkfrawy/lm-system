@@ -90,6 +90,25 @@ def test_teacher_can_create_course(api_client, teacher):
 
 
 @pytest.mark.django_db
+def test_teacher_lists_own_courses_with_drafts(api_client, teacher):
+    CourseFactory(teacher=teacher, title="Live")
+    CourseFactory(teacher=teacher, title="Draft", status=CourseStatus.DRAFT)
+    CourseFactory(title="Someone else's")
+    _auth(api_client, teacher)
+
+    resp = api_client.get("/api/me/teaching/")
+    assert resp.status_code == status.HTTP_200_OK
+    assert [c["title"] for c in resp.data["results"]] == ["Draft", "Live"]
+
+
+@pytest.mark.django_db
+def test_student_cannot_list_teaching_courses(api_client, student):
+    _auth(api_client, student)
+    resp = api_client.get("/api/me/teaching/")
+    assert resp.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
 def test_student_cannot_create_course(api_client, student):
     _auth(api_client, student)
     resp = api_client.post(

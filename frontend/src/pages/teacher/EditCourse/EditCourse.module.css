@@ -1,0 +1,138 @@
+.page {
+  padding: 48px 0 80px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-top: 8px;
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+}
+
+.name h1 {
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hint {
+  margin-top: 8px;
+  color: var(--text-muted);
+}
+
+.section {
+  max-width: 760px;
+  margin-top: 48px;
+}
+
+.section > h2 {
+  margin-bottom: 16px;
+}
+
+.section > .hint {
+  margin: 0 0 16px;
+}
+
+.courseSection {
+  margin-bottom: 24px;
+  padding: 16px 20px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.courseSection ul {
+  margin-bottom: 16px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.row > svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.rowTitle {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rowActions {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.details {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.lesson {
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.titleForm,
+.lessonForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.titleForm {
+  margin-bottom: 12px;
+}
+
+.lessonForm {
+  padding: 16px 0;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.checkbox input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.progress {
+  font-size: 0.9375rem;
+}
+
+.progress progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.error {
+  color: var(--danger);
+}

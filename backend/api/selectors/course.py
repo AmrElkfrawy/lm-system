@@ -14,6 +14,11 @@ def get_published_courses():
     return _with_stats(Course.objects.filter(status=CourseStatus.PUBLISHED))
 
 
+def get_teaching_courses(teacher):
+    """Every course a teacher owns, drafts included."""
+    return _with_stats(Course.objects.filter(teacher=teacher)).order_by("-created_at")
+
+
 def get_all_courses_with_stats():
     return _with_stats(Course.objects.all())
 
