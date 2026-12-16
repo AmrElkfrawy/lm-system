@@ -60,13 +60,22 @@
   margin-left: auto;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 800px) {
   .header {
     column-gap: 0;
   }
 
   .area {
     display: none;
+  }
+
+  /* Keeps the logo and the buttons on one line */
+  .actions {
+    gap: 0;
+  }
+
+  .actions > :last-child {
+    padding: 0 12px;
   }
 
   .nav {

@@ -152,7 +152,7 @@ class CourseListCreateView(RequestLoggingMixin, generics.ListCreateAPIView):
 
     pagination_class = CoursePagination
     parser_classes = [MultiPartParser, FormParser, JSONParser]
-    filterset_fields = ["category"]
+    filterset_fields = {"category": ["exact"], "title": ["icontains"]}
     search_fields = ["title", "description"]
     ordering_fields = ["created_at", "price", "average_rating"]
     ordering = ["-created_at"]

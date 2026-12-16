@@ -8,6 +8,7 @@ import {
   SESSION_KEY,
   writeSession,
 } from '../features/auth/sessionStorage'
+import { applySavedTheme } from '../features/theme/theme'
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -38,7 +39,10 @@ store.subscribe(() => {
   const userChanged = session?.user.id !== previous?.user.id
   previous = session
   // Never show one user's data to the next: drop it all and reload what's on screen
-  if (userChanged) queryClient.resetQueries()
+  if (userChanged) {
+    queryClient.resetQueries()
+    applySavedTheme(session?.user.id)
+  }
   writeSession(session)
 })
 

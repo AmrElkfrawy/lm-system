@@ -25,46 +25,71 @@
   gap: 12px;
 }
 
-.course {
-  margin: 0;
-  padding: 24px;
+.photo {
+  display: block;
+  width: 100%;
+  height: auto;
   border-radius: 16px;
-  background: var(--surface);
 }
 
-.courseHeader {
+.topics {
   display: flex;
-  flex-direction: column;
-  padding-bottom: 16px;
+  overflow: hidden;
+  padding: 32px 0;
+  border-top: 1px solid var(--border);
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
 }
 
-.courseLabel {
-  font-size: 0.875rem;
-  color: var(--text-muted);
+.topicList {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: space-around;
+  gap: 64px;
+  min-width: 100%;
+  /* Half the gap on each side, so the two copies join evenly */
+  padding: 0 32px;
+  animation: slide 40s linear infinite;
 }
 
-.courseTitle {
+.topics:hover .topicList {
+  animation-play-state: paused;
+}
+
+.topic {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 12px;
   font-size: 1.25rem;
   font-weight: 600;
 }
 
-.lesson {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 0;
-  border-top: 1px solid var(--border);
-}
-
-.type {
+.topicIcon {
   flex-shrink: 0;
-  color: var(--text-muted);
-}
-
-.done {
-  flex-shrink: 0;
-  margin-left: auto;
   color: var(--accent);
+}
+
+@keyframes slide {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topics {
+    mask-image: none;
+  }
+
+  .topicList {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    gap: 24px 40px;
+    animation: none;
+  }
+
+  .topicList[aria-hidden='true'] {
+    display: none;
+  }
 }
 
 .features {

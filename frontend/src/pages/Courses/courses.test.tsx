@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api } from '../../api/client'
 import { sessionChanged } from '../../features/auth/authSlice'
 import { formatDuration, formatPrice } from '../../features/courses/format'
@@ -42,7 +42,6 @@ api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
 beforeEach(() => {
   listParams = []
   respond = ({ url, headers }) => {
-    if (url === '/categories/') return [200, [{ id: 3, name: 'Programming' }]]
     if (url === '/courses/') return [200, { count: 30, results: [course] }]
     if (url === '/courses/7/reviews/') return [200, []]
     if (url === '/courses/7/')
@@ -61,21 +60,51 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+const searchBox = () =>
+  screen.getByRole<HTMLInputElement>('combobox', { name: 'Search' })
 
 test('filters are sent to the API, and changing one goes back to page 1', async () => {
   openApp('/courses?page=2&search=python&utm=ad')
   await screen.findByText('Page 2 of 3')
   expect(listParams.at(-1)).toEqual({ search: 'python', page: '2', page_size: '12' })
-  expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('python')
+  expect(searchBox().value).toBe('python')
 
-  await screen.findByRole('option', { name: 'Programming' })
-  fireEvent.change(screen.getByLabelText('Category'), { target: { value: '3' } })
+  fireEvent.click(screen.getByRole('radio', { name: 'Free' }))
   await screen.findByText('Page 1 of 3')
-  expect(listParams.at(-1)).toEqual({ search: 'python', category: '3', page_size: '12' })
+  expect(listParams.at(-1)).toEqual({ search: 'python', is_free: 'true', page_size: '12' })
 
   fireEvent.click(screen.getByRole('link', { name: 'Next' }))
   await screen.findByText('Page 2 of 3')
-  expect(listParams.at(-1)).toMatchObject({ category: '3', page: '2' })
+  expect(listParams.at(-1)).toMatchObject({ is_free: 'true', page: '2' })
+})
+
+test('typing suggests titles with one request, and a click or Enter searches', async () => {
+  openApp('/courses?is_free=false')
+  await screen.findByText('30 courses')
+  const suggested = () => listParams.filter((params) => params.title__icontains)
+  const type = (value: string) => fireEvent.change(searchBox(), { target: { value } })
+
+  for (const text of ['p', 'py', 'pyt']) type(text)
+  fireEvent.click(await screen.findByRole('option', { name: 'Intro to Python' }))
+  expect(suggested()).toEqual([
+    { title__icontains: 'pyt', is_free: 'false', page_size: '6' },
+  ])
+  expect(searchBox().value).toBe('Intro to Python')
+  expect(screen.queryByRole('option', { name: 'Intro to Python' })).toBeNull()
+  await vi.waitFor(() =>
+    expect(listParams.at(-1)).toMatchObject({ search: 'Intro to Python' }),
+  )
+
+  // Arrow keys pick a suggestion, and Enter without one searches the typed text
+  type('intro')
+  await screen.findByRole('option', { name: 'Intro to Python' })
+  fireEvent.submit(searchBox().form!)
+  await vi.waitFor(() => expect(listParams.at(-1)).toMatchObject({ search: 'intro' }))
+  type('pyth')
+  await screen.findByRole('option', { name: 'Intro to Python' })
+  fireEvent.keyDown(searchBox(), { key: 'ArrowDown' })
+  fireEvent.submit(searchBox().form!)
+  expect(searchBox().value).toBe('Intro to Python')
 })
 
 test('an empty result offers to clear the filters', async () => {

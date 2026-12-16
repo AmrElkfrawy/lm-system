@@ -10,10 +10,11 @@ import {
 import { logOut } from '../../api/client'
 import Button from '../../components/Button/Button'
 import ButtonLink from '../../components/ButtonLink/ButtonLink'
-import ThemeToggle from '../../components/ThemeToggle/ThemeToggle'
 import { useLiveMessages } from '../../features/messaging/useLiveMessages'
 import { useAppSelector } from '../../store/store'
+import AccountMenu from './AccountMenu'
 import styles from './AppShell.module.css'
+import Footer from './Footer'
 
 // end: false also marks the link as current on the pages below it
 export type NavItem = { to: string; label: string; end?: boolean }
@@ -21,7 +22,7 @@ export type NavItem = { to: string; label: string; end?: boolean }
 type AppShellProps = { home: string; area?: string; links: NavItem[] }
 
 function AppShell({ home, area, links }: AppShellProps) {
-  const isLoggedIn = useAppSelector((state) => state.auth.session !== null)
+  const user = useAppSelector((state) => state.auth.session?.user)
   const { pathname } = useLocation()
   const page = useSearchParams()[0].get('page')
   const navigationType = useNavigationType()
@@ -50,11 +51,13 @@ function AppShell({ home, area, links }: AppShellProps) {
           </nav>
         )}
         <div className={styles.actions}>
-          <ThemeToggle />
-          {isLoggedIn ? (
-            <Button variant="secondary" onClick={logOut}>
-              Log out
-            </Button>
+          {user ? (
+            <>
+              <AccountMenu user={user} />
+              <Button variant="secondary" onClick={logOut}>
+                Log out
+              </Button>
+            </>
           ) : (
             <ButtonLink to="/login" variant="secondary">
               Log in
@@ -67,6 +70,8 @@ function AppShell({ home, area, links }: AppShellProps) {
           <Outlet />
         </Suspense>
       </main>
+      {/* Messages fill the window, so a footer would make the page scroll too */}
+      {!pathname.includes('/messages') && <Footer />}
     </div>
   )
 }

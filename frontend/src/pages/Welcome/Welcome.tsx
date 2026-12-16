@@ -1,12 +1,29 @@
-import { CircleCheck, FileText, Video } from 'lucide-react'
+import {
+  BrainCircuit,
+  BriefcaseBusiness,
+  ChartCandlestick,
+  ChartPie,
+  CodeXml,
+  Languages,
+  Megaphone,
+  Palette,
+} from 'lucide-react'
+import { Navigate } from 'react-router'
+import students from '../../assets/students.webp'
 import ButtonLink from '../../components/ButtonLink/ButtonLink'
+import { homePath } from '../../features/auth/homePath'
+import { useAppSelector } from '../../store/store'
 import styles from './Welcome.module.css'
 
-const lessons = [
-  { title: 'What a view does', Icon: Video, type: 'Video', done: true },
-  { title: 'URL patterns', Icon: FileText, type: 'PDF', done: true },
-  { title: 'Your first template', Icon: Video, type: 'Video', done: false },
-  { title: 'Handling forms', Icon: Video, type: 'Video', done: false },
+const topics = [
+  { name: 'Coding', Icon: CodeXml },
+  { name: 'AI', Icon: BrainCircuit },
+  { name: 'Marketing', Icon: Megaphone },
+  { name: 'Languages', Icon: Languages },
+  { name: 'Finance', Icon: ChartCandlestick },
+  { name: 'Design', Icon: Palette },
+  { name: 'Business', Icon: BriefcaseBusiness },
+  { name: 'Data Science', Icon: ChartPie },
 ]
 
 const features = [
@@ -25,6 +42,11 @@ const features = [
 ]
 
 function Welcome() {
+  const role = useAppSelector((state) => state.auth.session?.user.role)
+
+  // Students and teachers have their own home. For admins, this page is home.
+  if (role && role !== 'admin') return <Navigate to={homePath[role]} replace />
+
   return (
     <>
       <section className={styles.hero}>
@@ -35,35 +57,40 @@ function Welcome() {
             with students.
           </p>
           <div className={styles.actions}>
-            <ButtonLink to="/register">Create account</ButtonLink>
+            {!role && <ButtonLink to="/register">Create account</ButtonLink>}
             <ButtonLink to="/courses" variant="secondary">
               Browse courses
             </ButtonLink>
           </div>
         </div>
 
-        <figure className={styles.course}>
-          <figcaption className={styles.courseHeader}>
-            <span className={styles.courseLabel}>Example course</span>
-            <span className={styles.courseTitle}>Django from scratch</span>
-          </figcaption>
-          <ol>
-            {lessons.map(({ title, Icon, type, done }) => (
-              <li key={title} className={styles.lesson}>
-                <Icon size={20} aria-label={type} className={styles.type} />
-                <span>{title}</span>
-                {done && (
-                  <CircleCheck
-                    size={20}
-                    aria-label="Completed"
-                    className={styles.done}
-                  />
-                )}
+        <img
+          src={students}
+          alt="Three people laughing together around a table with laptops"
+          width={1200}
+          height={800}
+          className={styles.photo}
+        />
+      </section>
+
+      <div className={styles.topics}>
+        {/* The second copy fills the gap as the first slides away */}
+        {[false, true].map((isCopy) => (
+          <ul
+            key={String(isCopy)}
+            aria-label="Topics"
+            aria-hidden={isCopy}
+            className={styles.topicList}
+          >
+            {topics.map(({ name, Icon }) => (
+              <li key={name} className={styles.topic}>
+                <Icon size={32} aria-hidden className={styles.topicIcon} />
+                {name}
               </li>
             ))}
-          </ol>
-        </figure>
-      </section>
+          </ul>
+        ))}
+      </div>
 
       <ul className={styles.features}>
         {features.map(({ title, text }) => (

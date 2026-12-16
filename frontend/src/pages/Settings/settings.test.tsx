@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { api } from '../../api/client'
@@ -84,7 +84,8 @@ const type = async (label: string, value: string) =>
 
 test('a student saves their profile, and the session gets the new name', async () => {
   openApp('/my-courses')
-  fireEvent.click(await screen.findByRole('link', { name: 'Settings' }))
+  await click('Account: Sam Lee')
+  fireEvent.click(screen.getByRole('link', { name: 'Profile' }))
   await screen.findByRole('checkbox', { name: 'Python' })
   expect(screen.queryByLabelText('Headline')).toBeNull()
   expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Design' }).checked).toBe(true)
@@ -105,6 +106,7 @@ test('a student saves their profile, and the session gets the new name', async (
   await waitFor(() =>
     expect(store.getState().auth.session?.user.first_name).toBe('Samira'),
   )
+  await screen.findByRole('button', { name: 'Account: Samira Lee' })
   expect(store.getState().auth.session?.tokens).toEqual({ access: 'a' })
   expect(writes).toEqual([
     {
@@ -124,7 +126,7 @@ test('a student saves their profile, and the session gets the new name', async (
 
 test('a teacher has their own fields, and API errors show under them', async () => {
   logIn(teacher)
-  openApp('/teach/settings')
+  openApp('/teach/profile')
   await type('Website', 'example.com')
   await type('Years of experience', 'many')
   await click('Save profile')
@@ -151,14 +153,14 @@ test('a teacher has their own fields, and API errors show under them', async () 
 
 test('saving keeps the chosen interests when their list can’t load', async () => {
   tagStatus = 400
-  openApp('/settings')
+  openApp('/profile')
   await screen.findByText('We couldn’t load the list of interests.')
   await click('Save profile')
   await waitFor(() => expect(writes[0]?.body).toMatchObject({ interests: [1] }))
 })
 
 test('a photo can be added and removed', async () => {
-  openApp('/settings')
+  openApp('/profile')
   const choose = async (label: string, size: number) => {
     const file = new File(['x'], 'me.png', { type: 'image/png' })
     Object.defineProperty(file, 'size', { value: size })
@@ -179,6 +181,8 @@ test('a photo can be added and removed', async () => {
   await choose('Add a photo', 1000)
   const photo = await screen.findByAltText<HTMLImageElement>('Your photo')
   expect(photo.src).toContain('/avatars/me.png')
+  const menu = screen.getByRole('button', { name: 'Account: Sam Lee' })
+  expect(menu.querySelector('img')?.src).toContain('/avatars/me.png')
   expect((writes[0].body as FormData).get('avatar')).toBeInstanceOf(File)
 
   onWrite = setAvatar(noPhoto)
@@ -188,7 +192,7 @@ test('a photo can be added and removed', async () => {
 })
 
 test('changing the password logs out', async () => {
-  openApp('/settings')
+  openApp('/profile/password')
   await type('Current password', 'old-password')
   await type('New password', 'new-password')
   await type('Confirm new password', 'different')
@@ -213,7 +217,7 @@ test('changing the password logs out', async () => {
 })
 
 test('deactivating needs the password, then logs out', async () => {
-  openApp('/settings')
+  openApp('/profile/deactivate')
   await click('Deactivate account')
   await screen.findByText('Enter your password.')
   expect(writes).toHaveLength(0)
@@ -223,4 +227,70 @@ test('deactivating needs the password, then logs out', async () => {
   expect(writes).toEqual([
     { method: 'post', url: '/auth/deactivate/', body: { password: 'my-password' } },
   ])
+})
+
+test.each([
+  [student, ''],
+  [teacher, '/teach'],
+])('the account menu opens the profile and settings', async (user, area) => {
+  logIn(user)
+  openApp('/')
+  // The welcome page sends you on to your own courses
+  await screen.findByRole('heading', { level: 1, name: /^(My|Your) courses$/ })
+
+  // Found again each time, because the teacher area has its own header
+  const button = () => screen.getByRole('button', { name: 'Account: Sam Lee' })
+  const links = () =>
+    [...button().parentElement!.querySelectorAll('a')].map((link) => [
+      link.textContent,
+      link.getAttribute('href'),
+    ])
+  expect(links()).toEqual([])
+  fireEvent.click(button())
+  expect(links()).toEqual([
+    ['Profile', `${area}/profile`],
+    ['Settings', `${area}/settings`],
+  ])
+
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(links()).toEqual([])
+  fireEvent.click(button())
+  fireEvent.pointerDown(document.body)
+  expect(links()).toEqual([])
+
+  // The profile lists its three pages on the side
+  for (const [link, title] of [
+    ['Settings', 'Settings'],
+    ['Profile', 'Edit profile'],
+    ['Change password', 'Change password'],
+    ['Deactivate account', 'Deactivate account'],
+    ['Edit profile', 'Edit profile'],
+  ]) {
+    if (link === 'Settings' || link === 'Profile') fireEvent.click(button())
+    fireEvent.click(screen.getByRole('link', { name: link }))
+    await screen.findByRole('heading', { level: 1, name: title })
+    expect(links()).toEqual([])
+  }
+})
+
+test('each user keeps their own theme, and visitors get the system theme', async () => {
+  const theme = () => document.documentElement.dataset.theme
+  openApp('/settings')
+  const radio = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name })
+  await screen.findByRole('heading', { level: 1, name: 'Settings' })
+  expect(radio('System default').checked).toBe(true)
+
+  fireEvent.click(radio('Dark'))
+  expect(theme()).toBe('dark')
+  act(() => void store.dispatch(sessionChanged(null)))
+  expect(theme()).toBeUndefined()
+  act(() => logIn({ ...student, id: 2 }))
+  expect(theme()).toBeUndefined()
+  act(() => logIn(student))
+  expect(theme()).toBe('dark')
+
+  await screen.findByRole('heading', { level: 1, name: 'Settings' })
+  expect(radio('Dark').checked).toBe(true)
+  fireEvent.click(radio('System default'))
+  expect(theme()).toBeUndefined()
 })

@@ -9,11 +9,7 @@ function StudentLayout() {
   const messages = useMessagesLink('/messages')
   const links: NavItem[] = [{ to: '/courses', label: 'Courses' }]
   if (role === 'student')
-    links.push(
-      { to: homePath.student, label: 'My courses' },
-      messages,
-      { to: '/settings', label: 'Settings' },
-    )
+    links.push({ to: homePath.student, label: 'My courses' }, messages)
   if (role === 'teacher') links.push({ to: homePath.teacher, label: 'Teach' })
 
   return <AppShell home="/" links={links} />

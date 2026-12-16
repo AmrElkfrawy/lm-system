@@ -17,11 +17,27 @@ const ForgotPassword = lazy(
 const Courses = lazy(() => import('./pages/Courses/Courses'))
 const Course = lazy(() => import('./pages/Course/Course'))
 const Lesson = lazy(() => import('./pages/Lesson/Lesson'))
-const Settings = lazy(() => import('./pages/Settings/Settings'))
+const ProfileLayout = lazy(() => import('./pages/Settings/ProfileLayout'))
+const EditProfile = lazy(() => import('./pages/Settings/EditProfile'))
+const ChangePassword = lazy(() => import('./pages/Settings/ChangePassword'))
+const Preferences = lazy(() => import('./pages/Settings/Preferences'))
+const Deactivate = lazy(() => import('./pages/Settings/Deactivate'))
 const Messages = lazy(() => import('./pages/Messages/Messages'))
 const Dashboard = lazy(() => import('./pages/teacher/Dashboard/Dashboard'))
 const NewCourse = lazy(() => import('./pages/teacher/NewCourse/NewCourse'))
 const EditCourse = lazy(() => import('./pages/teacher/EditCourse/EditCourse'))
+
+// Students and teachers have the same account pages, each in their own area
+const accountRoutes = (
+  <>
+    <Route path="profile" element={<ProfileLayout />}>
+      <Route index element={<EditProfile />} />
+      <Route path="password" element={<ChangePassword />} />
+      <Route path="deactivate" element={<Deactivate />} />
+    </Route>
+    <Route path="settings" element={<Preferences />} />
+  </>
+)
 
 function App() {
   return (
@@ -39,7 +55,7 @@ function App() {
         <Route element={<RequireRole role="student" />}>
           <Route path="my-courses" element={<MyCourses />} />
           <Route path="messages/:id?" element={<Messages />} />
-          <Route path="settings" element={<Settings />} />
+          {accountRoutes}
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>
@@ -48,7 +64,7 @@ function App() {
         <Route element={<TeacherLayout />}>
           <Route index element={<Dashboard />} />
           <Route path="messages/:id?" element={<Messages />} />
-          <Route path="settings" element={<Settings />} />
+          {accountRoutes}
           <Route path="courses/new" element={<NewCourse />} />
           <Route path="courses/:id" element={<EditCourse />} />
           <Route path="*" element={<NotFound />} />

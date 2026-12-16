@@ -10,8 +10,7 @@ function TeacherLayout() {
       links={[
         { to: '/teach', label: 'Dashboard' },
         messages,
-        { to: '/teach/settings', label: 'Settings' },
-        { to: '/', label: 'Student site' },
+        { to: '/courses', label: 'Browse courses' },
       ]}
     />
   )

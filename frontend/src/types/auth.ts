@@ -6,6 +6,7 @@ export type User = {
   first_name: string
   last_name: string
   role: Role
+  profile?: { avatar: string }
 }
 
 // The body returned by /api/auth/login/ and /api/auth/register/.

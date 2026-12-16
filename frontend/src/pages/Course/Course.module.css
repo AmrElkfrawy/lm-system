@@ -26,7 +26,8 @@
 }
 
 .section {
-  max-width: 720px;
+  /* Ends where the title does: the side column and the gap take up the rest */
+  max-width: calc(100% - 388px);
   margin-top: 48px;
 }
 
@@ -35,6 +36,7 @@
 }
 
 .description {
+  max-width: 720px;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -114,6 +116,10 @@
   .header {
     grid-template-columns: 1fr;
     gap: 28px;
+  }
+
+  .section {
+    max-width: none;
   }
 }
 

@@ -9,8 +9,10 @@
     <script>
       // Runs before first paint so a saved theme doesn't flash
       try {
-        const theme = localStorage.getItem('theme')
-        if (theme) document.documentElement.dataset.theme = theme
+        const user = JSON.parse(localStorage.getItem('session'))?.user
+        const theme = user && localStorage.getItem(`theme-${user.id}`)
+        if (theme && theme !== 'system')
+          document.documentElement.dataset.theme = theme
       } catch {
         // Storage is blocked: follow the system theme
       }

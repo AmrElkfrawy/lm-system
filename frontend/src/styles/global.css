@@ -11,10 +11,10 @@
   --on-accent: light-dark(#ffffff, #06281b);
 
   --radius: 10px;
-  --page-width: 1120px;
+  --page-width: 1440px;
   --gutter: 24px;
 
-  /* Follows the system until the visitor picks a theme */
+  /* Follows the system until a user picks a theme in their settings */
   color-scheme: light dark;
   font: 16px/1.6 system-ui, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);

@@ -466,6 +466,7 @@ GET /api/admin/users/?role=teacher&is_active=true&search=tara
 - `?category=1` — filter by category
 - `?is_free=true` — free vs paid
 - `?search=python` — title/description search
+- `?title__icontains=pyth` — part of the title only (search suggestions)
 - `?ordering=-average_rating` — sort
 - `?page=2&page_size=12` — pagination
 

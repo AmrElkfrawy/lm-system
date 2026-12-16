@@ -43,6 +43,10 @@ def test_catalog_filters_by_category_and_search(api_client, teacher):
     assert by_search.data["count"] == 1
     assert by_search.data["results"][0]["title"] == "Cooking 101"
 
+    CourseFactory(teacher=teacher, title="Baking", description="Python-free cooking")
+    by_title = api_client.get("/api/courses/?title__icontains=PYTH")
+    assert [c["title"] for c in by_title.data["results"]] == ["Python Basics"]
+
 
 @pytest.mark.django_db
 def test_anyone_can_list_categories_but_not_change_them(api_client):

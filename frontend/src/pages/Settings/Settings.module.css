@@ -1,22 +1,13 @@
 .page {
-  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 900px;
   padding: 48px 0 80px;
-}
-
-.section {
-  margin-top: 48px;
-}
-
-.section > h2 {
-  margin-bottom: 16px;
 }
 
 .muted {
   color: var(--text-muted);
-}
-
-.section > .muted {
-  margin-bottom: 16px;
 }
 
 .form {
