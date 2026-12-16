@@ -70,7 +70,9 @@
   }
 
   .nav {
+    flex-wrap: wrap;
     order: 1;
+    gap: 0 16px;
     width: 100%;
   }
 }

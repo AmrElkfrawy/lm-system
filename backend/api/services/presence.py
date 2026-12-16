@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import sys
 from dataclasses import dataclass
 from datetime import datetime
@@ -12,6 +13,8 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from api.models import UserPresence
+
+logger = logging.getLogger(__name__)
 
 User = get_user_model()
 
@@ -132,6 +135,20 @@ def disconnect_user(user_id: int) -> bool:
     if went_offline:
         _persist_last_seen(user_id)
     return went_offline
+
+
+def clear_connections():
+    """Forget every connection. A server that stops can't count them down itself.
+
+    shortcut: this assumes one server process, because it also clears the
+    connections of any other. Give each process its own count when adding more.
+    """
+    try:
+        client = _redis_client()
+        for key in client.scan_iter(f"{_prefix()}:*"):
+            client.delete(key)
+    except redis.RedisError:
+        logger.warning("Could not clear old presence data", exc_info=True)
 
 
 def is_user_online(user_id: int) -> bool:

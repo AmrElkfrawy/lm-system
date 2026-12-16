@@ -7,6 +7,7 @@ import { useProgress } from '../../features/learning/api'
 import type { CourseDetail } from '../../types/course'
 import styles from './Course.module.css'
 import Enroll from './Enroll'
+import MessageTeacher from './MessageTeacher'
 import Reviews from './Reviews'
 
 function Course() {
@@ -33,6 +34,7 @@ function CoursePage({ course }: { course: CourseDetail }) {
           <p className={styles.muted}>
             <Rating {...course} />
           </p>
+          <MessageTeacher teacher={course.teacher} />
         </div>
         <aside aria-label="Course summary">
           <Thumbnail src={course.thumbnail} />

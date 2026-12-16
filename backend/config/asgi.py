@@ -13,6 +13,9 @@ django_asgi_app = get_asgi_application()
 
 from api.consumers.middleware import JWTAuthMiddlewareStack  # noqa: E402
 from api.routing import websocket_urlpatterns  # noqa: E402
+from api.services.presence import clear_connections  # noqa: E402
+
+clear_connections()
 
 application = ProtocolTypeRouter(
     {

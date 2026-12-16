@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 
@@ -5,6 +6,7 @@ from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import transaction
 from django.utils import timezone
+from rest_framework.utils.encoders import JSONEncoder
 
 from api.models import (
     ChatRequest,
@@ -22,6 +24,7 @@ from api.services.presence import (
     connect_user,
     disconnect_user,
     get_last_seen,
+    is_user_online,
 )
 from api.selectors.messaging import (
     get_chat_request_for_user,
@@ -139,6 +142,8 @@ def _broadcast(group, event_type, payload):
 
 
 def broadcast_message_event(conversation_id, event_name, payload):
+    # Serialized messages hold datetimes, which neither Redis nor the socket accept
+    payload = json.loads(json.dumps(payload, cls=JSONEncoder))
     _broadcast(f"conversation_{conversation_id}", event_name, payload)
 
 
@@ -378,7 +383,8 @@ def set_user_online(user, online):
     last_seen = get_last_seen(user.id)
     payload = {
         "user_id": user.id,
-        "is_online": online,
+        # Closing one of several tabs doesn't make the user offline
+        "is_online": is_user_online(user.id),
         "last_seen": last_seen.isoformat() if last_seen else None,
     }
     # Partners subscribe to this user's own presence group (presence_{user.id}),

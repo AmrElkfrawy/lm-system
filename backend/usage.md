@@ -595,7 +595,7 @@ POST /api/lessons/12/comments/
 | GET | `/conversations/unread-count/` | Required | Count of conversations with unread |
 | GET | `/conversations/{id}/` | Participant | Conversation detail |
 | POST | `/conversations/{id}/read/` | Participant | Mark all messages read |
-| GET | `/conversations/{id}/messages/` | Participant | Paginated message history |
+| GET | `/conversations/{id}/messages/` | Participant | Paginated message history, newest first |
 | POST | `/conversations/{id}/messages/` | Participant | Send message |
 
 **Send message:**
@@ -660,8 +660,8 @@ Connect with JWT: `?token=<access_token>` or pass token as `Sec-WebSocket-Protoc
 
 | Event | When | Payload |
 |-------|------|---------|
-| `message.new` | Someone sends in open conversation | `{ "message": { ... } }` |
-| `message.edited` | Message edited | `{ "message": { ... } }` |
+| `message.new` | Someone sends in open conversation | `{ "message": { ... }, "conversation_id" }` |
+| `message.edited` | Message edited | `{ "message": { ... }, "conversation_id" }` |
 | `message.deleted` | Message soft-deleted | `{ "message_id", "conversation_id" }` |
 
 **Why WebSocket + REST?** REST persists messages; WS pushes to clients already connected so UI updates without polling.

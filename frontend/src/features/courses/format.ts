@@ -15,6 +15,12 @@ export const formatName = ({ first_name, last_name }: Person) =>
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
 export const formatDate = (date: string) => dateFormat.format(new Date(date))
 
+const timeFormat = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
+export const formatTime = (date: string) => timeFormat.format(new Date(date))
+
 export const formatCount = (count: number, noun: string) =>
   `${count} ${noun}${count === 1 ? '' : 's'}`
 
