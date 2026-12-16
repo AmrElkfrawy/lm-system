@@ -1,4 +1,3 @@
-from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 
@@ -29,8 +28,7 @@ class RegisterSerializer(serializers.Serializer):
     )
 
     def validate_email(self, value):
-        User = get_user_model()
-        if User.objects.filter(email=value).exists():
+        if get_user_by_email(value):
             raise serializers.ValidationError("A user with this email already exists.")
         return value
 

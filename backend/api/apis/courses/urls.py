@@ -1,6 +1,7 @@
 from django.urls import path
 
 from api.apis.courses.views import (
+    CategoryListView,
     CommentDetailView,
     CourseDetailView,
     CourseEnrollView,
@@ -20,6 +21,7 @@ from api.apis.courses.views import (
 )
 
 urlpatterns = [
+    path("categories/", CategoryListView.as_view(), name="category-list"),
     # Courses
     path("courses/", CourseListCreateView.as_view(), name="course-list"),
     path("courses/<int:pk>/", CourseDetailView.as_view(), name="course-detail"),

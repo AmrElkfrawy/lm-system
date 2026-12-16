@@ -14,6 +14,8 @@ const Register = lazy(() => import('./pages/auth/Register/Register'))
 const ForgotPassword = lazy(
   () => import('./pages/auth/ForgotPassword/ForgotPassword'),
 )
+const Courses = lazy(() => import('./pages/Courses/Courses'))
+const Course = lazy(() => import('./pages/Course/Course'))
 const Dashboard = lazy(() => import('./pages/teacher/Dashboard/Dashboard'))
 
 function App() {
@@ -21,6 +23,8 @@ function App() {
     <Routes>
       <Route element={<StudentLayout />}>
         <Route index element={<Welcome />} />
+        <Route path="courses" element={<Courses />} />
+        <Route path="courses/:id" element={<Course />} />
         <Route element={<RequireGuest />}>
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />

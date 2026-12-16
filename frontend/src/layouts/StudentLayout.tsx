@@ -5,7 +5,7 @@ import AppShell from './AppShell/AppShell'
 // Wraps the public pages too, so visitors and students share one header
 function StudentLayout() {
   const role = useAppSelector((state) => state.auth.session?.user.role)
-  const links = []
+  const links = [{ to: '/courses', label: 'Courses' }]
   if (role === 'student')
     links.push({ to: homePath.student, label: 'My courses' })
   if (role === 'teacher') links.push({ to: homePath.teacher, label: 'Teach' })

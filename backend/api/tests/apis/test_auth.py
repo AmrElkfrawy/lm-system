@@ -195,3 +195,43 @@ def test_user_me_unauthenticated(api_client):
     response = api_client.get("/api/auth/me/")
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+@pytest.mark.django_db
+def test_email_ignores_capitals(api_client):
+    UserFactory(email="Sam@example.com", password="securepass")
+
+    login = api_client.post(
+        "/api/auth/login/",
+        {"email": "sam@example.com", "password": "securepass"},
+        format="json",
+    )
+    assert login.status_code == status.HTTP_200_OK
+
+    register = api_client.post(
+        "/api/auth/register/",
+        {
+            "email": "SAM@example.com",
+            "password": "securepass",
+            "confirm_password": "securepass",
+            "first_name": "Sam",
+            "last_name": "Two",
+        },
+        format="json",
+    )
+    assert register.status_code == status.HTTP_400_BAD_REQUEST
+    assert "email" in register.data
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("email", ["sam@example.com", "Sam@example.com"])
+def test_accounts_that_differ_only_by_case_still_log_in(api_client, email):
+    UserFactory(email="sam@example.com", password="securepass")
+    UserFactory(email="Sam@example.com", password="securepass")
+
+    response = api_client.post(
+        "/api/auth/login/",
+        {"email": email, "password": "securepass"},
+        format="json",
+    )
+    assert response.data["user"]["email"] == email

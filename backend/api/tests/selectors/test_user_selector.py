@@ -22,7 +22,7 @@ def test_get_user_by_email_returns_none_when_not_found():
 
 
 @pytest.mark.django_db
-def test_get_user_by_email_is_case_sensitive():
-    UserFactory(email="user@example.com")
+def test_get_user_by_email_ignores_capitals():
+    user = UserFactory(email="user@example.com")
 
-    assert get_user_by_email("USER@example.com") is None
+    assert get_user_by_email("USER@example.com") == user

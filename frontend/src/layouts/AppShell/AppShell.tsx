@@ -1,5 +1,12 @@
-import { Suspense } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Suspense, useEffect } from 'react'
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigationType,
+  useSearchParams,
+} from 'react-router'
 import Button from '../../components/Button/Button'
 import ButtonLink from '../../components/ButtonLink/ButtonLink'
 import ThemeToggle from '../../components/ThemeToggle/ThemeToggle'
@@ -16,6 +23,14 @@ type AppShellProps = {
 function AppShell({ home, area, links }: AppShellProps) {
   const isLoggedIn = useAppSelector((state) => state.auth.session !== null)
   const dispatch = useAppDispatch()
+  const { pathname } = useLocation()
+  const page = useSearchParams()[0].get('page')
+  const navigationType = useNavigationType()
+
+  // New pages open at the top. Back and forward keep the browser's own position.
+  useEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, page, navigationType])
 
   return (
     <div className={styles.layout}>

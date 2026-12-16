@@ -1,16 +1,11 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeAll, expect, test } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 import App from './App'
 import { sessionChanged } from './features/auth/authSlice'
 import { store } from './store/store'
 import type { Role } from './types/auth'
-
-beforeAll(() => {
-  // jsdom has no matchMedia, which the theme switch reads
-  window.matchMedia = () => ({ matches: false }) as MediaQueryList
-})
 
 afterEach(cleanup)
 

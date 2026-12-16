@@ -91,6 +91,7 @@ See **[usage.md](usage.md)** for full documentation: every model, file structure
 |--------|---------|
 | `/api/auth/` | Register, login, profile, password reset |
 | `/api/admin/` | Admin CRUD (users, categories, interests, skills) |
+| `/api/categories/` | Public category list |
 | `/api/courses/` | Catalog, enrollment, lessons, progress, reviews |
 | `/api/chat-requests/` | Start a conversation with another user |
 | `/api/conversations/` | Messaging threads & messages |

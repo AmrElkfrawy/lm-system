@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit'
 import { QueryClient } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { useDispatch, useSelector } from 'react-redux'
 import authReducer, { sessionChanged } from '../features/auth/authSlice'
 import {
@@ -8,7 +9,17 @@ import {
   writeSession,
 } from '../features/auth/sessionStorage'
 
-export const queryClient = new QueryClient()
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // A 4xx answer won't change by asking again
+      retry: (failures, error) => {
+        const status = isAxiosError(error) ? error.response?.status : undefined
+        return failures < 2 && !(status && status < 500)
+      },
+    },
+  },
+})
 
 export const store = configureStore({
   reducer: { auth: authReducer },
@@ -24,9 +35,10 @@ let previous = store.getState().auth.session
 store.subscribe(() => {
   const { session } = store.getState().auth
   if (session === previous) return
-  // Never show one user's cached data to the next
-  if (session?.user.id !== previous?.user.id) queryClient.clear()
+  const userChanged = session?.user.id !== previous?.user.id
   previous = session
+  // Never show one user's data to the next: drop it all and reload what's on screen
+  if (userChanged) queryClient.resetQueries()
   writeSession(session)
 })
 

@@ -499,6 +499,16 @@
           "name": "Catalog",
           "item": [
             {
+              "name": "List Categories (Public)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "url": "{{base_url}}/api/categories/"
+              }
+            },
+            {
               "name": "List Courses (Public)",
               "request": {
                 "auth": { "type": "noauth" },

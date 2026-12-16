@@ -120,7 +120,7 @@ Custom user model (email login, no username).
 
 | Field | Purpose |
 |-------|---------|
-| `email` | Unique login identifier |
+| `email` | Unique login identifier (login ignores capitals) |
 | `first_name`, `last_name` | Display name |
 | `role` | `student`, `teacher`, or `admin` |
 | `password_changed_at` | Invalidates old JWTs after password change |
@@ -446,6 +446,7 @@ GET /api/admin/users/?role=teacher&is_active=true&search=tara
 
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
+| GET | `/categories/` | Public | Anyone | All categories, for catalog filters |
 | GET | `/courses/` | Public | Anyone | Published catalog (filter, search, paginate) |
 | POST | `/courses/` | Required | Teacher/Admin | Create course (starts as draft) |
 | GET | `/courses/{id}/` | Public* | Anyone | Course detail + sections preview |

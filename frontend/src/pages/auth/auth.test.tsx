@@ -21,7 +21,6 @@ api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
 }
 
 beforeEach(() => {
-  window.matchMedia = () => ({ matches: false }) as MediaQueryList
   replies = {}
   requests = []
   store.dispatch(sessionChanged(null))

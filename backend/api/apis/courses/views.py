@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.apis.courses.serializers import (
+    CategorySerializer,
     CommentCreateSerializer,
     CommentSerializer,
     CourseDetailSerializer,
@@ -24,7 +25,7 @@ from api.apis.courses.serializers import (
     SectionSerializer,
     SectionWriteSerializer,
 )
-from api.models import Comment, Course, Enrollment, Lesson, Review, Section
+from api.models import Category, Comment, Course, Enrollment, Lesson, Review, Section
 from api.permissions import (
     IsCommentAuthor,
     IsCommentAuthorOrModerator,
@@ -120,6 +121,17 @@ def _enroll_response(request, course):
         data["payment"] = PaymentSerializer(payment).data
     logger.info("User %s enrolled in course %s", request.user.id, course.id)
     return Response(data, status=status.HTTP_201_CREATED)
+
+
+# --- Categories --------------------------------------------------------------
+
+
+class CategoryListView(RequestLoggingMixin, generics.ListAPIView):
+    """Read-only list for catalog filters. Admins edit categories elsewhere."""
+
+    permission_classes = [AllowAny]
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
 
 
 # --- Courses -----------------------------------------------------------------

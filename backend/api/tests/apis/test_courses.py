@@ -45,6 +45,19 @@ def test_catalog_filters_by_category_and_search(api_client, teacher):
 
 
 @pytest.mark.django_db
+def test_anyone_can_list_categories_but_not_change_them(api_client):
+    CategoryFactory(name="Programming")
+    CategoryFactory(name="Art")
+
+    resp = api_client.get("/api/categories/")
+    assert resp.status_code == status.HTTP_200_OK
+    assert [c["name"] for c in resp.data] == ["Art", "Programming"]
+
+    resp = api_client.post("/api/categories/", {"name": "New"}, format="json")
+    assert resp.status_code == status.HTTP_405_METHOD_NOT_ALLOWED
+
+
+@pytest.mark.django_db
 def test_catalog_filters_by_is_free(api_client, teacher):
     CourseFactory(teacher=teacher, price=0)
     CourseFactory(teacher=teacher, price=25)
