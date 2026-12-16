@@ -7,7 +7,7 @@ const email = z
   .toLowerCase()
   .pipe(z.email('Enter a valid email address.'))
 
-const name = z
+export const nameSchema = z
   .string()
   .trim()
   .min(1, 'This field is required.')
@@ -28,8 +28,8 @@ export const loginSchema = z.object({
 export const registerSchema = z
   .object({
     role: z.enum(['student', 'teacher']),
-    first_name: name,
-    last_name: name,
+    first_name: nameSchema,
+    last_name: nameSchema,
     email,
     password: newPassword,
     confirm_password: z.string(),
@@ -48,3 +48,9 @@ export const codeSchema = z.object({
 export const newPasswordSchema = z
   .object({ new_password: newPassword, confirm_password: z.string() })
   .refine((data) => data.new_password === data.confirm_password, mismatch)
+
+export const changePasswordSchema = newPasswordSchema.and(
+  z.object({ old_password: z.string().min(1, 'Enter your current password.') }),
+)
+
+export const deactivateSchema = loginSchema.pick({ password: true })

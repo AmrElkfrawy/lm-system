@@ -7,6 +7,9 @@ from api.models import EducationLevel, Interest, Role, Skill
 from api.selectors import get_user_by_email
 
 
+MAX_AVATAR_SIZE = 5 * 1024 * 1024  # 5 MB
+
+
 def _validate_password_strength(value):
     try:
         validate_password(value)
@@ -92,6 +95,11 @@ class TeacherProfileUpdateSerializer(serializers.Serializer):
 
 class AvatarSerializer(serializers.Serializer):
     avatar = serializers.ImageField()
+
+    def validate_avatar(self, value):
+        if value.size > MAX_AVATAR_SIZE:
+            raise serializers.ValidationError("Avatar file too large (max 5 MB).")
+        return value
 
 
 class ChangePasswordSerializer(serializers.Serializer):

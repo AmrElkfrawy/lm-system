@@ -374,8 +374,10 @@ Auth header (unless noted): `Authorization: Bearer <access_token>`
 | POST | `/token/refresh/` | Public | Anyone | Refresh access token |
 | GET | `/me/` | Required | Any | Current user + profile |
 | PATCH | `/me/` | Required | Student/Teacher | Update profile fields |
-| POST | `/me/avatar/` | Required | Student/Teacher | Upload avatar (multipart) |
+| POST | `/me/avatar/` | Required | Student/Teacher | Upload avatar (multipart, max 5 MB) |
 | DELETE | `/me/avatar/` | Required | Student/Teacher | Reset to default avatar |
+| GET | `/interests/` | Required | Any | Interests a student can pick |
+| GET | `/skills/` | Required | Any | Skills a teacher can pick |
 | POST | `/password/change/` | Required | Any | Change password (revokes old tokens) |
 | POST | `/password/forgot/` | Public | Anyone | Send OTP email (rate limited 5/h) |
 | POST | `/password/verify-code/` | Public | Anyone | Verify OTP → reset_token (10/h) |

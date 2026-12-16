@@ -220,6 +220,22 @@
           }
         },
         {
+          "name": "List Interests",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/interests/",
+            "description": "Interests a student can pick."
+          }
+        },
+        {
+          "name": "List Skills",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/skills/",
+            "description": "Skills a teacher can pick."
+          }
+        },
+        {
           "name": "Change Password",
           "request": {
             "method": "POST",

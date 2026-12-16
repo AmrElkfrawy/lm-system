@@ -1,12 +1,13 @@
 import logging
 
-from rest_framework import status
+from rest_framework import generics, status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from api.apis.admin.serializers import InterestSerializer, SkillSerializer
 from api.apis.auth.serializers import (
     AvatarSerializer,
     ChangePasswordSerializer,
@@ -20,7 +21,7 @@ from api.apis.auth.serializers import (
     TokenRefreshSerializer,
     VerifyCodeSerializer,
 )
-from api.models import Role
+from api.models import Interest, Role, Skill
 from api.selectors import get_profile_for_user
 from api.services import (
     build_auth_response,
@@ -136,6 +137,20 @@ class AvatarView(APIView):
         return Response(
             {"avatar": get_avatar_url(profile, request)}, status=status.HTTP_200_OK
         )
+
+
+class InterestListView(generics.ListAPIView):
+    """Interests a student can pick. Admins edit them elsewhere."""
+
+    queryset = Interest.objects.all()
+    serializer_class = InterestSerializer
+
+
+class SkillListView(generics.ListAPIView):
+    """Skills a teacher can pick. Admins edit them elsewhere."""
+
+    queryset = Skill.objects.all()
+    serializer_class = SkillSerializer
 
 
 class ChangePasswordView(APIView):

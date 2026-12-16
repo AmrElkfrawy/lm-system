@@ -1,0 +1,226 @@
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { api } from '../../api/client'
+import { sessionChanged } from '../../features/auth/authSlice'
+import { queryClient, store } from '../../store/store'
+import { openApp } from '../../testApp'
+import type { Me } from '../../types/profile'
+
+const tags = [
+  { id: 1, name: 'Design' },
+  { id: 2, name: 'Python' },
+]
+const noPhoto = 'http://media.test/media/default_avatar.png'
+const person = { id: 1, email: 'sam@example.com', first_name: 'Sam', last_name: 'Lee' }
+const student: Me = {
+  ...person,
+  role: 'student',
+  profile: {
+    bio: '',
+    avatar: noPhoto,
+    education_level: 'master',
+    learning_goal: '',
+    interests: [tags[0]],
+  },
+}
+const teacher: Me = {
+  ...person,
+  role: 'teacher',
+  profile: {
+    bio: '',
+    avatar: noPhoto,
+    headline: 'Python teacher',
+    years_of_experience: 3,
+    website: '',
+    linkedin: '',
+    is_verified: false,
+    skills: [],
+  },
+}
+
+let me: Me
+let tagStatus: number
+let writes: { method?: string; url?: string; body?: unknown }[]
+let onWrite: () => [number, unknown]
+
+api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+  let answer: [number, unknown] = [200, []]
+  if (config.method !== 'get') {
+    const { method, url, data } = config
+    const body = typeof data === 'string' ? JSON.parse(data) : data
+    writes.push({ method, url, body })
+    answer = onWrite()
+  } else if (config.url === '/auth/me/') answer = [200, { user: me }]
+  else if (config.url === '/auth/interests/' || config.url === '/auth/skills/')
+    answer = [tagStatus, tags]
+  const [status, data] = answer
+  const response = { data, status, statusText: '', headers: {}, config }
+  if (status < 400) return response
+  throw new AxiosError('failed', undefined, config, {}, response)
+}
+
+function logIn(user: Me) {
+  me = user
+  store.dispatch(
+    sessionChanged({ tokens: { access: 'a', refresh: 'r' }, user }),
+  )
+}
+
+beforeEach(() => {
+  writes = []
+  tagStatus = 200
+  onWrite = () => [200, { user: me }]
+  store.dispatch(sessionChanged(null))
+  logIn(student)
+  queryClient.clear()
+})
+afterEach(cleanup)
+
+const click = async (name: string) =>
+  fireEvent.click(await screen.findByRole('button', { name }))
+const type = async (label: string, value: string) =>
+  fireEvent.change(await screen.findByLabelText(label), { target: { value } })
+
+test('a student saves their profile, and the session gets the new name', async () => {
+  openApp('/my-courses')
+  fireEvent.click(await screen.findByRole('link', { name: 'Settings' }))
+  await screen.findByRole('checkbox', { name: 'Python' })
+  expect(screen.queryByLabelText('Headline')).toBeNull()
+  expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Design' }).checked).toBe(true)
+
+  await type('First name', ' ')
+  await click('Save profile')
+  await screen.findByText('This field is required.')
+  expect(writes).toHaveLength(0)
+
+  await type('First name', 'Samira')
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Design' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Python' }))
+  onWrite = () => {
+    me = { ...student, first_name: 'Samira' } as Me
+    return [200, { user: me }]
+  }
+  await click('Save profile')
+  await waitFor(() =>
+    expect(store.getState().auth.session?.user.first_name).toBe('Samira'),
+  )
+  expect(store.getState().auth.session?.tokens).toEqual({ access: 'a', refresh: 'r' })
+  expect(writes).toEqual([
+    {
+      method: 'patch',
+      url: '/auth/me/',
+      body: {
+        first_name: 'Samira',
+        last_name: 'Lee',
+        bio: '',
+        education_level: 'master',
+        learning_goal: '',
+        interests: [2],
+      },
+    },
+  ])
+})
+
+test('a teacher has their own fields, and API errors show under them', async () => {
+  logIn(teacher)
+  openApp('/teach/settings')
+  await type('Website', 'example.com')
+  await type('Years of experience', 'many')
+  await click('Save profile')
+  await screen.findByText('Enter the full address, such as https://example.com.')
+  await screen.findByText('Enter a whole number, such as 5.')
+  expect(writes).toHaveLength(0)
+
+  await type('Website', 'https://example')
+  await type('Years of experience', '4')
+  onWrite = () => [400, { website: ['Enter a valid URL.'] }]
+  await click('Save profile')
+  await screen.findByText('Enter a valid URL.')
+  expect(writes[0].body).toEqual({
+    first_name: 'Sam',
+    last_name: 'Lee',
+    bio: '',
+    headline: 'Python teacher',
+    years_of_experience: '4',
+    website: 'https://example',
+    linkedin: '',
+    skills: [],
+  })
+})
+
+test('saving keeps the chosen interests when their list can’t load', async () => {
+  tagStatus = 400
+  openApp('/settings')
+  await screen.findByText('We couldn’t load the list of interests.')
+  await click('Save profile')
+  await waitFor(() => expect(writes[0]?.body).toMatchObject({ interests: [1] }))
+})
+
+test('a photo can be added and removed', async () => {
+  openApp('/settings')
+  const choose = async (label: string, size: number) => {
+    const file = new File(['x'], 'me.png', { type: 'image/png' })
+    Object.defineProperty(file, 'size', { value: size })
+    fireEvent.change(await screen.findByLabelText(label), {
+      target: { files: [file] },
+    })
+  }
+  await choose('Add a photo', 5 * 1024 * 1024 + 1)
+  await screen.findByText('Choose an image of 5 MB or less.')
+  expect(screen.queryByRole('button', { name: 'Remove photo' })).toBeNull()
+  expect(writes).toHaveLength(0)
+
+  const setAvatar = (avatar: string) => () => {
+    me = { ...student, profile: { ...student.profile, avatar } }
+    return [200, {}] as [number, unknown]
+  }
+  onWrite = setAvatar('http://media.test/media/avatars/me.png')
+  await choose('Add a photo', 1000)
+  const photo = await screen.findByAltText<HTMLImageElement>('Your photo')
+  expect(photo.src).toContain('/avatars/me.png')
+  expect((writes[0].body as FormData).get('avatar')).toBeInstanceOf(File)
+
+  onWrite = setAvatar(noPhoto)
+  await click('Remove photo')
+  await screen.findByAltText('No photo yet')
+  expect(writes[1]).toMatchObject({ method: 'delete', url: '/auth/me/avatar/' })
+})
+
+test('changing the password logs out', async () => {
+  openApp('/settings')
+  await type('Current password', 'old-password')
+  await type('New password', 'new-password')
+  await type('Confirm new password', 'different')
+  await click('Change password')
+  await screen.findByText('Passwords do not match.')
+  expect(writes).toHaveLength(0)
+
+  await type('Confirm new password', 'new-password')
+  onWrite = () => [400, { old_password: ['Current password is incorrect.'] }]
+  await click('Change password')
+  await screen.findByText('Current password is incorrect.')
+
+  onWrite = () => [200, {}]
+  await click('Change password')
+  await screen.findByRole('heading', { level: 1, name: 'Log in' })
+  expect(store.getState().auth.session).toBeNull()
+  expect(writes[1].body).toEqual({
+    old_password: 'old-password',
+    new_password: 'new-password',
+    confirm_password: 'new-password',
+  })
+})
+
+test('deactivating needs the password, then logs out', async () => {
+  openApp('/settings')
+  await click('Deactivate account')
+  await screen.findByText('Enter your password.')
+  expect(writes).toHaveLength(0)
+  await type('Your password', 'my-password')
+  await click('Deactivate account')
+  await screen.findByRole('heading', { level: 1, name: 'Log in' })
+  expect(writes).toEqual([
+    { method: 'post', url: '/auth/deactivate/', body: { password: 'my-password' } },
+  ])
+})

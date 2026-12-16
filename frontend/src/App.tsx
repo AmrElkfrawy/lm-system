@@ -17,6 +17,7 @@ const ForgotPassword = lazy(
 const Courses = lazy(() => import('./pages/Courses/Courses'))
 const Course = lazy(() => import('./pages/Course/Course'))
 const Lesson = lazy(() => import('./pages/Lesson/Lesson'))
+const Settings = lazy(() => import('./pages/Settings/Settings'))
 const Dashboard = lazy(() => import('./pages/teacher/Dashboard/Dashboard'))
 const NewCourse = lazy(() => import('./pages/teacher/NewCourse/NewCourse'))
 const EditCourse = lazy(() => import('./pages/teacher/EditCourse/EditCourse'))
@@ -36,6 +37,7 @@ function App() {
         </Route>
         <Route element={<RequireRole role="student" />}>
           <Route path="my-courses" element={<MyCourses />} />
+          <Route path="settings" element={<Settings />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>
@@ -43,6 +45,7 @@ function App() {
       <Route path="teach" element={<RequireRole role="teacher" />}>
         <Route element={<TeacherLayout />}>
           <Route index element={<Dashboard />} />
+          <Route path="settings" element={<Settings />} />
           <Route path="courses/new" element={<NewCourse />} />
           <Route path="courses/:id" element={<EditCourse />} />
           <Route path="*" element={<NotFound />} />

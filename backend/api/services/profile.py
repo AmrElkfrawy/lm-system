@@ -86,10 +86,13 @@ def update_teacher_profile(user, data):
 
 
 def set_avatar(profile, image):
-    if profile.avatar:
-        profile.avatar.delete(save=False)
+    old_name = profile.avatar.name
     profile.avatar = image
     profile.save(update_fields=["avatar", "updated_at"])
+    # Deleted last, so a new photo with the same file name gets a new URL.
+    # Browsers would keep showing the old photo otherwise.
+    if old_name:
+        profile.avatar.storage.delete(old_name)
     return profile
 
 
