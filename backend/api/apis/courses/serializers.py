@@ -11,7 +11,7 @@ from api.models import (
     Review,
     Section,
 )
-from api.selectors import get_profile_courses, get_profile_for_user
+from api.selectors import get_next_order, get_profile_courses, get_profile_for_user
 from api.services.profile import get_avatar_url
 
 MAX_VIDEO_SIZE = 500 * 1024 * 1024  # 500 MB
@@ -137,6 +137,11 @@ class LessonWriteSerializer(serializers.ModelSerializer):
             )
         return data
 
+    def create(self, validated_data):
+        if "order" not in validated_data:
+            validated_data["order"] = get_next_order(validated_data["section"].lessons)
+        return super().create(validated_data)
+
 
 class SectionSerializer(serializers.ModelSerializer):
     lessons = LessonSerializer(many=True, read_only=True)
@@ -153,6 +158,11 @@ class SectionWriteSerializer(serializers.ModelSerializer):
         fields = ["id", "course", "title", "order"]
         # ``course`` is derived from the nested URL, not the request body.
         read_only_fields = ["id", "course"]
+
+    def create(self, validated_data):
+        if "order" not in validated_data:
+            validated_data["order"] = get_next_order(validated_data["course"].sections)
+        return super().create(validated_data)
 
 
 class CourseListSerializer(serializers.ModelSerializer):

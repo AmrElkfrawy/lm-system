@@ -181,6 +181,25 @@ def test_owner_can_create_section(api_client, teacher):
 
 
 @pytest.mark.django_db
+def test_section_without_order_goes_last(api_client, teacher):
+    course = CourseFactory(teacher=teacher)
+    SectionFactory(course=CourseFactory(teacher=teacher), order=50)
+    _auth(api_client, teacher)
+    url = f"/api/courses/{course.id}/sections/"
+
+    def create(**data):
+        return api_client.post(url, {"title": "New", **data}, format="json").data[
+            "order"
+        ]
+
+    assert create() == 1
+    assert create(order=7) == 7
+    assert create(order=0) == 0
+    assert create() == 8
+    assert [s["order"] for s in api_client.get(url).data] == [0, 1, 7, 8]
+
+
+@pytest.mark.django_db
 def test_non_owner_cannot_create_section(api_client, teacher):
     from api.tests.factories import TeacherFactory
 

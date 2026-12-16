@@ -183,6 +183,8 @@ A teachable product owned by one teacher.
 #### `Section`
 Chapter/module within a course. Ordered container for lessons.
 
+Sections and lessons are sorted by `order`, then oldest first. Leave `order` out when creating one to put it last. Two can share the same number.
+
 **Why:** Real courses aren't flat lists; sections group lessons logically.
 
 #### `Lesson`

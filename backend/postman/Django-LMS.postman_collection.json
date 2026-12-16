@@ -727,9 +727,10 @@
                 "header": [{ "key": "Content-Type", "value": "application/json" }],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"title\": \"Getting Started\",\n  \"order\": 1\n}"
+                  "raw": "{\n  \"title\": \"Getting Started\"\n}"
                 },
-                "url": "{{base_url}}/api/courses/{{course_id}}/sections/"
+                "url": "{{base_url}}/api/courses/{{course_id}}/sections/",
+                "description": "Goes last unless you send an order number."
               },
               "event": [
                 {
@@ -792,7 +793,7 @@
                     { "key": "caption", "value": "Introduction to variables", "type": "text" },
                     { "key": "content_type", "value": "video", "type": "text" },
                     { "key": "duration_seconds", "value": "600", "type": "text" },
-                    { "key": "order", "value": "1", "type": "text" },
+                    { "key": "order", "value": "1", "type": "text", "disabled": true, "description": "Goes last unless you send this" },
                     { "key": "is_free", "value": "false", "type": "text" },
                     { "key": "video", "type": "file", "description": "mp4, mov, webm, mkv, avi" }
                   ]
@@ -823,7 +824,7 @@
                   "formdata": [
                     { "key": "title", "value": "Cheat Sheet", "type": "text" },
                     { "key": "content_type", "value": "pdf", "type": "text" },
-                    { "key": "order", "value": "2", "type": "text" },
+                    { "key": "order", "value": "2", "type": "text", "disabled": true, "description": "Goes last unless you send this" },
                     { "key": "is_free", "value": "true", "type": "text" },
                     { "key": "pdf", "type": "file", "description": "PDF, max 25 MB" }
                   ]

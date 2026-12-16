@@ -180,3 +180,20 @@ def test_progress_denied_when_not_enrolled(api_client, teacher, student):
     _auth(api_client, student)
     resp = api_client.get(f"/api/courses/{course.id}/progress/")
     assert resp.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+def test_lesson_without_order_goes_last(api_client, teacher):
+    section = SectionFactory(course=CourseFactory(teacher=teacher))
+    LessonFactory(section=section, order=4)
+    LessonFactory(section=SectionFactory(course=section.course), order=50)
+    _auth(api_client, teacher)
+
+    pdf = SimpleUploadedFile("notes.pdf", b"%PDF-1.4 test")
+    resp = api_client.post(
+        f"/api/sections/{section.id}/lessons/",
+        {"title": "Notes", "content_type": "pdf", "pdf": pdf},
+        format="multipart",
+    )
+    assert resp.status_code == status.HTTP_201_CREATED
+    assert resp.data["order"] == 5
