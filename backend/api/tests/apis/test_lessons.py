@@ -197,3 +197,20 @@ def test_lesson_without_order_goes_last(api_client, teacher):
     )
     assert resp.status_code == status.HTTP_201_CREATED
     assert resp.data["order"] == 5
+
+
+@pytest.mark.django_db
+def test_lessons_with_the_same_order_show_the_last_modified_first(api_client, teacher):
+    section = SectionFactory(course=CourseFactory(teacher=teacher))
+    first, second = LessonFactory.create_batch(
+        2, section=section, order=1, is_free=True
+    )
+    last = LessonFactory(section=section, order=2)
+
+    def listed():
+        data = api_client.get(f"/api/sections/{section.id}/lessons/").data
+        return [lesson["id"] for lesson in data]
+
+    assert listed() == [second.id, first.id, last.id]
+    first.save()
+    assert listed() == [first.id, second.id, last.id]

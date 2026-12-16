@@ -42,7 +42,7 @@ class Lesson(TimeStampedModel):
     is_free = models.BooleanField(default=False)
 
     class Meta:
-        ordering = ["order", "id"]
+        ordering = ["order", "-updated_at", "id"]
 
     def __str__(self):
         return self.title

@@ -13,7 +13,7 @@ class Section(TimeStampedModel):
     order = models.PositiveIntegerField(default=0)
 
     class Meta:
-        ordering = ["order", "id"]
+        ordering = ["order", "-updated_at", "id"]
 
     def __str__(self):
         return f"{self.course_id} - {self.title}"

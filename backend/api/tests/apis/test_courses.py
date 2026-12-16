@@ -200,6 +200,22 @@ def test_section_without_order_goes_last(api_client, teacher):
 
 
 @pytest.mark.django_db
+def test_sections_with_the_same_order_show_the_last_modified_first(api_client, teacher):
+    course = CourseFactory(teacher=teacher)
+    first, second, third = SectionFactory.create_batch(3, course=course, order=1)
+    last = SectionFactory(course=course, order=2)
+    _auth(api_client, teacher)
+
+    def listed():
+        data = api_client.get(f"/api/courses/{course.id}/").data
+        return [section["id"] for section in data["sections"]]
+
+    assert listed() == [third.id, second.id, first.id, last.id]
+    api_client.patch(f"/api/sections/{first.id}/", {"order": 1}, format="json")
+    assert listed() == [first.id, third.id, second.id, last.id]
+
+
+@pytest.mark.django_db
 def test_non_owner_cannot_create_section(api_client, teacher):
     from api.tests.factories import TeacherFactory
 
