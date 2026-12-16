@@ -24,7 +24,9 @@ def test_register_student_success(api_client):
     assert "tokens" in response.data
     assert "user" in response.data
     assert "access" in response.data["tokens"]
-    assert "refresh" in response.data["tokens"]
+    assert "refresh" not in response.data["tokens"]
+    cookie = response.cookies["refresh_token"]
+    assert cookie.value and cookie["httponly"] and cookie["samesite"] == "Strict"
     assert response.data["user"]["role"] == Role.STUDENT
     assert response.data["user"]["email"] == "student@example.com"
 
@@ -125,7 +127,9 @@ def test_login_success(api_client, student):
     assert "tokens" in response.data
     assert "user" in response.data
     assert "access" in response.data["tokens"]
-    assert "refresh" in response.data["tokens"]
+    assert "refresh" not in response.data["tokens"]
+    cookie = response.cookies["refresh_token"]
+    assert cookie.value and cookie["httponly"] and cookie["samesite"] == "Strict"
     assert response.data["user"]["email"] == student.email
     assert response.data["user"]["role"] == Role.STUDENT
 
@@ -148,27 +152,29 @@ def test_token_refresh_success(api_client, student):
         {"email": student.email, "password": "securepass"},
         format="json",
     )
-    refresh_token = login_response.data["tokens"]["refresh"]
+    assert login_response.status_code == status.HTTP_200_OK
 
-    response = api_client.post(
-        "/api/auth/token/refresh/",
-        {"refresh": refresh_token},
-        format="json",
-    )
+    response = api_client.post("/api/auth/token/refresh/")
 
     assert response.status_code == status.HTTP_200_OK
-    assert "tokens" in response.data
-    assert "access" in response.data["tokens"]
-    assert response.data["tokens"]["refresh"] == refresh_token
+    assert list(response.data["tokens"]) == ["access"]
+
+
+@pytest.mark.django_db
+def test_logout_forgets_the_refresh_token(api_client, student):
+    credentials = {"email": student.email, "password": "securepass"}
+    api_client.post("/api/auth/login/", credentials, format="json")
+    # An expired access token must not get in the way
+    api_client.credentials(HTTP_AUTHORIZATION="Bearer expired")
+
+    assert api_client.post("/api/auth/logout/").status_code == 204
+    assert api_client.post("/api/auth/token/refresh/").status_code == 400
 
 
 @pytest.mark.django_db
 def test_token_refresh_invalid_token(api_client):
-    response = api_client.post(
-        "/api/auth/token/refresh/",
-        {"refresh": "invalid-token"},
-        format="json",
-    )
+    api_client.cookies["refresh_token"] = "invalid-token"
+    response = api_client.post("/api/auth/token/refresh/")
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
 
@@ -195,3 +201,43 @@ def test_user_me_unauthenticated(api_client):
     response = api_client.get("/api/auth/me/")
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+@pytest.mark.django_db
+def test_email_ignores_capitals(api_client):
+    UserFactory(email="Sam@example.com", password="securepass")
+
+    login = api_client.post(
+        "/api/auth/login/",
+        {"email": "sam@example.com", "password": "securepass"},
+        format="json",
+    )
+    assert login.status_code == status.HTTP_200_OK
+
+    register = api_client.post(
+        "/api/auth/register/",
+        {
+            "email": "SAM@example.com",
+            "password": "securepass",
+            "confirm_password": "securepass",
+            "first_name": "Sam",
+            "last_name": "Two",
+        },
+        format="json",
+    )
+    assert register.status_code == status.HTTP_400_BAD_REQUEST
+    assert "email" in register.data
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("email", ["sam@example.com", "Sam@example.com"])
+def test_accounts_that_differ_only_by_case_still_log_in(api_client, email):
+    UserFactory(email="sam@example.com", password="securepass")
+    UserFactory(email="Sam@example.com", password="securepass")
+
+    response = api_client.post(
+        "/api/auth/login/",
+        {"email": email, "password": "securepass"},
+        format="json",
+    )
+    assert response.data["user"]["email"] == email

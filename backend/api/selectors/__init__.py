@@ -1,7 +1,9 @@
 from api.selectors.course import (
     get_all_courses_with_stats,
     get_course_for_view,
+    get_profile_courses,
     get_published_courses,
+    get_teaching_courses,
     is_course_owner,
     is_enrolled,
 )
@@ -25,8 +27,10 @@ __all__ = [
     "get_course_progress",
     "get_enrolled_courses",
     "get_pending_requests",
+    "get_profile_courses",
     "get_profile_for_user",
     "get_published_courses",
+    "get_teaching_courses",
     "get_user_by_email",
     "is_conversation_participant",
     "is_course_owner",

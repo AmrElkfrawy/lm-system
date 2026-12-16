@@ -18,7 +18,6 @@
   "variable": [
     { "key": "base_url", "value": "http://localhost:8000" },
     { "key": "access_token", "value": "" },
-    { "key": "refresh_token", "value": "" },
     { "key": "reset_token", "value": "" },
     { "key": "course_id", "value": "1" },
     { "key": "section_id", "value": "1" },
@@ -60,10 +59,8 @@
                   "    const body = pm.response.json();",
                   "    if (body.tokens) {",
                   "        pm.collectionVariables.set('access_token', body.tokens.access);",
-                  "        pm.collectionVariables.set('refresh_token', body.tokens.refresh);",
                   "        if (pm.environment.name) {",
                   "            pm.environment.set('access_token', body.tokens.access);",
-                  "            pm.environment.set('refresh_token', body.tokens.refresh);",
                   "        }",
                   "    }",
                   "}"
@@ -94,10 +91,8 @@
                   "    const body = pm.response.json();",
                   "    if (body.tokens) {",
                   "        pm.collectionVariables.set('access_token', body.tokens.access);",
-                  "        pm.collectionVariables.set('refresh_token', body.tokens.refresh);",
                   "        if (pm.environment.name) {",
                   "            pm.environment.set('access_token', body.tokens.access);",
-                  "            pm.environment.set('refresh_token', body.tokens.refresh);",
                   "        }",
                   "    }",
                   "}"
@@ -117,7 +112,7 @@
               "raw": "{\n  \"email\": \"student@example.com\",\n  \"password\": \"securepass\"\n}"
             },
             "url": "{{base_url}}/api/auth/login/",
-            "description": "Run this first. Saves access_token and refresh_token to variables."
+            "description": "Run this first. Saves access_token to a variable and refresh_token as a cookie."
           },
           "event": [
             {
@@ -129,10 +124,8 @@
                   "    const body = pm.response.json();",
                   "    if (body.tokens) {",
                   "        pm.collectionVariables.set('access_token', body.tokens.access);",
-                  "        pm.collectionVariables.set('refresh_token', body.tokens.refresh);",
                   "        if (pm.environment.name) {",
                   "            pm.environment.set('access_token', body.tokens.access);",
-                  "            pm.environment.set('refresh_token', body.tokens.refresh);",
                   "        }",
                   "    }",
                   "}"
@@ -146,12 +139,8 @@
           "request": {
             "auth": { "type": "noauth" },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
-            },
-            "url": "{{base_url}}/api/auth/token/refresh/"
+            "url": "{{base_url}}/api/auth/token/refresh/",
+            "description": "Uses the refresh_token cookie that Login sets. Postman keeps it for you."
           },
           "event": [
             {
@@ -163,10 +152,8 @@
                   "    const body = pm.response.json();",
                   "    if (body.tokens) {",
                   "        pm.collectionVariables.set('access_token', body.tokens.access);",
-                  "        pm.collectionVariables.set('refresh_token', body.tokens.refresh);",
                   "        if (pm.environment.name) {",
                   "            pm.environment.set('access_token', body.tokens.access);",
-                  "            pm.environment.set('refresh_token', body.tokens.refresh);",
                   "        }",
                   "    }",
                   "}"
@@ -174,6 +161,14 @@
               }
             }
           ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/logout/"
+          }
         },
         {
           "name": "Get Me",
@@ -217,6 +212,22 @@
           "request": {
             "method": "DELETE",
             "url": "{{base_url}}/api/auth/me/avatar/"
+          }
+        },
+        {
+          "name": "List Interests",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/interests/",
+            "description": "Interests a student can pick."
+          }
+        },
+        {
+          "name": "List Skills",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/skills/",
+            "description": "Skills a teacher can pick."
           }
         },
         {
@@ -499,6 +510,16 @@
           "name": "Catalog",
           "item": [
             {
+              "name": "List Categories (Public)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "url": "{{base_url}}/api/categories/"
+              }
+            },
+            {
               "name": "List Courses (Public)",
               "request": {
                 "auth": { "type": "noauth" },
@@ -552,6 +573,13 @@
               ]
             },
             {
+              "name": "My Teaching Courses (Teacher)",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/me/teaching/"
+              }
+            },
+            {
               "name": "Get Course Detail",
               "request": {
                 "auth": { "type": "noauth" },
@@ -584,7 +612,15 @@
               "request": {
                 "method": "GET",
                 "url": "{{base_url}}/api/me/courses/",
-                "description": "Student only."
+                "description": "Student only. Each course includes total_lessons and completed_lessons."
+              }
+            },
+            {
+              "name": "User Profile",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/users/1/",
+                "description": "Name, role, avatar, bio and published courses. Teachers are public, other profiles need a login."
               }
             }
           ]

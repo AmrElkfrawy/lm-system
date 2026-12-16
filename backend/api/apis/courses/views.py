@@ -1,9 +1,11 @@
 import logging
 
 from django.db import IntegrityError
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from rest_framework import generics, status
+from rest_framework.exceptions import NotAuthenticated
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -11,20 +13,32 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.apis.courses.serializers import (
+    CategorySerializer,
     CommentCreateSerializer,
     CommentSerializer,
     CourseDetailSerializer,
     CourseListSerializer,
     CourseWriteSerializer,
+    EnrolledCourseSerializer,
     EnrollmentSerializer,
     LessonSerializer,
     LessonWriteSerializer,
     PaymentSerializer,
+    PublicProfileSerializer,
     ReviewSerializer,
     SectionSerializer,
     SectionWriteSerializer,
 )
-from api.models import Comment, Course, Enrollment, Lesson, Review, Section
+from api.models import (
+    Category,
+    Comment,
+    Course,
+    Enrollment,
+    Lesson,
+    Review,
+    Section,
+    User,
+)
 from api.permissions import (
     IsCommentAuthor,
     IsCommentAuthorOrModerator,
@@ -32,6 +46,7 @@ from api.permissions import (
     IsEnrolledOrPreview,
     IsReviewAuthor,
     IsStudent,
+    IsTeacher,
     IsTeacherOrAdmin,
 )
 from api.selectors import (
@@ -39,6 +54,7 @@ from api.selectors import (
     get_course_progress,
     get_enrolled_courses,
     get_published_courses,
+    get_teaching_courses,
     is_course_owner,
     is_enrolled,
 )
@@ -75,6 +91,12 @@ def _check_object_permission(view, request, permission_class, obj):
     if not permission.has_object_permission(request, view, obj):
         message = getattr(permission, "message", None)
         view.permission_denied(request, message=message)
+
+
+def _hide_draft(request, course):
+    """Answer 404 to anyone who may not know this course exists."""
+    if not (course.is_published or is_course_owner(request.user, course)):
+        raise Http404
 
 
 def _enrolled_context(request, course):
@@ -122,6 +144,17 @@ def _enroll_response(request, course):
     return Response(data, status=status.HTTP_201_CREATED)
 
 
+# --- Categories --------------------------------------------------------------
+
+
+class CategoryListView(RequestLoggingMixin, generics.ListAPIView):
+    """Read-only list for catalog filters. Admins edit categories elsewhere."""
+
+    permission_classes = [AllowAny]
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+
+
 # --- Courses -----------------------------------------------------------------
 
 
@@ -130,7 +163,7 @@ class CourseListCreateView(RequestLoggingMixin, generics.ListCreateAPIView):
 
     pagination_class = CoursePagination
     parser_classes = [MultiPartParser, FormParser, JSONParser]
-    filterset_fields = ["category"]
+    filterset_fields = {"category": ["exact"], "title": ["icontains"]}
     search_fields = ["title", "description"]
     ordering_fields = ["created_at", "price", "average_rating"]
     ordering = ["-created_at"]
@@ -294,8 +327,13 @@ class CourseReviewsView(RequestLoggingMixin, APIView):
 
     def get(self, request, pk):
         course = get_object_or_404(Course, pk=pk)
-        qs = Review.objects.filter(course=course).select_related("student")
-        return Response(ReviewSerializer(qs, many=True).data)
+        _hide_draft(request, course)
+        qs = Review.objects.filter(course=course).select_related(
+            "student__student_profile"
+        )
+        return Response(
+            ReviewSerializer(qs, many=True, context={"request": request}).data
+        )
 
     def post(self, request, pk):
         course = get_object_or_404(Course, pk=pk)
@@ -314,7 +352,7 @@ class CourseReviewsView(RequestLoggingMixin, APIView):
                 {"detail": "You have already reviewed this course."},
                 status=status.HTTP_409_CONFLICT,
             )
-        serializer = ReviewSerializer(data=request.data)
+        serializer = ReviewSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         try:
             serializer.save(course=course, student=request.user)
@@ -336,10 +374,35 @@ class MyCoursesView(RequestLoggingMixin, APIView):
 
     def get(self, request):
         courses = get_enrolled_courses(request.user)
+        data = EnrolledCourseSerializer(
+            courses, many=True, context={"request": request}
+        ).data
+        return Response({"results": data})
+
+
+class TeachingCoursesView(RequestLoggingMixin, APIView):
+    permission_classes = [IsTeacher]
+
+    def get(self, request):
+        courses = get_teaching_courses(request.user)
         data = CourseListSerializer(
             courses, many=True, context={"request": request}
         ).data
         return Response({"results": data})
+
+
+class PublicProfileView(RequestLoggingMixin, APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        user = get_object_or_404(User, pk=pk, is_active=True)
+        # Teachers are part of the public catalog. Everyone else is only shown
+        # to people with an account.
+        if not user.is_teacher and not request.user.is_authenticated:
+            raise NotAuthenticated()
+        return Response(
+            PublicProfileSerializer(user, context={"request": request}).data
+        )
 
 
 # --- Sections ----------------------------------------------------------------
@@ -450,6 +513,7 @@ class LessonDetailView(RequestLoggingMixin, APIView):
 
     def get(self, request, pk):
         lesson = self._get_lesson(pk)
+        _hide_draft(request, lesson.section.course)
         _check_object_permission(self, request, IsEnrolledOrPreview, lesson)
         serializer = LessonSerializer(lesson, context={"request": request})
         return Response(serializer.data)
@@ -527,7 +591,11 @@ class LessonCommentsView(RequestLoggingMixin, APIView):
         return [AllowAny()]
 
     def get(self, request, pk):
-        lesson = get_object_or_404(Lesson, pk=pk)
+        lesson = get_object_or_404(
+            Lesson.objects.select_related("section", "section__course"), pk=pk
+        )
+        _hide_draft(request, lesson.section.course)
+        _check_object_permission(self, request, IsEnrolledOrPreview, lesson)
         qs = (
             Comment.objects.filter(lesson=lesson, parent__isnull=True)
             .select_related("author")
@@ -597,12 +665,15 @@ class ReviewDetailView(RequestLoggingMixin, APIView):
 
     def get(self, request, pk):
         review = self._get_review(pk)
-        return Response(ReviewSerializer(review).data)
+        _hide_draft(request, review.course)
+        return Response(ReviewSerializer(review, context={"request": request}).data)
 
     def patch(self, request, pk):
         review = self._get_review(pk)
         _check_object_permission(self, request, IsReviewAuthor, review)
-        serializer = ReviewSerializer(review, data=request.data, partial=True)
+        serializer = ReviewSerializer(
+            review, data=request.data, partial=True, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
@@ -633,6 +704,8 @@ class CommentDetailView(RequestLoggingMixin, APIView):
 
     def get(self, request, pk):
         comment = self._get_comment(pk)
+        _hide_draft(request, comment.lesson.section.course)
+        _check_object_permission(self, request, IsEnrolledOrPreview, comment.lesson)
         data = CommentSerializer(comment, context={"request": request}).data
         return Response(data)
 

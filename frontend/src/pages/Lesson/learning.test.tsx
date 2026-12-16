@@ -1,0 +1,325 @@
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { api } from '../../api/client'
+import { sessionChanged } from '../../features/auth/authSlice'
+import { queryClient, store } from '../../store/store'
+import { openApp } from '../../testApp'
+import type { Comment, Review } from '../../types/course'
+
+const teacher = { id: 2, first_name: 'Tara', last_name: 'Teacher' }
+const sam = { id: 1, first_name: 'Sam', last_name: 'Student' }
+const nour = { id: 3, first_name: 'Nour', last_name: 'Student' }
+const created_at = '2026-01-05T10:00:00Z'
+
+const lessons = [
+  { id: 10, title: 'Welcome', content_type: 'video', is_free: true },
+  { id: 11, title: 'Guide', content_type: 'pdf', is_free: false },
+].map((lesson) => ({ ...lesson, caption: '', duration_seconds: null, order: 1 }))
+
+let isEnrolled: boolean
+let isPublished: boolean
+let done: number[]
+let reviews: Review[]
+let comments: Comment[]
+let writes: unknown[][]
+let onWrite: () => [number, unknown] | void
+
+const getCourse = () => ({
+  id: 7,
+  title: 'Intro to Python',
+  description: '',
+  teacher,
+  category: null,
+  thumbnail: null,
+  price: '20.00',
+  is_free: false,
+  status: isPublished ? 'published' : 'draft',
+  average_rating: null,
+  reviews_count: 0,
+  is_enrolled: isEnrolled,
+  total_lessons: 2,
+  completed_lessons: done.length,
+  sections: [
+    {
+      id: 1,
+      title: 'Start here',
+      order: 1,
+      lessons: lessons.map((lesson) => {
+        const is_locked = !isEnrolled && !lesson.is_free
+        const content_url = is_locked ? null : `http://media.test/${lesson.id}`
+        return { ...lesson, is_locked, content_url }
+      }),
+    },
+  ],
+})
+
+function read(url = ''): [number, unknown] {
+  if (url === '/courses/7/') return [200, getCourse()]
+  if (url === '/courses/7/reviews/') return [200, reviews]
+  if (url === '/me/courses/')
+    return [200, { results: isEnrolled ? [getCourse()] : [] }]
+  if (url === '/courses/7/progress/' && isEnrolled)
+    return [
+      200,
+      {
+        total_lessons: 2,
+        completed_lessons: done.length,
+        completed_lesson_ids: done,
+      },
+    ]
+  if (/^\/lessons\/\d+\/comments\/$/.test(url)) return [200, comments]
+  return [404, { detail: 'Not found.' }]
+}
+
+api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+  let answer: [number, unknown]
+  if (config.method === 'get') answer = read(config.url)
+  else {
+    const body = config.data ? [JSON.parse(config.data)] : []
+    writes.push([config.method, config.url, ...body])
+    answer = onWrite() ?? [200, {}]
+  }
+  const [status, data] = answer
+  const response = { data, status, statusText: '', headers: {}, config }
+  if (status < 400) return response
+  throw new AxiosError('failed', undefined, config, {}, response)
+}
+
+const logIn = (person: typeof sam, role: 'student' | 'teacher' = 'student') =>
+  store.dispatch(
+    sessionChanged({
+      tokens: { access: 'a' },
+      user: { ...person, email: 'a@b.co', role },
+    }),
+  )
+
+beforeEach(() => {
+  isEnrolled = true
+  isPublished = true
+  done = []
+  reviews = []
+  comments = []
+  writes = []
+  onWrite = () => {}
+  logIn(sam)
+  queryClient.clear()
+})
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+const click = async (name: string) =>
+  fireEvent.click(await screen.findByRole('button', { name }))
+const type = async (label: string, value: string) =>
+  fireEvent.change(await screen.findByRole('textbox', { name: label }), {
+    target: { value },
+  })
+const href = async (name: string) =>
+  (await screen.findByRole('link', { name })).getAttribute('href')
+
+test('enrolling in a paid course says nothing is charged, then opens the lessons', async () => {
+  isEnrolled = false
+  openApp('/courses/7')
+  await screen.findByText('$20.00')
+  screen.getByText('Payments aren’t set up yet, so you won’t be charged.')
+  // Only the preview can be opened
+  screen.getByRole('link', { name: 'Welcome' })
+  expect(screen.queryByRole('link', { name: 'Guide' })).toBeNull()
+
+  onWrite = () => {
+    isEnrolled = true
+  }
+  await click('Enroll')
+  expect(await href('Start learning')).toBe('/courses/7/lessons/10')
+  expect(await href('Guide')).toBe('/courses/7/lessons/11')
+  expect(writes).toEqual([['post', '/courses/7/purchase/']])
+})
+
+test('visitors log in first and come back to the course', async () => {
+  isEnrolled = false
+  store.dispatch(sessionChanged(null))
+  openApp('/courses/7')
+  fireEvent.click(await screen.findByRole('link', { name: 'Log in to enroll' }))
+  await screen.findByRole('heading', { level: 1, name: 'Log in' })
+  logIn(sam)
+  await screen.findByRole('heading', { level: 1, name: 'Intro to Python' })
+})
+
+test('marking a lesson updates the progress and the next step', async () => {
+  openApp('/courses/7/lessons/10')
+  await screen.findByText('0 of 2 completed')
+  onWrite = () => {
+    done = [10]
+  }
+  await click('Mark as completed')
+  await screen.findByText('1 of 2 completed')
+  screen.getByRole('button', { name: 'Mark as not completed' })
+  screen.getByLabelText('Completed')
+
+  fireEvent.click(screen.getByRole('link', { name: 'Next lesson' }))
+  await screen.findByRole('heading', { level: 1, name: 'Guide' })
+  expect(await href('Open PDF in a new tab')).toBe('http://media.test/11')
+  expect(screen.queryByRole('link', { name: 'Next lesson' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('link', { name: 'Intro to Python' }))
+  expect(await href('Continue learning')).toBe('/courses/7/lessons/11')
+  expect(writes).toEqual([['post', '/lessons/10/complete/']])
+})
+
+test('watching a video to the end completes it once', async () => {
+  openApp('/courses/7/lessons/10')
+  await screen.findByText('0 of 2 completed')
+  onWrite = () => {
+    done = [10]
+  }
+  fireEvent.ended(screen.getByLabelText('Welcome'))
+  await screen.findByText('1 of 2 completed')
+  fireEvent.ended(screen.getByLabelText('Welcome'))
+  expect(writes).toHaveLength(1)
+})
+
+test('a video the browser can’t play can still be opened', async () => {
+  openApp('/courses/7/lessons/10')
+  fireEvent.error(await screen.findByLabelText('Welcome'))
+  expect(await href('Open the video file')).toBe('http://media.test/10')
+})
+
+test('visitors can watch a preview, but not a locked lesson', async () => {
+  isEnrolled = false
+  store.dispatch(sessionChanged(null))
+  openApp('/courses/7/lessons/10')
+  fireEvent.ended(await screen.findByLabelText('Welcome'))
+  await screen.findByText('Enroll in the course to join in.')
+  expect(screen.queryByRole('button', { name: 'Mark as completed' })).toBeNull()
+  expect(writes).toHaveLength(0)
+
+  fireEvent.click(screen.getByRole('link', { name: 'Next lesson' }))
+  await screen.findByText('This lesson is locked')
+})
+
+test('an unknown lesson shows the missing page', async () => {
+  openApp('/courses/7/lessons/99')
+  await screen.findByRole('heading', { name: 'This page doesn’t exist yet' })
+})
+
+test('a review needs a rating, and each student writes one', async () => {
+  openApp('/courses/7')
+  await type('Your review (optional)', 'Clear.')
+  await click('Post review')
+  await screen.findByText('Choose a rating.')
+  expect(writes).toHaveLength(0)
+
+  onWrite = () => {
+    reviews = [{ id: 5, student: { ...sam, avatar: '/a.png' }, rating: 4, comment: 'Clear.', created_at }]
+  }
+  fireEvent.click(screen.getByRole('radio', { name: '4 stars' }))
+  await click('Post review')
+  await screen.findByRole('img', { name: '4 out of 5' })
+  expect(screen.queryByRole('button', { name: 'Post review' })).toBeNull()
+
+  await click('Edit your review')
+  const four = screen.getByRole<HTMLInputElement>('radio', { name: '4 stars' })
+  expect(four.checked).toBe(true)
+  fireEvent.click(screen.getByRole('radio', { name: '5 stars' }))
+  await click('Save review')
+  await screen.findByRole('button', { name: 'Edit your review' })
+
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  onWrite = () => {
+    reviews = []
+  }
+  await click('Delete your review')
+  await screen.findByText('No reviews yet.')
+  expect(writes).toEqual([
+    ['post', '/courses/7/reviews/', { rating: '4', comment: 'Clear.' }],
+    ['patch', '/reviews/5/', { rating: '5', comment: 'Clear.' }],
+    ['delete', '/reviews/5/'],
+  ])
+})
+
+const comment = (id: number, author: typeof sam, body: string): Comment => ({
+  id,
+  lesson: 10,
+  author,
+  body,
+  replies: [],
+  created_at,
+})
+
+test('comments can be posted, answered and edited', async () => {
+  comments = [
+    { ...comment(1, nour, 'Why?'), replies: [comment(2, sam, 'Because.')] },
+  ]
+  openApp('/courses/7/lessons/10')
+  await screen.findByText('Because.')
+  // Replies can't be answered, and other people's comments can't be changed
+  expect(screen.getAllByRole('button', { name: /^Reply to/ })).toHaveLength(1)
+  expect(
+    screen.queryByRole('button', { name: 'Delete comment by Nour Student' }),
+  ).toBeNull()
+
+  await click('Post comment')
+  await screen.findByText('Write something first.')
+  await type('Add a comment', ' Thanks ')
+  await click('Post comment')
+  await waitFor(() => expect(writes).toHaveLength(1))
+
+  await click('Reply to Nour Student')
+  await type('Reply to Nour Student', 'Good question')
+  onWrite = () => [400, { parent: 'Replies can only be one level deep.' }]
+  await click('Post reply')
+  await screen.findByText('Replies can only be one level deep.')
+  onWrite = () => {}
+  await click('Post reply')
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Post reply' })).toBeNull(),
+  )
+
+  await click('Edit your comment')
+  await type('Edit your comment', 'Because it works.')
+  await click('Save comment')
+  await screen.findByRole('button', { name: 'Edit your comment' })
+  expect(writes).toEqual([
+    ['post', '/lessons/10/comments/', { body: 'Thanks' }],
+    ['post', '/lessons/10/comments/', { body: 'Good question', parent: 1 }],
+    ['post', '/lessons/10/comments/', { body: 'Good question', parent: 1 }],
+    ['patch', '/comments/2/', { body: 'Because it works.' }],
+  ])
+})
+
+test('the teacher can answer and remove comments', async () => {
+  isEnrolled = false
+  logIn(teacher, 'teacher')
+  comments = [comment(1, nour, 'Why?')]
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  openApp('/courses/7/lessons/10')
+  await screen.findByRole('button', { name: 'Reply to Nour Student' })
+  await click('Delete comment by Nour Student')
+  expect(writes).toHaveLength(0)
+  confirm.mockReturnValue(true)
+  await click('Delete comment by Nour Student')
+  await waitFor(() => expect(writes).toEqual([['delete', '/comments/1/']]))
+})
+
+test('my courses shows progress, and doesn’t link an unpublished course', async () => {
+  done = [10]
+  openApp('/my-courses')
+  expect(await href('Intro to Python')).toBe('/courses/7')
+  screen.getByText('1 of 2 completed')
+  cleanup()
+  queryClient.clear()
+
+  isPublished = false
+  openApp('/my-courses')
+  const main = within(screen.getByRole('main'))
+  await main.findByText('The teacher has unpublished this course for now.')
+  expect(main.queryByRole('link')).toBeNull()
+  cleanup()
+  queryClient.clear()
+
+  isEnrolled = false
+  openApp('/my-courses')
+  expect(await href('Browse courses')).toBe('/courses')
+})

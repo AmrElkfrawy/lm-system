@@ -3,10 +3,11 @@ URL configuration for config project.
 """
 
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.staticfiles.urls import staticfiles_urlpatterns
 from django.urls import include, path
+
+from config.media import media
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -14,8 +15,8 @@ urlpatterns = [
     path("api/admin/", include("api.apis.admin.urls")),
     path("api/", include("api.apis.courses.urls")),
     path("api/", include("api.apis.messaging.urls")),
+    path("media/<path:path>", media),
 ]
 
 if settings.DEBUG:
     urlpatterns += staticfiles_urlpatterns()
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

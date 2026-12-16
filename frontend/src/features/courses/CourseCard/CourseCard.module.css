@@ -1,0 +1,51 @@
+.card {
+  composes: panel from '../../../styles/panel.module.css';
+  --panel-padding: 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+}
+
+.title {
+  margin-top: 10px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.title a {
+  text-decoration: none;
+}
+
+/* Makes the whole card clickable with a single link */
+.title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.title a:focus-visible {
+  outline: none;
+}
+
+.title a:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.card:hover .title a {
+  text-decoration: underline;
+}
+
+.meta {
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+.price {
+  font-weight: 600;
+}

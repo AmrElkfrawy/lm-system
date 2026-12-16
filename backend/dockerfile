@@ -29,8 +29,9 @@ RUN python -m venv /py && \
 
 COPY . /backend
 
-RUN mkdir -p /backend/logs && \
-    chown -R django-user:django-user /backend
+# /beat is where Celery Beat remembers when each job last ran
+RUN mkdir -p /backend/logs /backend/staticfiles /beat && \
+    chown -R django-user:django-user /backend /beat
 
 ENV PATH="/py/bin:$PATH"
 

@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 from pathlib import Path
 from datetime import timedelta
+from celery.schedules import crontab
+from django.core.exceptions import ImproperlyConfigured
 import dotenv
 import os
 
@@ -35,17 +37,21 @@ except OSError:
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv(
-    "SECRET_KEY",
-    "django-insecure-oc6jy7a3h22g3d720u!9i@iz(%evic79563k70b0+srv@(wfv-",
-)
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DEBUG", "True") == "True"
 
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("Set SECRET_KEY when DEBUG is off.")
+    SECRET_KEY = "django-insecure-oc6jy7a3h22g3d720u!9i@iz(%evic79563k70b0+srv@(wfv-"
+
+# Any host is fine in development. With DEBUG off, nothing is allowed until set.
 ALLOWED_HOSTS = [
-    host.strip() for host in os.getenv("ALLOWED_HOSTS", "*").split(",") if host.strip()
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "*" if DEBUG else "").split(",")
+    if host.strip()
 ]
 
 
@@ -113,6 +119,20 @@ else:
     }
 
 
+# Background jobs: the tasks are in api/tasks.py
+CELERY_BROKER_URL = REDIS_URL
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_TIMEZONE = "UTC"
+CELERY_BEAT_SCHEDULE = {
+    "rotate-logs": {
+        "task": "api.tasks.rotate_logs",
+        "schedule": crontab(day_of_week="sunday", hour=3, minute=0),
+    },
+}
+LOG_FILES_KEPT = 8
+
+
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
@@ -163,6 +183,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
@@ -198,6 +219,10 @@ SIMPLE_JWT = {
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AVATAR_URL = MEDIA_URL + "default_avatar.png"
+STORAGES = {
+    "default": {"BACKEND": "config.media.MediaStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 
 # Email
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
@@ -254,7 +279,8 @@ LOGGING = {
 if LOG_TO_FILE:
     LOGGING["handlers"]["file"] = {
         "level": "INFO",
-        "class": "logging.FileHandler",
+        # Opens a new file after rotate_logs renames this one
+        "class": "logging.handlers.WatchedFileHandler",
         "filename": LOGS_DIR / "app.log",
         "formatter": "verbose",
         "delay": True,

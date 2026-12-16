@@ -1,0 +1,18 @@
+.page {
+  padding: 48px 0 80px;
+}
+
+.page > h1 {
+  margin-bottom: 28px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 24px;
+}
+
+.note {
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}

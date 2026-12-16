@@ -9,14 +9,14 @@ Import both files into Postman:
 
 1. Select the **Django LMS — Local** environment
 2. Run **Auth → Login** (edit email/password if needed)
-3. Tokens are saved automatically to `access_token` and `refresh_token`
+3. The access token is saved to `access_token`, and Postman keeps the refresh token as a cookie
 4. Run any other request — Bearer auth is applied at collection level
 
 ## Variables (auto-saved by test scripts)
 
 | Variable | Set by |
 |----------|--------|
-| `access_token`, `refresh_token` | Login, Register, Refresh |
+| `access_token` | Login, Register, Refresh |
 | `reset_token` | Verify Reset Code |
 | `course_id` | Create Course |
 | `section_id` | Create Section |

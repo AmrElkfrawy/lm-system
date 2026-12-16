@@ -1,4 +1,3 @@
-from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 
@@ -6,6 +5,9 @@ from rest_framework import serializers
 
 from api.models import EducationLevel, Interest, Role, Skill
 from api.selectors import get_user_by_email
+
+
+MAX_AVATAR_SIZE = 5 * 1024 * 1024  # 5 MB
 
 
 def _validate_password_strength(value):
@@ -29,8 +31,7 @@ class RegisterSerializer(serializers.Serializer):
     )
 
     def validate_email(self, value):
-        User = get_user_model()
-        if User.objects.filter(email=value).exists():
+        if get_user_by_email(value):
             raise serializers.ValidationError("A user with this email already exists.")
         return value
 
@@ -58,10 +59,6 @@ class LoginSerializer(serializers.Serializer):
             raise serializers.ValidationError({"error": "This account is deactivated."})
         data["user"] = user
         return data
-
-
-class TokenRefreshSerializer(serializers.Serializer):
-    refresh = serializers.CharField()
 
 
 class StudentProfileUpdateSerializer(serializers.Serializer):
@@ -94,6 +91,11 @@ class TeacherProfileUpdateSerializer(serializers.Serializer):
 
 class AvatarSerializer(serializers.Serializer):
     avatar = serializers.ImageField()
+
+    def validate_avatar(self, value):
+        if value.size > MAX_AVATAR_SIZE:
+            raise serializers.ValidationError("Avatar file too large (max 5 MB).")
+        return value
 
 
 class ChangePasswordSerializer(serializers.Serializer):

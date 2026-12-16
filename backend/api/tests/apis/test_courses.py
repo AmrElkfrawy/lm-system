@@ -43,6 +43,23 @@ def test_catalog_filters_by_category_and_search(api_client, teacher):
     assert by_search.data["count"] == 1
     assert by_search.data["results"][0]["title"] == "Cooking 101"
 
+    CourseFactory(teacher=teacher, title="Baking", description="Python-free cooking")
+    by_title = api_client.get("/api/courses/?title__icontains=PYTH")
+    assert [c["title"] for c in by_title.data["results"]] == ["Python Basics"]
+
+
+@pytest.mark.django_db
+def test_anyone_can_list_categories_but_not_change_them(api_client):
+    CategoryFactory(name="Programming")
+    CategoryFactory(name="Art")
+
+    resp = api_client.get("/api/categories/")
+    assert resp.status_code == status.HTTP_200_OK
+    assert [c["name"] for c in resp.data] == ["Art", "Programming"]
+
+    resp = api_client.post("/api/categories/", {"name": "New"}, format="json")
+    assert resp.status_code == status.HTTP_405_METHOD_NOT_ALLOWED
+
 
 @pytest.mark.django_db
 def test_catalog_filters_by_is_free(api_client, teacher):
@@ -74,6 +91,25 @@ def test_teacher_can_create_course(api_client, teacher):
     assert resp.status_code == status.HTTP_201_CREATED
     course = Course.objects.get(id=resp.data["id"])
     assert course.teacher_id == teacher.id
+
+
+@pytest.mark.django_db
+def test_teacher_lists_own_courses_with_drafts(api_client, teacher):
+    CourseFactory(teacher=teacher, title="Live")
+    CourseFactory(teacher=teacher, title="Draft", status=CourseStatus.DRAFT)
+    CourseFactory(title="Someone else's")
+    _auth(api_client, teacher)
+
+    resp = api_client.get("/api/me/teaching/")
+    assert resp.status_code == status.HTTP_200_OK
+    assert [c["title"] for c in resp.data["results"]] == ["Draft", "Live"]
+
+
+@pytest.mark.django_db
+def test_student_cannot_list_teaching_courses(api_client, student):
+    _auth(api_client, student)
+    resp = api_client.get("/api/me/teaching/")
+    assert resp.status_code == status.HTTP_403_FORBIDDEN
 
 
 @pytest.mark.django_db

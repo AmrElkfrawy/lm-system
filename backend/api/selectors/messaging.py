@@ -119,11 +119,12 @@ def get_conversation_for_user(user, pk):
 
 
 def get_messages_for_conversation(conversation):
+    """Newest first, so the first page is the one to show when a chat opens."""
     return (
         Message.objects.filter(conversation=conversation)
         .select_related("sender", "reply_to", "reply_to__sender")
         .prefetch_related("receipts")
-        .order_by("created_at", "id")
+        .order_by("-created_at", "-id")
     )
 
 

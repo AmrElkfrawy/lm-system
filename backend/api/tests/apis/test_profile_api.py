@@ -5,6 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
 from rest_framework import status
 
+from api.apis.auth import serializers
 from api.tests.factories import InterestFactory, SkillFactory
 
 
@@ -84,3 +85,40 @@ def test_avatar_upload_and_delete(api_client, student, settings, tmp_path):
     delete = api_client.delete("/api/auth/me/avatar/")
     assert delete.status_code == status.HTTP_200_OK
     assert delete.data["avatar"].endswith("default_avatar.png")
+
+
+@pytest.mark.django_db
+def test_replacing_an_avatar_changes_its_url_and_removes_the_old_file(
+    api_client, student, tmp_path
+):
+    _auth(api_client, student)
+    urls = {
+        api_client.post(
+            "/api/auth/me/avatar/", {"avatar": _image_file()}, format="multipart"
+        ).data["avatar"]
+        for _ in range(2)
+    }
+    assert len(urls) == 2
+    assert len(list((tmp_path / "avatars").iterdir())) == 1
+
+
+@pytest.mark.django_db
+def test_avatar_too_large(api_client, student, monkeypatch):
+    monkeypatch.setattr(serializers, "MAX_AVATAR_SIZE", 10)
+    _auth(api_client, student)
+    resp = api_client.post(
+        "/api/auth/me/avatar/", {"avatar": _image_file()}, format="multipart"
+    )
+    assert resp.status_code == status.HTTP_400_BAD_REQUEST
+
+
+@pytest.mark.django_db
+def test_tag_lists_need_a_login(api_client, student):
+    InterestFactory(name="Python")
+    SkillFactory(name="Django")
+    urls = ("/api/auth/interests/", "/api/auth/skills/")
+    assert {api_client.get(url).status_code for url in urls} == {401}
+
+    _auth(api_client, student)
+    names = [[tag["name"] for tag in api_client.get(url).data] for url in urls]
+    assert names == [["Python"], ["Django"]]

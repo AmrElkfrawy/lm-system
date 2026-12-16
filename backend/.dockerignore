@@ -43,8 +43,10 @@ Dockerfile
 # Misc
 commands.txt
 *.log
+logs/
 node_modules/
-media/
+media/*
+!media/default_avatar.png
 staticfiles/
 
 sandbox/

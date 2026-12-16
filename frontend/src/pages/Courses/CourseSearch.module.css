@@ -1,0 +1,53 @@
+.search {
+  margin: 28px 0 32px;
+}
+
+.box {
+  position: relative;
+}
+
+.box input {
+  padding-left: 44px;
+}
+
+.box input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.icon {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.list {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+
+.list li {
+  padding: 10px 12px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.list li:hover,
+.list li[aria-selected='true'] {
+  background: var(--surface);
+}
+
+.list li[aria-selected='true'] {
+  outline: 2px solid var(--accent);
+}

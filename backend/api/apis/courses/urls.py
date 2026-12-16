@@ -1,6 +1,7 @@
 from django.urls import path
 
 from api.apis.courses.views import (
+    CategoryListView,
     CommentDetailView,
     CourseDetailView,
     CourseEnrollView,
@@ -14,12 +15,15 @@ from api.apis.courses.views import (
     LessonDetailView,
     LessonIncompleteView,
     MyCoursesView,
+    PublicProfileView,
     ReviewDetailView,
     SectionDetailView,
     SectionLessonsView,
+    TeachingCoursesView,
 )
 
 urlpatterns = [
+    path("categories/", CategoryListView.as_view(), name="category-list"),
     # Courses
     path("courses/", CourseListCreateView.as_view(), name="course-list"),
     path("courses/<int:pk>/", CourseDetailView.as_view(), name="course-detail"),
@@ -49,6 +53,8 @@ urlpatterns = [
         name="course-sections",
     ),
     path("me/courses/", MyCoursesView.as_view(), name="my-courses"),
+    path("me/teaching/", TeachingCoursesView.as_view(), name="teaching-courses"),
+    path("users/<int:pk>/", PublicProfileView.as_view(), name="public-profile"),
     # Sections
     path("sections/<int:pk>/", SectionDetailView.as_view(), name="section-detail"),
     path(

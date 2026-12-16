@@ -1,19 +1,12 @@
-import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, type LinkProps } from 'react-router'
 import styles from './ButtonLink.module.css'
 
-type ButtonLinkProps = {
-  to: string
+type ButtonLinkProps = Omit<LinkProps, 'className'> & {
   variant?: 'primary' | 'secondary'
-  children: ReactNode
 }
 
-function ButtonLink({ to, variant = 'primary', children }: ButtonLinkProps) {
-  return (
-    <Link to={to} className={`${styles.button} ${styles[variant]}`}>
-      {children}
-    </Link>
-  )
+function ButtonLink({ variant = 'primary', ...props }: ButtonLinkProps) {
+  return <Link className={`${styles.button} ${styles[variant]}`} {...props} />
 }
 
 export default ButtonLink

@@ -1,12 +1,14 @@
 import logging
 
-from rest_framework import status
+from django.conf import settings
+from rest_framework import generics, status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from api.apis.admin.serializers import InterestSerializer, SkillSerializer
 from api.apis.auth.serializers import (
     AvatarSerializer,
     ChangePasswordSerializer,
@@ -17,10 +19,9 @@ from api.apis.auth.serializers import (
     ResetPasswordSerializer,
     StudentProfileUpdateSerializer,
     TeacherProfileUpdateSerializer,
-    TokenRefreshSerializer,
     VerifyCodeSerializer,
 )
-from api.models import Role
+from api.models import Interest, Role, Skill
 from api.selectors import get_profile_for_user
 from api.services import (
     build_auth_response,
@@ -41,6 +42,24 @@ from api.services.profile import get_avatar_url
 
 logger = logging.getLogger(__name__)
 
+REFRESH_COOKIE = "refresh_token"
+REFRESH_COOKIE_PATH = "/api/auth/"
+
+
+def _login_response(auth_response, status):
+    """Move the refresh token into a cookie that scripts on the page can't read."""
+    refresh = auth_response["tokens"].pop("refresh")
+    response = Response(auth_response, status=status)
+    response.set_cookie(
+        REFRESH_COOKIE,
+        refresh,
+        max_age=settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"],
+        path=REFRESH_COOKIE_PATH,
+        httponly=True,
+        samesite="Strict",
+    )
+    return response
+
 
 class UserRegisterView(APIView):
     permission_classes = [AllowAny]
@@ -51,7 +70,7 @@ class UserRegisterView(APIView):
         serializer.is_valid(raise_exception=True)
         auth_response = user_register(request=request, **serializer.validated_data)
         logger.info("User registered successfully: %s", request.data.get("email"))
-        return Response(auth_response, status=status.HTTP_201_CREATED)
+        return _login_response(auth_response, status.HTTP_201_CREATED)
 
 
 class UserLoginView(APIView):
@@ -63,17 +82,32 @@ class UserLoginView(APIView):
         serializer.is_valid(raise_exception=True)
         auth_response = build_auth_response(serializer.validated_data["user"], request)
         logger.info("User logged in successfully: %s", request.data.get("email"))
-        return Response(auth_response, status=status.HTTP_200_OK)
+        return _login_response(auth_response, status.HTTP_200_OK)
 
 
 class TokenRefreshView(APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request, *args, **kwargs):
-        serializer = TokenRefreshSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        tokens = get_refreshed_tokens(serializer.validated_data["refresh"])
-        return Response({"tokens": tokens}, status=status.HTTP_200_OK)
+        tokens = get_refreshed_tokens(request.COOKIES.get(REFRESH_COOKIE, ""))
+        return Response(
+            {"tokens": {"access": tokens["access"]}}, status=status.HTTP_200_OK
+        )
+
+
+class LogoutView(APIView):
+    """Forget the login on this device. Works with an expired access token too."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request, *args, **kwargs):
+        response = Response(status=status.HTTP_204_NO_CONTENT)
+        response.delete_cookie(
+            REFRESH_COOKIE, path=REFRESH_COOKIE_PATH, samesite="Strict"
+        )
+        return response
 
 
 class UserMeView(APIView):
@@ -136,6 +170,20 @@ class AvatarView(APIView):
         return Response(
             {"avatar": get_avatar_url(profile, request)}, status=status.HTTP_200_OK
         )
+
+
+class InterestListView(generics.ListAPIView):
+    """Interests a student can pick. Admins edit them elsewhere."""
+
+    queryset = Interest.objects.all()
+    serializer_class = InterestSerializer
+
+
+class SkillListView(generics.ListAPIView):
+    """Skills a teacher can pick. Admins edit them elsewhere."""
+
+    queryset = Skill.objects.all()
+    serializer_class = SkillSerializer
 
 
 class ChangePasswordView(APIView):

@@ -1,16 +1,26 @@
 .button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
   padding: 0 20px;
   border: 1px solid transparent;
   border-radius: var(--radius);
+  font: inherit;
   font-weight: 600;
+  color: inherit;
+  background: none;
+  cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
   transition:
     background-color 0.15s,
     border-color 0.15s;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 .primary {
@@ -20,6 +30,15 @@
 
 .primary:hover {
   background: var(--accent-hover);
+}
+
+.quiet {
+  padding: 0 8px;
+  color: var(--accent);
+}
+
+.quiet:hover {
+  text-decoration: underline;
 }
 
 .secondary {

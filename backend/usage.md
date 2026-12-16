@@ -54,7 +54,9 @@ django-lms/
 ├── config/
 │   ├── settings.py       # Django + DRF + JWT + Redis + email config
 │   ├── urls.py           # Root URL includes: auth, admin, courses, messaging
+│   ├── celery.py         # Celery app for background jobs
 │   ├── asgi.py           # HTTP + WebSocket (Channels + JWT middleware)
+│   ├── media.py          # Signed links to private uploads, and the view that checks them
 │   └── wsgi.py           # WSGI fallback (not used when running Daphne)
 │
 ├── api/
@@ -88,6 +90,7 @@ django-lms/
 │   │   ├── chat.py       # ChatConsumer, TypingConsumer, PresenceConsumer
 │   │   └── middleware.py # JWT auth from query string or subprotocol
 │   │
+│   ├── tasks.py          # Background jobs, such as rotating the logs every week
 │   ├── routing.py        # WebSocket URL patterns
 │   ├── permissions.py    # IsStudent, IsCourseOwner, IsEnrolledOrPreview, etc.
 │   ├── authentication.py # JWT invalidation after password change
@@ -95,7 +98,7 @@ django-lms/
 │   ├── admin.py          # Django admin registrations
 │   └── tests/            # pytest (apis/, services/, models/, consumers/)
 │
-├── docker-compose.yml    # backend + postgres + redis
+├── docker-compose.yml    # backend + celery worker and beat + postgres + redis
 ├── dockerfile
 ├── requirements.txt
 ├── pytest.ini
@@ -120,7 +123,7 @@ Custom user model (email login, no username).
 
 | Field | Purpose |
 |-------|---------|
-| `email` | Unique login identifier |
+| `email` | Unique login identifier (login ignores capitals) |
 | `first_name`, `last_name` | Display name |
 | `role` | `student`, `teacher`, or `admin` |
 | `password_changed_at` | Invalidates old JWTs after password change |
@@ -269,12 +272,12 @@ sequenceDiagram
 
     C->>API: POST /register/ {email, password, role}
     API-->>C: 201 {tokens, user}
-    Note over C: Store access + refresh tokens
+    Note over C: Keep the access token in memory. The refresh token is an HttpOnly cookie.
 
     C->>API: GET /me/ (Bearer access)
     API-->>C: {user with profile}
 
-    C->>API: POST /token/refresh/ {refresh}
+    C->>API: POST /token/refresh/ (cookie)
     API-->>C: {tokens}
 ```
 
@@ -369,12 +372,15 @@ Auth header (unless noted): `Authorization: Bearer <access_token>`
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
 | POST | `/register/` | Public | Anyone | Create account (student or teacher) |
-| POST | `/login/` | Public | Anyone | Get JWT tokens + user info |
-| POST | `/token/refresh/` | Public | Anyone | Refresh access token |
+| POST | `/login/` | Public | Anyone | Get an access token + user info, and the `refresh_token` cookie |
+| POST | `/token/refresh/` | Public | Anyone | New access token, using the `refresh_token` cookie |
+| POST | `/logout/` | Public | Anyone | Delete the `refresh_token` cookie |
 | GET | `/me/` | Required | Any | Current user + profile |
 | PATCH | `/me/` | Required | Student/Teacher | Update profile fields |
-| POST | `/me/avatar/` | Required | Student/Teacher | Upload avatar (multipart) |
+| POST | `/me/avatar/` | Required | Student/Teacher | Upload avatar (multipart, max 5 MB) |
 | DELETE | `/me/avatar/` | Required | Student/Teacher | Reset to default avatar |
+| GET | `/interests/` | Required | Any | Interests a student can pick |
+| GET | `/skills/` | Required | Any | Skills a teacher can pick |
 | POST | `/password/change/` | Required | Any | Change password (revokes old tokens) |
 | POST | `/password/forgot/` | Public | Anyone | Send OTP email (rate limited 5/h) |
 | POST | `/password/verify-code/` | Public | Anyone | Verify OTP → reset_token (10/h) |
@@ -401,7 +407,7 @@ Content-Type: application/json
 
 ```json
 {
-  "tokens": { "access": "...", "refresh": "..." },
+  "tokens": { "access": "..." },
   "user": {
     "id": 1,
     "email": "student@example.com",
@@ -446,20 +452,26 @@ GET /api/admin/users/?role=teacher&is_active=true&search=tara
 
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
+| GET | `/categories/` | Public | Anyone | All categories, for catalog filters |
 | GET | `/courses/` | Public | Anyone | Published catalog (filter, search, paginate) |
 | POST | `/courses/` | Required | Teacher/Admin | Create course (starts as draft) |
 | GET | `/courses/{id}/` | Public* | Anyone | Course detail + sections preview |
 | PATCH | `/courses/{id}/` | Required | Owner/Admin | Update course |
 | DELETE | `/courses/{id}/` | Required | Owner/Admin | Delete course |
-| GET | `/me/courses/` | Required | Student | Enrolled courses list |
+| GET | `/me/courses/` | Required | Student | Enrolled courses, with `total_lessons` and `completed_lessons` |
+| GET | `/me/teaching/` | Required | Teacher | Own courses, drafts included |
+| GET | `/users/{id}/` | Public† | Anyone | Someone's name, role, avatar, bio and published `courses`: taught by a teacher, enrolled in by a student |
 
 \*Draft courses return 404 unless requester is owner or admin.
+
+†Only teacher profiles are public. Other profiles return 401 unless you are logged in. Deactivated users return 404.
 
 **Catalog query params:**
 
 - `?category=1` — filter by category
 - `?is_free=true` — free vs paid
 - `?search=python` — title/description search
+- `?title__icontains=pyth` — part of the title only (search suggestions)
 - `?ordering=-average_rating` — sort
 - `?page=2&page_size=12` — pagination
 
@@ -541,9 +553,9 @@ order=1
 
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
-| GET | `/courses/{id}/reviews/` | Public | Anyone | List reviews |
+| GET | `/courses/{id}/reviews/` | Public* | Anyone | List reviews, with each `student`'s name and `avatar` |
 | POST | `/courses/{id}/reviews/` | Required | Enrolled student | Submit review (once) |
-| GET/PATCH/DELETE | `/reviews/{id}/` | Public / Author | Author for write | Detail CRUD |
+| GET/PATCH/DELETE | `/reviews/{id}/` | Public* / Author | Author for write | Detail CRUD |
 
 **Submit review:**
 
@@ -556,9 +568,9 @@ POST /api/courses/5/reviews/
 
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
-| GET | `/lessons/{id}/comments/` | Public | Anyone | Thread list with replies |
+| GET | `/lessons/{id}/comments/` | Public* | Anyone who can open the lesson | Thread list with replies |
 | POST | `/lessons/{id}/comments/` | Required | Enrolled / teacher / admin | Add comment or reply |
-| GET/PATCH/DELETE | `/comments/{id}/` | Public / Author | Author or moderator delete | Detail CRUD |
+| GET/PATCH/DELETE | `/comments/{id}/` | Public* / Author | Same readers as the lesson; author or moderator delete | Detail CRUD |
 
 **Reply (one level only):**
 
@@ -590,7 +602,7 @@ POST /api/lessons/12/comments/
 | GET | `/conversations/unread-count/` | Required | Count of conversations with unread |
 | GET | `/conversations/{id}/` | Participant | Conversation detail |
 | POST | `/conversations/{id}/read/` | Participant | Mark all messages read |
-| GET | `/conversations/{id}/messages/` | Participant | Paginated message history |
+| GET | `/conversations/{id}/messages/` | Participant | Paginated message history, newest first |
 | POST | `/conversations/{id}/messages/` | Participant | Send message |
 
 **Send message:**
@@ -655,8 +667,8 @@ Connect with JWT: `?token=<access_token>` or pass token as `Sec-WebSocket-Protoc
 
 | Event | When | Payload |
 |-------|------|---------|
-| `message.new` | Someone sends in open conversation | `{ "message": { ... } }` |
-| `message.edited` | Message edited | `{ "message": { ... } }` |
+| `message.new` | Someone sends in open conversation | `{ "message": { ... }, "conversation_id" }` |
+| `message.edited` | Message edited | `{ "message": { ... }, "conversation_id" }` |
 | `message.deleted` | Message soft-deleted | `{ "message_id", "conversation_id" }` |
 
 **Why WebSocket + REST?** REST persists messages; WS pushes to clients already connected so UI updates without polling.
@@ -728,7 +740,7 @@ Sender does not receive their own typing event.
 headers: { Authorization: `Bearer ${accessToken}` }
 ```
 
-On 401, refresh token then retry once.
+On 401, call `POST /api/auth/token/refresh/` (the browser sends the cookie), then retry once.
 
 ### 2. Student journey
 
@@ -741,9 +753,10 @@ On 401, refresh token then retry once.
 ### 3. Teacher journey
 
 1. Register as `teacher`
-2. Create course → add sections → upload lessons
-3. Publish (`status: published`)
-4. Monitor reviews; moderate comments on own courses
+2. `/me/teaching/` for own courses and drafts
+3. Create course → add sections → upload lessons
+4. Publish (`status: published`)
+5. Monitor reviews; moderate comments on own courses
 
 ### 4. Messaging client
 

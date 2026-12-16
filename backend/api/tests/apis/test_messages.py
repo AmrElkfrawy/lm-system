@@ -98,3 +98,14 @@ def test_mark_message_seen(api_client, student, teacher):
     resp = api_client.post(f"/api/messages/{message.id}/seen/")
     assert resp.status_code == status.HTTP_200_OK
     assert resp.data["receipt_status"]["seen_at"] is not None
+
+
+@pytest.mark.django_db
+def test_messages_are_listed_newest_first(api_client, student, teacher):
+    conversation = _accept_conversation(student, teacher)
+    ids = [send_message(student, conversation.id, text="Hi").id for _ in range(3)]
+    _auth(api_client, student)
+
+    resp = api_client.get(f"/api/conversations/{conversation.id}/messages/?page_size=2")
+    assert [m["id"] for m in resp.data["results"]] == [ids[2], ids[1]]
+    assert resp.data["next"]

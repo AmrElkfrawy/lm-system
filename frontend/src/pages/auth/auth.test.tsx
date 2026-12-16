@@ -1,0 +1,122 @@
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { api } from '../../api/client'
+import { sessionChanged } from '../../features/auth/authSlice'
+import { store } from '../../store/store'
+import { openApp } from '../../testApp'
+
+let replies: Record<string, [status: number, data: unknown]>
+let requests: { url: string; body: Record<string, string> }[]
+
+api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+  const url = config.url!
+  requests.push({ url, body: JSON.parse(config.data) })
+  const [status, data] = replies[url]
+  const response = { data, status, statusText: '', headers: {}, config }
+  if (status < 400) return response
+  throw new AxiosError('failed', undefined, config, {}, response)
+}
+
+beforeEach(() => {
+  replies = {}
+  requests = []
+  store.dispatch(sessionChanged(null))
+})
+afterEach(cleanup)
+
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+const click = (name: string) =>
+  fireEvent.click(within(screen.getByRole('main')).getByRole('button', { name }))
+const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
+const alertText = async () => (await screen.findByRole('alert')).textContent
+const session = (role: string) => ({
+  tokens: { access: 'a' },
+  user: { id: 1, email: 'sam@x.co', first_name: 'S', last_name: 'T', role },
+})
+
+test('login returns to the page that asked for it, and sends a lowercase email', async () => {
+  replies['/auth/login/'] = [200, session('student')]
+  openApp('/my-courses')
+  await heading('Log in')
+  type('Email', ' Sam@X.co ')
+  type('Password', 'secret')
+  click('Log in')
+  await heading('My courses')
+  expect(requests[0].body).toEqual({ email: 'sam@x.co', password: 'secret' })
+})
+
+test.each([
+  [400, { error: ['Invalid email or password.'] }, 'Invalid email or password.'],
+  [500, '<html>', 'Something went wrong on the server. Please try again.'],
+])('login shows the reason after a %i', async (status, data, message) => {
+  replies['/auth/login/'] = [status, data]
+  openApp('/login')
+  await heading('Log in')
+  type('Email', 'sam@x.co')
+  type('Password', 'wrong')
+  click('Log in')
+  expect(await alertText()).toBe(message)
+})
+
+test('admins are pointed to Django admin and not logged in', async () => {
+  replies['/auth/login/'] = [200, session('admin')]
+  openApp('/login')
+  await heading('Log in')
+  type('Email', 'sam@x.co')
+  type('Password', 'secret')
+  click('Log in')
+  expect(await alertText()).toContain('Django admin')
+  expect(store.getState().auth.session).toBeNull()
+})
+
+test('register checks the form, then shows API errors under their field', async () => {
+  replies['/auth/register/'] = [
+    400,
+    { email: ['A user with this email already exists.'] },
+  ]
+  openApp('/register')
+  await heading('Create your account')
+  fireEvent.click(screen.getByRole('radio', { name: /Teach/ }))
+  type('First name', 'Sam')
+  type('Last name', 'Teacher')
+  type('Email', 'sam@x.co')
+  type('Password', 'long-enough')
+  type('Confirm password', 'different')
+  click('Create account')
+  await screen.findByText('Passwords do not match.')
+  expect(requests).toHaveLength(0)
+
+  type('Confirm password', 'long-enough')
+  click('Create account')
+  await screen.findByText('A user with this email already exists.')
+  expect(screen.getByLabelText('Email').getAttribute('aria-invalid')).toBe('true')
+  expect(requests[0].body.role).toBe('teacher')
+
+  replies['/auth/register/'] = [201, session('teacher')]
+  click('Create account')
+  await heading('Your courses')
+})
+
+test('password reset goes from email to code to new password to login', async () => {
+  replies = {
+    '/auth/password/forgot/': [200, {}],
+    '/auth/password/verify-code/': [200, { reset_token: 'token' }],
+    '/auth/password/reset/': [200, {}],
+  }
+  openApp('/forgot-password')
+  await heading('Reset your password')
+  type('Email', 'sam@x.co')
+  click('Send code')
+  await heading('Check your email')
+  type('6-digit code', '012345')
+  click('Continue')
+  await heading('Choose a new password')
+  type('New password', 'long-enough')
+  type('Confirm password', 'long-enough')
+  click('Save password')
+  await heading('Log in')
+  expect(requests[1].body).toEqual({ email: 'sam@x.co', code: '012345' })
+  expect(requests[2].body.reset_token).toBe('token')
+})

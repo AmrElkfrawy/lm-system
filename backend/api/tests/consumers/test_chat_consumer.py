@@ -2,6 +2,7 @@ import pytest
 from channels.db import database_sync_to_async
 from channels.routing import URLRouter
 from channels.testing import WebsocketCommunicator
+from rest_framework.test import APIClient
 
 from api.routing import websocket_urlpatterns
 from api.services.messaging import accept_chat_request, send_chat_request
@@ -53,3 +54,60 @@ async def test_typing_ws_rejects_non_participant(student, teacher):
     communicator = _typing_communicator(conversation.id, outsider)
     connected, _ = await communicator.connect()
     assert connected is False
+
+
+def _communicator(path, user):
+    communicator = WebsocketCommunicator(URLRouter(websocket_urlpatterns), path)
+    communicator.scope["user"] = user
+    return communicator
+
+
+@database_sync_to_async
+def _request(method, user, url, data=None):
+    client = APIClient()
+    client.force_authenticate(user)
+    return getattr(client, method)(url, data, format="json").data
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.asyncio
+async def test_message_events_name_their_conversation(student, teacher):
+    conversation = await _create_conversation(student, teacher)
+    socket = _communicator("/ws/chat/", teacher)
+    await socket.connect()
+
+    url = f"/api/conversations/{conversation.id}/messages/"
+    message = await _request("post", student, url, {"text": "Hello"})
+    event = await socket.receive_json_from()
+    assert event["event"] == "message.new"
+    assert event["conversation_id"] == conversation.id
+
+    await _request("patch", student, f"/api/messages/{message['id']}/", {"text": "Hi"})
+    event = await socket.receive_json_from()
+    assert event["event"] == "message.edited"
+    assert event["conversation_id"] == conversation.id
+    await socket.disconnect()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.asyncio
+async def test_closing_one_of_two_tabs_keeps_the_user_online(student, teacher):
+    await _create_conversation(student, teacher)
+    watcher = _communicator("/ws/presence/", teacher)
+    await watcher.connect()
+    await watcher.receive_json_from()  # the watcher coming online
+
+    async def student_is_online():
+        event = await watcher.receive_json_from()
+        assert event["user_id"] == student.id
+        return event["is_online"]
+
+    tabs = [_communicator("/ws/presence/", student) for _ in range(2)]
+    for tab in tabs:
+        await tab.connect()
+        assert await student_is_online()
+    await tabs[0].disconnect()
+    assert await student_is_online()
+    await tabs[1].disconnect()
+    assert not await student_is_online()
+    await watcher.disconnect()

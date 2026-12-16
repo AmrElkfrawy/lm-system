@@ -19,6 +19,7 @@ A Django REST Framework backend for an online learning platform with role-based 
 | Auth | Simple JWT (access 15 min, refresh 7 days) |
 | Database | PostgreSQL |
 | Real-time | Django Channels, Daphne, Redis |
+| Background jobs | Celery, Celery Beat |
 | Testing | pytest, factory-boy |
 
 ## Quick start (Docker)
@@ -28,7 +29,7 @@ A Django REST Framework backend for an online learning platform with role-based 
 cp .env.example .env
 # Edit .env: DB_*, SECRET_KEY, optional EMAIL_* for password reset
 
-# 2. Start services (Postgres, Redis, Daphne)
+# 2. Start services (Postgres, Redis, Daphne, Celery)
 docker compose up --build
 
 # 3. Seed an admin (inside the backend container)
@@ -38,7 +39,7 @@ docker compose exec backend python manage.py seed_admin \
 
 API base URL: `http://localhost:8000/api/`
 
-Media files (avatars, course thumbnails, lesson uploads): `http://localhost:8000/media/`
+Media files (avatars, course thumbnails, lesson uploads): `http://localhost:8000/media/`. Lesson files and message attachments only open with the signed links the API returns, which last one to two days.
 
 ## Quick start (local)
 
@@ -61,7 +62,7 @@ All protected REST endpoints require:
 Authorization: Bearer <access_token>
 ```
 
-Obtain tokens via `POST /api/auth/register/` or `POST /api/auth/login/`. Refresh with `POST /api/auth/token/refresh/`.
+Obtain tokens via `POST /api/auth/register/` or `POST /api/auth/login/`. Both return the access token and set the refresh token as an HttpOnly cookie. `POST /api/auth/token/refresh/` uses that cookie to give you a new access token, and `POST /api/auth/logout/` deletes it.
 
 WebSocket connections authenticate with JWT:
 
@@ -91,6 +92,7 @@ See **[usage.md](usage.md)** for full documentation: every model, file structure
 |--------|---------|
 | `/api/auth/` | Register, login, profile, password reset |
 | `/api/admin/` | Admin CRUD (users, categories, interests, skills) |
+| `/api/categories/` | Public category list |
 | `/api/courses/` | Catalog, enrollment, lessons, progress, reviews |
 | `/api/chat-requests/` | Start a conversation with another user |
 | `/api/conversations/` | Messaging threads & messages |
@@ -163,6 +165,22 @@ docker compose run --rm backend sh -c "python manage.py seed_admin \
 # Local
 python manage.py seed_admin --email admin@example.com --password YourSecurePass1
 ```
+
+### Background jobs
+
+The `worker` service runs the jobs in `api/tasks.py`, and `beat` starts them on the schedule in
+`CELERY_BEAT_SCHEDULE`.
+
+| Job | When | What |
+|-----|------|------|
+| `rotate_logs` | Sunday 03:00 UTC | Renames `logs/app.log` with the date and keeps the newest 8 |
+
+```bash
+# Run a job now
+docker compose exec worker celery -A config call api.tasks.rotate_logs
+```
+
+Restart `worker` and `beat` after changing a job. They don't reload by themselves.
 
 ### Other useful commands
 

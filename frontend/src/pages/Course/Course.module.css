@@ -1,0 +1,173 @@
+.page {
+  padding: 48px 0 80px;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  align-items: start;
+  gap: 48px;
+}
+
+.title {
+  margin: 4px 0 12px;
+  font-size: clamp(1.875rem, 4vw, 2.75rem);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  composes: panel from '../../styles/panel.module.css';
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.price {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.section {
+  composes: panel from '../../styles/panel.module.css';
+  /* Ends where the title does: the side column and the gap take up the rest */
+  max-width: calc(100% - 388px);
+  margin-top: 24px;
+}
+
+.section h2 {
+  margin-bottom: 16px;
+}
+
+.description {
+  max-width: 720px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.reviews {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.reviews li + li {
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.review {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.review > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.review img {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface);
+}
+
+.rating {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 10px;
+  vertical-align: -2px;
+  color: var(--accent);
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Keeps a new review apart from the ones below it */
+.section > .form {
+  margin-bottom: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.stars {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.stars legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.stars label {
+  position: relative;
+  display: inline-flex;
+  padding: 10px 12px 10px 0;
+  color: var(--border-strong);
+  cursor: pointer;
+}
+
+.stars label.filled {
+  color: var(--accent);
+}
+
+.stars input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.stars label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.error {
+  color: var(--danger);
+}
+
+.enroll {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin: 16px 0 12px;
+}
+
+@media (max-width: 800px) {
+  .header {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .section {
+    max-width: none;
+  }
+}
+
+.message {
+  margin-top: 16px;
+}

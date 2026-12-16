@@ -92,6 +92,7 @@ def test_comments_list_shows_replies_nested(api_client, teacher, student):
     lesson = _enrolled_lesson(teacher, student)
     parent = CommentFactory(lesson=lesson, author=student, body="parent")
     CommentFactory(lesson=lesson, author=student, parent=parent, body="child")
+    _auth(api_client, student)
 
     resp = api_client.get(f"/api/lessons/{lesson.id}/comments/")
     assert resp.status_code == status.HTTP_200_OK

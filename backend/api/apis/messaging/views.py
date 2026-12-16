@@ -273,7 +273,7 @@ class ConversationMessagesView(RequestLoggingMixin, generics.ListAPIView):
         broadcast_message_event(
             pk,
             "chat.message.new",
-            {"message": msg_data},
+            {"message": msg_data, "conversation_id": pk},
         )
         return Response(msg_data, status=status.HTTP_201_CREATED)
 
@@ -308,7 +308,7 @@ class MessageDetailView(RequestLoggingMixin, APIView):
         broadcast_message_event(
             message.conversation_id,
             "chat.message.edited",
-            {"message": msg_data},
+            {"message": msg_data, "conversation_id": message.conversation_id},
         )
         return Response(msg_data)
 

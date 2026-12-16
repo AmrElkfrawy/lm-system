@@ -1,0 +1,80 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 20px 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  gap: 20px;
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.navLink:hover,
+.navLink[aria-current='page'] {
+  color: var(--text);
+}
+
+.navLink[aria-current='page'] {
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (max-width: 800px) {
+  .header {
+    column-gap: 0;
+  }
+
+  /* Keeps the logo and the buttons on one line */
+  .actions {
+    gap: 0;
+  }
+
+  .actions > :last-child {
+    padding: 0 12px;
+  }
+
+  .nav {
+    flex-wrap: wrap;
+    order: 1;
+    gap: 0 16px;
+    width: 100%;
+  }
+}
+
+.main {
+  flex: 1;
+}

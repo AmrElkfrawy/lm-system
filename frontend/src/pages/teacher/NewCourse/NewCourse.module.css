@@ -1,0 +1,16 @@
+.page {
+  padding: 48px 0 80px;
+}
+
+.page h1 {
+  margin-top: 8px;
+}
+
+.intro {
+  margin: 8px 0 28px;
+  color: var(--text-muted);
+}
+
+.details {
+  composes: panel from '../../../styles/panel.module.css';
+}

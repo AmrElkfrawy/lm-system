@@ -7,7 +7,10 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build
 npm run lint
+npm test
 ```
+
+The API calls need the backend running on `http://localhost:8000`.
 
 ## Structure
 
@@ -18,10 +21,10 @@ src/
 ├── components/   # reusable UI, one folder each: Name.tsx + Name.module.css
 ├── features/     # code for one domain: auth, courses, messaging, profile
 ├── hooks/        # shared hooks
-├── layouts/      # page shells (header, sidebar)
-├── pages/        # one folder per route
+├── layouts/      # AppShell: the header, menu and footer around every page
+├── pages/        # one folder per route; role-only pages go in student/ or teacher/
 ├── store/        # Redux store
-├── styles/       # global.css: theme variables and reset
+├── styles/       # global.css: theme variables and reset; panel.module.css: the box around a section
 ├── types/        # shared types
 ├── App.tsx       # routes
 └── main.tsx
