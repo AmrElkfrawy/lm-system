@@ -128,6 +128,7 @@ Custom user model (email login, no username).
 | `role` | `student`, `teacher`, or `admin` |
 | `password_changed_at` | Invalidates old JWTs after password change |
 | `is_active` | Soft deactivation |
+| `self_deactivated` | The user turned the account off themselves, so logging in turns it back on |
 
 **Why:** LMS needs three distinct personas with different API capabilities. Email-as-username fits a modern SPA/mobile client.
 
@@ -385,7 +386,7 @@ Auth header (unless noted): `Authorization: Bearer <access_token>`
 | POST | `/password/forgot/` | Public | Anyone | Send OTP email (rate limited 5/h) |
 | POST | `/password/verify-code/` | Public | Anyone | Verify OTP → reset_token (10/h) |
 | POST | `/password/reset/` | Public | Anyone | Set new password with reset_token |
-| POST | `/deactivate/` | Required | Any | Deactivate own account |
+| POST | `/deactivate/` | Required | Any | Deactivate own account. Logging in again turns it back on |
 
 **Register example:**
 
@@ -430,7 +431,7 @@ All endpoints require **admin** role.
 | GET/POST | `/users/` | List / create users |
 | GET/PATCH | `/users/{id}/` | View / update user |
 | POST | `/users/{id}/activate/` | Re-enable account |
-| POST | `/users/{id}/deactivate/` | Disable account |
+| POST | `/users/{id}/deactivate/` | Disable account. The user can't undo this by logging in |
 | POST | `/users/{id}/verify/` | Mark teacher as verified |
 | CRUD | `/categories/` | Course categories |
 | CRUD | `/interests/` | Student interest tags |

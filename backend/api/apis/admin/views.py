@@ -15,7 +15,7 @@ from api.apis.admin.serializers import (
 )
 from api.models import Category, Interest, Skill
 from api.permissions import IsAdmin
-from api.services import deactivate_user, verify_teacher
+from api.services import deactivate_user, reactivate_user, verify_teacher
 
 User = get_user_model()
 
@@ -50,8 +50,7 @@ class AdminUserViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def activate(self, request, pk=None):
         user = self.get_object()
-        user.is_active = True
-        user.save(update_fields=["is_active"])
+        reactivate_user(user)
         return Response(self.get_serializer(user).data, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=["post"])

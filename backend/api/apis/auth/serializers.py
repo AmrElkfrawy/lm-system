@@ -55,7 +55,7 @@ class LoginSerializer(serializers.Serializer):
         user = get_user_by_email(data["email"])
         if not user or not user.check_password(data["password"]):
             raise serializers.ValidationError({"error": "Invalid email or password."})
-        if not user.is_active:
+        if not user.is_active and not user.self_deactivated:
             raise serializers.ValidationError({"error": "This account is deactivated."})
         data["user"] = user
         return data

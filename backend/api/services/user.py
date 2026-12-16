@@ -96,9 +96,18 @@ def change_password(user, new_password):
     return user
 
 
-def deactivate_user(user):
+def deactivate_user(user, by_self=False):
+    """Turn an account off. Only users who did it themselves can undo it."""
     user.is_active = False
-    user.save(update_fields=["is_active"])
+    user.self_deactivated = by_self
+    user.save(update_fields=["is_active", "self_deactivated"])
+    return user
+
+
+def reactivate_user(user):
+    user.is_active = True
+    user.self_deactivated = False
+    user.save(update_fields=["is_active", "self_deactivated"])
     return user
 
 

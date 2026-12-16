@@ -29,6 +29,7 @@ from api.services import (
     deactivate_user,
     get_refreshed_tokens,
     get_user_info,
+    reactivate_user,
     remove_avatar,
     reset_password_with_token,
     send_password_reset_code,
@@ -80,7 +81,11 @@ class UserLoginView(APIView):
         logger.info("User login request from %s", request.data.get("email"))
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        auth_response = build_auth_response(serializer.validated_data["user"], request)
+        user = serializer.validated_data["user"]
+        if not user.is_active:
+            reactivate_user(user)
+            logger.info("User %s reactivated their account", user.id)
+        auth_response = build_auth_response(user, request)
         logger.info("User logged in successfully: %s", request.data.get("email"))
         return _login_response(auth_response, status.HTTP_200_OK)
 
@@ -209,7 +214,7 @@ class DeactivateView(APIView):
             data=request.data, context={"request": request}
         )
         serializer.is_valid(raise_exception=True)
-        deactivate_user(request.user)
+        deactivate_user(request.user, by_self=True)
         return Response({"detail": "Account deactivated."}, status=status.HTTP_200_OK)
 
 
