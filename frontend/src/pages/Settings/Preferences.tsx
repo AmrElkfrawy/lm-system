@@ -14,24 +14,26 @@ function Preferences() {
   return (
     <div className={styles.page}>
       <h1>Settings</h1>
-      {/* The key starts over if another tab switches the user */}
-      <fieldset key={userId} className={styles.tags}>
-        <legend>Theme</legend>
-        <div>
-          {themes.map(({ value, label }) => (
-            <label key={value} className={styles.tag}>
-              <input
-                type="radio"
-                name="theme"
-                defaultChecked={getTheme() === value}
-                onChange={() => userId && saveTheme(userId, value)}
-              />
-              {label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <p className={styles.muted}>Saved in this browser.</p>
+      <div className={styles.form}>
+        {/* The key starts over if another tab switches the user */}
+        <fieldset key={userId} className={styles.tags}>
+          <legend>Theme</legend>
+          <div>
+            {themes.map(({ value, label }) => (
+              <label key={value} className={styles.tag}>
+                <input
+                  type="radio"
+                  name="theme"
+                  defaultChecked={getTheme() === value}
+                  onChange={() => userId && saveTheme(userId, value)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <p className={styles.muted}>Saved in this browser.</p>
+      </div>
     </div>
   )
 }

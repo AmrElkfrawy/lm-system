@@ -10,23 +10,39 @@ import {
 import { logOut } from '../../api/client'
 import Button from '../../components/Button/Button'
 import ButtonLink from '../../components/ButtonLink/ButtonLink'
-import { useLiveMessages } from '../../features/messaging/useLiveMessages'
+import { homePath } from '../../features/auth/homePath'
+import {
+  useLiveMessages,
+  useMessagesLink,
+} from '../../features/messaging/useLiveMessages'
 import { useAppSelector } from '../../store/store'
 import AccountMenu from './AccountMenu'
 import styles from './AppShell.module.css'
 import Footer from './Footer'
 
 // end: false also marks the link as current on the pages below it
-export type NavItem = { to: string; label: string; end?: boolean }
+type NavItem = { to: string; label: string; end?: boolean }
 
-type AppShellProps = { home: string; area?: string; links: NavItem[] }
-
-function AppShell({ home, area, links }: AppShellProps) {
+// Wraps every page, so the menu depends on who is logged in and not on the page
+function AppShell() {
   const user = useAppSelector((state) => state.auth.session?.user)
   const { pathname } = useLocation()
   const page = useSearchParams()[0].get('page')
   const navigationType = useNavigationType()
   useLiveMessages()
+
+  const messages = useMessagesLink(
+    user?.role === 'teacher' ? '/teach/messages' : '/messages',
+  )
+  let links: NavItem[] = [{ to: '/courses', label: 'Courses' }]
+  if (user?.role === 'student')
+    links = [...links, { to: homePath.student, label: 'My courses' }, messages]
+  if (user?.role === 'teacher')
+    links = [
+      { to: homePath.teacher, label: 'Dashboard' },
+      messages,
+      { to: '/courses', label: 'Browse courses' },
+    ]
 
   // New pages open at the top. Back and forward keep the browser's own position.
   useEffect(() => {
@@ -36,20 +52,17 @@ function AppShell({ home, area, links }: AppShellProps) {
   return (
     <div className={styles.layout}>
       <header className={styles.header}>
-        <Link to={home} className={styles.brand}>
+        <Link to="/" className={styles.brand}>
           <img src="/favicon.svg" width="28" height="28" alt="" />
           Learnloom
-          {area && <span className={styles.area}>{area}</span>}
         </Link>
-        {links.length > 0 && (
-          <nav aria-label="Main" className={styles.nav}>
-            {links.map(({ to, label, end = true }) => (
-              <NavLink key={to} to={to} end={end} className={styles.navLink}>
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-        )}
+        <nav aria-label="Main" className={styles.nav}>
+          {links.map(({ to, label, end = true }) => (
+            <NavLink key={to} to={to} end={end} className={styles.navLink}>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
         <div className={styles.actions}>
           {user ? (
             <>

@@ -5,8 +5,9 @@ import { Link } from 'react-router'
 import { apiMessage } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
 import MessageBox from '../../components/Message/Message'
-import { formatName, formatTime } from '../../features/courses/format'
+import { formatTime } from '../../features/courses/format'
 import { deleteMessage, markRead, useMessages } from '../../features/messaging/api'
+import PersonLink from '../../features/profile/PersonLink'
 import type { Conversation as Chat, Message } from '../../types/messaging'
 import Compose from './Compose'
 import styles from './Messages.module.css'
@@ -40,7 +41,9 @@ function Conversation({ chat, base, isOnline }: ConversationProps) {
         <Link to={base} className={styles.back}>
           All messages
         </Link>
-        <h2 id="chat-name">{formatName(other)}</h2>
+        <h2 id="chat-name">
+          <PersonLink person={other} />
+        </h2>
         {isOnline && <span className={styles.muted}>Online</span>}
       </header>
 

@@ -19,6 +19,14 @@ def get_teaching_courses(teacher):
     return _with_stats(Course.objects.filter(teacher=teacher)).order_by("-created_at")
 
 
+def get_profile_courses(user):
+    """Published courses for a person's profile: enrolled in, or taught."""
+    courses = get_published_courses().order_by("-created_at")
+    if user.is_student:
+        return courses.filter(id__in=user.enrollments.values("course"))
+    return courses.filter(teacher=user)
+
+
 def get_all_courses_with_stats():
     return _with_stats(Course.objects.all())
 

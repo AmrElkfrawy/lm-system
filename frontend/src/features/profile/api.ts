@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { queryClient, store } from '../../store/store'
-import type { Me, Tag } from '../../types/profile'
+import type { Me, PublicProfile, Tag } from '../../types/profile'
 import { sessionChanged } from '../auth/authSlice'
 
 export const useMe = () =>
@@ -10,6 +10,15 @@ export const useMe = () =>
     queryFn: async () => {
       const { data } = await api.get<{ user: Me }>('/auth/me/')
       return data.user
+    },
+  })
+
+export const useUserProfile = (id: string) =>
+  useQuery({
+    queryKey: ['users', id],
+    queryFn: async () => {
+      const { data } = await api.get<PublicProfile>(`/users/${id}/`)
+      return data
     },
   })
 

@@ -1,12 +1,14 @@
 import { useMutation } from '@tanstack/react-query'
+import { Star } from 'lucide-react'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { apiMessage } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
 import Message from '../../components/Message/Message'
-import { formatDate, formatName } from '../../features/courses/format'
+import { formatDate } from '../../features/courses/format'
 import { useReviews } from '../../features/courses/queries'
 import { deleteReview } from '../../features/learning/api'
+import PersonLink from '../../features/profile/PersonLink'
 import { useAppSelector } from '../../store/store'
 import type { CourseDetail, Review } from '../../types/course'
 import styles from './Course.module.css'
@@ -68,34 +70,48 @@ function ReviewItem({ courseId, review, isOwn }: ReviewItemProps) {
     )
 
   return (
-    <>
-      <p className={styles.reviewer}>{formatName(review.student)}</p>
-      <p className={styles.muted}>
-        {review.rating} out of 5, {formatDate(review.created_at)}
-      </p>
-      {review.comment && <p className={styles.description}>{review.comment}</p>}
-      {isOwn && (
-        <div className={styles.actions}>
-          <Button
-            variant="quiet"
-            aria-label="Edit your review"
-            onClick={() => setIsEditing(true)}
+    <div className={styles.review}>
+      <img src={review.student.avatar} alt="" />
+      <div>
+        <p className={styles.name}>
+          <PersonLink person={review.student} />
+        </p>
+        <p className={styles.muted}>
+          <span
+            role="img"
+            aria-label={`${review.rating} out of 5`}
+            className={styles.rating}
           >
-            Edit
-          </Button>
-          <Button
-            variant="quiet"
-            aria-label="Delete your review"
-            disabled={deleting.isPending}
-            onClick={() => {
-              if (window.confirm('Delete your review?')) deleting.mutate()
-            }}
-          >
-            Delete
-          </Button>
-        </div>
-      )}
-    </>
+            {Array.from({ length: review.rating }, (_, star) => (
+              <Star key={star} size={16} fill="currentColor" />
+            ))}
+          </span>
+          {formatDate(review.created_at)}
+        </p>
+        {review.comment && <p className={styles.description}>{review.comment}</p>}
+        {isOwn && (
+          <div className={styles.actions}>
+            <Button
+              variant="quiet"
+              aria-label="Edit your review"
+              onClick={() => setIsEditing(true)}
+            >
+              Edit
+            </Button>
+            <Button
+              variant="quiet"
+              aria-label="Delete your review"
+              disabled={deleting.isPending}
+              onClick={() => {
+                if (window.confirm('Delete your review?')) deleting.mutate()
+              }}
+            >
+              Delete
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
 

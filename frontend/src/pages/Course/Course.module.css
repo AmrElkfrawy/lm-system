@@ -16,6 +16,10 @@
   overflow-wrap: anywhere;
 }
 
+.summary {
+  composes: panel from '../../styles/panel.module.css';
+}
+
 .muted {
   color: var(--text-muted);
 }
@@ -26,9 +30,10 @@
 }
 
 .section {
+  composes: panel from '../../styles/panel.module.css';
   /* Ends where the title does: the side column and the gap take up the rest */
   max-width: calc(100% - 388px);
-  margin-top: 48px;
+  margin-top: 24px;
 }
 
 .section h2 {
@@ -44,18 +49,58 @@
 .reviews {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 
-.reviewer {
+.reviews li + li {
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.review {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.review > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.review img {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface);
+}
+
+.rating {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 10px;
+  vertical-align: -2px;
+  color: var(--accent);
+}
+
+.name {
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .form {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-bottom: 32px;
+}
+
+/* Keeps a new review apart from the ones below it */
+.section > .form {
+  margin-bottom: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
 }
 
 .stars {

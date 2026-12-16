@@ -6,7 +6,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react'
-import Field from '../../components/Field/Field'
+import fieldStyles from '../../components/Field/Field.module.css'
 import { useCourseTitles } from '../../features/courses/queries'
 import styles from './CourseSearch.module.css'
 
@@ -84,54 +84,52 @@ function CourseSearch({ value, filters, onSearch }: CourseSearchProps) {
 
   return (
     <form role="search" className={styles.search} onSubmit={onSubmit}>
-      <Field label="Search">
-        {(field) => (
-          <div className={styles.box}>
-            <Search size={20} aria-hidden className={styles.icon} />
-            <input
-              {...field}
-              type="search"
-              role="combobox"
-              autoComplete="off"
-              aria-autocomplete="list"
-              aria-expanded={titles.length > 0}
-              aria-controls={listId}
-              aria-activedescendant={
-                activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined
-              }
-              value={text}
-              onChange={(event) => {
-                setText(event.target.value)
-                setIsOpen(true)
-                setActive(null)
-              }}
-              onKeyDown={onKeyDown}
-              onBlur={() => setIsOpen(false)}
-            />
-            <ul
-              id={listId}
-              role="listbox"
-              aria-label="Matching courses"
-              hidden={!titles.length}
-              className={styles.list}
-              // Keep the focus in the input, so the list stays open for the click
-              onMouseDown={(event) => event.preventDefault()}
+      <div className={styles.box}>
+        <Search size={20} aria-hidden className={styles.icon} />
+        <input
+          type="search"
+          className={fieldStyles.input}
+          aria-label="Search"
+          placeholder="Search courses"
+          role="combobox"
+          autoComplete="off"
+          aria-autocomplete="list"
+          aria-expanded={titles.length > 0}
+          aria-controls={listId}
+          aria-activedescendant={
+            activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined
+          }
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value)
+            setIsOpen(true)
+            setActive(null)
+          }}
+          onKeyDown={onKeyDown}
+          onBlur={() => setIsOpen(false)}
+        />
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label="Matching courses"
+          hidden={!titles.length}
+          className={styles.list}
+          // Keep the focus in the input, so the list stays open for the click
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          {titles.map((title, index) => (
+            <li
+              key={title}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={index === activeIndex}
+              onClick={() => search(title)}
             >
-              {titles.map((title, index) => (
-                <li
-                  key={title}
-                  id={`${listId}-${index}`}
-                  role="option"
-                  aria-selected={index === activeIndex}
-                  onClick={() => search(title)}
-                >
-                  {title}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </Field>
+              {title}
+            </li>
+          ))}
+        </ul>
+      </div>
     </form>
   )
 }

@@ -238,7 +238,6 @@ test.each([
   // The welcome page sends you on to your own courses
   await screen.findByRole('heading', { level: 1, name: /^(My|Your) courses$/ })
 
-  // Found again each time, because the teacher area has its own header
   const button = () => screen.getByRole('button', { name: 'Account: Sam Lee' })
   const links = () =>
     [...button().parentElement!.querySelectorAll('a')].map((link) => [

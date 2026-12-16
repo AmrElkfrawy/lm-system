@@ -460,8 +460,11 @@ GET /api/admin/users/?role=teacher&is_active=true&search=tara
 | DELETE | `/courses/{id}/` | Required | Owner/Admin | Delete course |
 | GET | `/me/courses/` | Required | Student | Enrolled courses, with `total_lessons` and `completed_lessons` |
 | GET | `/me/teaching/` | Required | Teacher | Own courses, drafts included |
+| GET | `/users/{id}/` | Public† | Anyone | Someone's name, role, avatar, bio and published `courses`: taught by a teacher, enrolled in by a student |
 
 \*Draft courses return 404 unless requester is owner or admin.
+
+†Only teacher profiles are public. Other profiles return 401 unless you are logged in. Deactivated users return 404.
 
 **Catalog query params:**
 
@@ -550,7 +553,7 @@ order=1
 
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
-| GET | `/courses/{id}/reviews/` | Public* | Anyone | List reviews |
+| GET | `/courses/{id}/reviews/` | Public* | Anyone | List reviews, with each `student`'s name and `avatar` |
 | POST | `/courses/{id}/reviews/` | Required | Enrolled student | Submit review (once) |
 | GET/PATCH/DELETE | `/reviews/{id}/` | Public* / Author | Author for write | Detail CRUD |
 

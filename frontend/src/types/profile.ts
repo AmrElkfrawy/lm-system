@@ -1,4 +1,5 @@
-import type { User } from './auth'
+import type { Role, User } from './auth'
+import type { Course, Person } from './course'
 
 export type Tag = { id: number; name: string }
 
@@ -17,6 +18,14 @@ export type TeacherProfile = SharedProfile & {
   linkedin: string
   is_verified: boolean
   skills: Tag[]
+}
+
+// What the API shows about anyone
+export type PublicProfile = Person & {
+  role: Role
+  avatar: string
+  bio: string
+  courses: Course[]
 }
 
 export type Me =

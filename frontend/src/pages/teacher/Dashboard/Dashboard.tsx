@@ -32,7 +32,7 @@ function Dashboard() {
           text="Start with a title. You can add lessons and publish when you’re ready."
         />
       ) : (
-        <ul>
+        <ul className={styles.list}>
           {courses.map((course) => (
             <li key={course.id} className={styles.course}>
               <div className={styles.name}>

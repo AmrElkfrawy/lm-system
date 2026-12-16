@@ -11,6 +11,7 @@ import {
   editComment,
   useComments,
 } from '../../features/learning/api'
+import PersonLink from '../../features/profile/PersonLink'
 import { useAppSelector } from '../../store/store'
 import type { Comment, CourseDetail } from '../../types/course'
 import CommentForm from './CommentForm'
@@ -90,7 +91,7 @@ function CommentItem({ comment, userId, isTeacher, canReply }: CommentItemProps)
   return (
     <>
       <p className={styles.author}>
-        {name}
+        <PersonLink person={comment.author} />
         <span className={styles.muted}>{formatDate(comment.created_at)}</span>
       </p>
       {open === 'edit' ? (

@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { api } from './api/client'
 import { sessionChanged } from './features/auth/authSlice'
@@ -46,4 +46,25 @@ test.each<[Role | null, string, string]>([
   )
   openApp(path)
   expect(await screen.findByRole('heading', { level: 1, name: expected })).toBeTruthy()
+})
+
+test('a teacher keeps the same menu while browsing courses', async () => {
+  const user = { id: 1, email: 'a@b.co', first_name: 'A', last_name: 'B' }
+  store.dispatch(
+    sessionChanged({
+      tokens: { access: 'a' },
+      user: { ...user, role: 'teacher' },
+    }),
+  )
+  openApp('/teach')
+  await screen.findByRole('heading', { level: 1, name: heading.teacher })
+  const menu = () =>
+    within(screen.getByRole('navigation', { name: 'Main' }))
+      .getAllByRole('link')
+      .map((link) => link.textContent)
+  expect(menu()).toEqual(['Dashboard', 'Messages', 'Browse courses'])
+
+  fireEvent.click(screen.getByRole('link', { name: 'Browse courses' }))
+  await screen.findByRole('heading', { level: 1, name: 'Courses' })
+  expect(menu()).toEqual(['Dashboard', 'Messages', 'Browse courses'])
 })

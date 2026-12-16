@@ -1,9 +1,10 @@
-import { formatCount, formatDuration, formatName } from '../../features/courses/format'
+import { formatCount, formatDuration } from '../../features/courses/format'
 import LoadCourse from '../../features/courses/LoadCourse'
 import Outline from '../../features/courses/Outline/Outline'
 import Rating from '../../features/courses/Rating'
 import Thumbnail from '../../features/courses/Thumbnail'
 import { useProgress } from '../../features/learning/api'
+import PersonLink from '../../features/profile/PersonLink'
 import type { CourseDetail } from '../../types/course'
 import styles from './Course.module.css'
 import Enroll from './Enroll'
@@ -30,13 +31,15 @@ function CoursePage({ course }: { course: CourseDetail }) {
             <p className={styles.muted}>{course.category.name}</p>
           )}
           <h1 className={styles.title}>{course.title}</h1>
-          <p className={styles.muted}>By {formatName(course.teacher)}</p>
+          <p className={styles.muted}>
+            By <PersonLink person={course.teacher} />
+          </p>
           <p className={styles.muted}>
             <Rating {...course} />
           </p>
           <MessageTeacher teacher={course.teacher} />
         </div>
-        <aside aria-label="Course summary">
+        <aside aria-label="Course summary" className={styles.summary}>
           <Thumbnail src={course.thumbnail} />
           <Enroll course={course} lessons={lessons} progress={progress} />
           <p className={styles.muted}>

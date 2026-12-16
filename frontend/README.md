@@ -21,10 +21,10 @@ src/
 ├── components/   # reusable UI, one folder each: Name.tsx + Name.module.css
 ├── features/     # code for one domain: auth, courses, messaging, profile
 ├── hooks/        # shared hooks
-├── layouts/      # StudentLayout (/), TeacherLayout (/teach) and their shared shell
+├── layouts/      # AppShell: the header, menu and footer around every page
 ├── pages/        # one folder per route; role-only pages go in student/ or teacher/
 ├── store/        # Redux store
-├── styles/       # global.css: theme variables and reset
+├── styles/       # global.css: theme variables and reset; panel.module.css: the box around a section
 ├── types/        # shared types
 ├── App.tsx       # routes
 └── main.tsx

@@ -63,7 +63,7 @@ export type Comment = {
 
 export type Review = {
   id: number
-  student: Person
+  student: Person & { avatar: string }
   rating: number
   comment: string
   created_at: string

@@ -10,6 +10,11 @@
   padding-left: 44px;
 }
 
+.box input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
 .icon {
   position: absolute;
   top: 12px;

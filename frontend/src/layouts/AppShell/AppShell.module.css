@@ -24,13 +24,6 @@
   text-decoration: none;
 }
 
-.area {
-  padding-left: 10px;
-  border-left: 1px solid var(--border);
-  font-weight: 400;
-  color: var(--text-muted);
-}
-
 .nav {
   display: flex;
   gap: 20px;
@@ -63,10 +56,6 @@
 @media (max-width: 800px) {
   .header {
     column-gap: 0;
-  }
-
-  .area {
-    display: none;
   }
 
   /* Keeps the logo and the buttons on one line */

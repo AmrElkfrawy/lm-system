@@ -13,13 +13,15 @@ function NewCourse() {
       <p className={styles.intro}>
         It starts as a draft that only you can see. You add lessons next.
       </p>
-      <CourseForm
-        submitLabel="Create draft"
-        onSave={async (values) => {
-          const { id } = await createCourse(values)
-          navigate(`/teach/courses/${id}`, { replace: true })
-        }}
-      />
+      <div className={styles.details}>
+        <CourseForm
+          submitLabel="Create draft"
+          onSave={async (values) => {
+            const { id } = await createCourse(values)
+            navigate(`/teach/courses/${id}`, { replace: true })
+          }}
+        />
+      </div>
     </section>
   )
 }

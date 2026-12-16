@@ -10,3 +10,7 @@
   margin: 8px 0 28px;
   color: var(--text-muted);
 }
+
+.details {
+  composes: panel from '../../../styles/panel.module.css';
+}

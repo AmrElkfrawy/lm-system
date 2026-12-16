@@ -11,6 +11,7 @@
 }
 
 .form {
+  composes: panel from '../../styles/panel.module.css';
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -28,6 +29,7 @@
 }
 
 .photo {
+  composes: panel from '../../styles/panel.module.css';
   display: flex;
   align-items: center;
   gap: 24px;

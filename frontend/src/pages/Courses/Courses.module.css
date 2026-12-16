@@ -6,10 +6,11 @@
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   align-items: start;
-  gap: 32px 40px;
+  gap: 24px;
 }
 
 .filters {
+  composes: panel from '../../styles/panel.module.css';
   display: grid;
   gap: 24px 16px;
 }
@@ -50,7 +51,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 36px 28px;
+  gap: 24px;
   transition: opacity 0.15s;
 }
 

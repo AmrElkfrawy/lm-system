@@ -112,3 +112,18 @@ def test_other_student_cannot_edit_review(api_client, teacher, student):
 
     resp = api_client.patch(f"/api/reviews/{review.id}/", {"rating": 1}, format="json")
     assert resp.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+def test_reviews_show_each_students_photo(api_client, student):
+    student.student_profile.avatar = "avatars/sam.png"
+    student.student_profile.save()
+    review = ReviewFactory(student=student)
+    ReviewFactory(course=review.course)
+
+    resp = api_client.get(f"/api/courses/{review.course_id}/reviews/")
+
+    avatars = {item["student"]["id"]: item["student"]["avatar"] for item in resp.data}
+    assert avatars.pop(student.id) == "http://testserver/media/avatars/sam.png"
+    # Without a photo, the stand-in picture
+    assert list(avatars.values()) == ["http://testserver/media/default_avatar.png"]

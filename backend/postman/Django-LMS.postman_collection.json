@@ -614,6 +614,14 @@
                 "url": "{{base_url}}/api/me/courses/",
                 "description": "Student only. Each course includes total_lessons and completed_lessons."
               }
+            },
+            {
+              "name": "User Profile",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/users/1/",
+                "description": "Name, role, avatar, bio and published courses. Teachers are public, other profiles need a login."
+              }
             }
           ]
         },

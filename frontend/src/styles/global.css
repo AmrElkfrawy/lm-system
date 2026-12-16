@@ -9,6 +9,9 @@
   --accent: light-dark(#0d6b4a, #5fd3a3);
   --accent-hover: light-dark(#0a5339, #86e2bb);
   --on-accent: light-dark(#ffffff, #06281b);
+  --glow: light-dark(#0d6b4a26, #5fd3a326);
+  --glow-alt: light-dark(#1f8fa326, #4fb6d126);
+  --grid-line: light-dark(#12201a12, #e8efeb0f);
 
   --radius: 10px;
   --page-width: 1440px;
@@ -49,6 +52,30 @@ ul,
 ol {
   padding: 0;
   list-style: none;
+}
+
+/* The page background: glowing shapes under a grid, behind every page */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::before {
+  background:
+    radial-gradient(circle 480px at 8% 10%, var(--glow), transparent),
+    radial-gradient(circle 600px at 95% 35%, var(--glow-alt), transparent),
+    radial-gradient(circle 440px at 35% 105%, var(--glow), transparent);
+}
+
+body::after {
+  background:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px) 0 0 / 48px 48px;
+  mask-image: linear-gradient(to bottom, #000, transparent);
 }
 
 h1,

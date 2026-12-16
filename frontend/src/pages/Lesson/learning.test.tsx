@@ -212,11 +212,11 @@ test('a review needs a rating, and each student writes one', async () => {
   expect(writes).toHaveLength(0)
 
   onWrite = () => {
-    reviews = [{ id: 5, student: sam, rating: 4, comment: 'Clear.', created_at }]
+    reviews = [{ id: 5, student: { ...sam, avatar: '/a.png' }, rating: 4, comment: 'Clear.', created_at }]
   }
   fireEvent.click(screen.getByRole('radio', { name: '4 stars' }))
   await click('Post review')
-  await screen.findByText('4 out of 5, Jan 5, 2026')
+  await screen.findByRole('img', { name: '4 out of 5' })
   expect(screen.queryByRole('button', { name: 'Post review' })).toBeNull()
 
   await click('Edit your review')

@@ -1,8 +1,11 @@
 .card {
+  composes: panel from '../../../styles/panel.module.css';
+  --panel-padding: 12px;
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  height: 100%;
 }
 
 .title {
@@ -22,7 +25,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: var(--radius);
+  border-radius: 16px;
 }
 
 .title a:focus-visible {

@@ -12,6 +12,7 @@ import {
   useOnlineIds,
   useRequests,
 } from '../../features/messaging/api'
+import PersonLink from '../../features/profile/PersonLink'
 import { useAppSelector } from '../../store/store'
 import type { ChatRequest, Conversation as Chat } from '../../types/messaging'
 import Conversation from './Conversation'
@@ -110,7 +111,9 @@ function Request({ request, base }: { request: ChatRequest; base: string }) {
 
   return (
     <>
-      <p>{name} wants to message you.</p>
+      <p>
+        <PersonLink person={request.sender} /> wants to message you.
+      </p>
       <div className={styles.actions}>
         <Button
           aria-label={`Accept ${name}`}

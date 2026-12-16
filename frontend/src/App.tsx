@@ -2,8 +2,7 @@ import { lazy } from 'react'
 import { Route, Routes } from 'react-router'
 import RequireGuest from './components/RequireGuest/RequireGuest'
 import RequireRole from './components/RequireRole/RequireRole'
-import StudentLayout from './layouts/StudentLayout'
-import TeacherLayout from './layouts/TeacherLayout'
+import AppShell from './layouts/AppShell/AppShell'
 import NotFound from './pages/NotFound/NotFound'
 import MyCourses from './pages/student/MyCourses/MyCourses'
 import Welcome from './pages/Welcome/Welcome'
@@ -22,6 +21,7 @@ const EditProfile = lazy(() => import('./pages/Settings/EditProfile'))
 const ChangePassword = lazy(() => import('./pages/Settings/ChangePassword'))
 const Preferences = lazy(() => import('./pages/Settings/Preferences'))
 const Deactivate = lazy(() => import('./pages/Settings/Deactivate'))
+const UserProfile = lazy(() => import('./pages/UserProfile/UserProfile'))
 const Messages = lazy(() => import('./pages/Messages/Messages'))
 const Dashboard = lazy(() => import('./pages/teacher/Dashboard/Dashboard'))
 const NewCourse = lazy(() => import('./pages/teacher/NewCourse/NewCourse'))
@@ -42,11 +42,12 @@ const accountRoutes = (
 function App() {
   return (
     <Routes>
-      <Route element={<StudentLayout />}>
+      <Route element={<AppShell />}>
         <Route index element={<Welcome />} />
         <Route path="courses" element={<Courses />} />
         <Route path="courses/:id" element={<Course />} />
         <Route path="courses/:id/lessons/:lessonId" element={<Lesson />} />
+        <Route path="users/:id" element={<UserProfile />} />
         <Route element={<RequireGuest />}>
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
@@ -57,11 +58,7 @@ function App() {
           <Route path="messages/:id?" element={<Messages />} />
           {accountRoutes}
         </Route>
-        <Route path="*" element={<NotFound />} />
-      </Route>
-
-      <Route path="teach" element={<RequireRole role="teacher" />}>
-        <Route element={<TeacherLayout />}>
+        <Route path="teach" element={<RequireRole role="teacher" />}>
           <Route index element={<Dashboard />} />
           <Route path="messages/:id?" element={<Messages />} />
           {accountRoutes}
@@ -69,6 +66,7 @@ function App() {
           <Route path="courses/:id" element={<EditCourse />} />
           <Route path="*" element={<NotFound />} />
         </Route>
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   )

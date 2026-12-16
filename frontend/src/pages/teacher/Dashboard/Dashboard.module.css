@@ -11,8 +11,13 @@
   margin-bottom: 28px;
 }
 
-.course {
-  padding: 18px 0;
+.list {
+  composes: panel from '../../../styles/panel.module.css';
+}
+
+.course + .course {
+  margin-top: 18px;
+  padding-top: 18px;
   border-top: 1px solid var(--border);
 }
 

@@ -11,6 +11,8 @@ from api.models import (
     Review,
     Section,
 )
+from api.selectors import get_profile_courses, get_profile_for_user
+from api.services.profile import get_avatar_url
 
 MAX_VIDEO_SIZE = 500 * 1024 * 1024  # 500 MB
 MAX_PDF_SIZE = 25 * 1024 * 1024  # 25 MB
@@ -201,6 +203,22 @@ class EnrolledCourseSerializer(CourseListSerializer):
         ]
 
 
+class PublicProfileSerializer(serializers.Serializer):
+    """What other people may see of a user. Never add private fields like email."""
+
+    def to_representation(self, user):
+        profile = get_profile_for_user(user)
+        return {
+            **_user_mini(user),
+            "role": user.role,
+            "avatar": get_avatar_url(profile, self.context["request"]),
+            "bio": profile.bio if profile else "",
+            "courses": CourseListSerializer(
+                get_profile_courses(user), many=True, context=self.context
+            ).data,
+        }
+
+
 class CourseDetailSerializer(CourseListSerializer):
     sections = SectionSerializer(many=True, read_only=True)
     is_enrolled = serializers.SerializerMethodField()
@@ -252,7 +270,11 @@ class ReviewSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "course", "student", "created_at", "updated_at"]
 
     def get_student(self, obj):
-        return _user_mini(obj.student)
+        profile = get_profile_for_user(obj.student)
+        return {
+            **_user_mini(obj.student),
+            "avatar": get_avatar_url(profile, self.context["request"]),
+        }
 
 
 class CommentSerializer(serializers.ModelSerializer):
