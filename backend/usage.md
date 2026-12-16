@@ -430,7 +430,7 @@ All endpoints require **admin** role.
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| GET/POST | `/users/` | List / create users |
+| GET | `/users/` | List users. Add one in Django admin |
 | GET/PATCH | `/users/{id}/` | View / update user |
 | POST | `/users/{id}/activate/` | Re-enable account |
 | POST | `/users/{id}/deactivate/` | Disable account. The user can't undo this by logging in |

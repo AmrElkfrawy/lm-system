@@ -57,7 +57,7 @@ The layering is the intent but not uniform: many course views query the ORM and 
 ### Real-time messaging
 
 - Messages are sent over REST, not WebSocket. The view calls the service, serializes the result, then calls `broadcast_message_event`. `send_message` itself does not broadcast.
-- Channel-layer event types map to consumer methods by name (`chat.message.new` → `chat_message_new`). Every consumer in a group needs a handler for each event type sent to that group. `ChatConsumer` and `TypingConsumer` share the `conversation_{id}` group.
+- Channel-layer event types map to consumer methods by name (`chat.message.new` → `chat_message_new`). Every consumer in a group needs a handler for each event type sent to that group. `ChatConsumer` uses `conversation_{id}` and `TypingConsumer` uses `typing_{id}`, so neither gets the other's events.
 - `ChatConsumer` and `PresenceConsumer` join their groups at connect time only, so conversations created later are picked up on reconnect.
 - Presence is hybrid: a ref-counted connection count in Redis for online state, `UserPresence.last_seen` in PostgreSQL.
 

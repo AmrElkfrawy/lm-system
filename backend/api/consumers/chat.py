@@ -83,7 +83,7 @@ class TypingConsumer(AsyncJsonWebsocketConsumer):
             await self.close(code=4403)
             return
 
-        self.group_name = f"conversation_{self.conversation_id}"
+        self.group_name = f"typing_{self.conversation_id}"
         await self.channel_layer.group_add(self.group_name, self.channel_name)
         await self.accept()
 
