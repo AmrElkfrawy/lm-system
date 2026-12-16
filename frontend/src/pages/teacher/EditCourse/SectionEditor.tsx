@@ -13,6 +13,7 @@ import { nextOrder } from '../../../features/teaching/order'
 import type { Lesson, Section } from '../../../types/course'
 import styles from './EditCourse.module.css'
 import LessonForm from './LessonForm'
+import MoveButtons from './MoveButtons'
 import TitleForm from './TitleForm'
 
 async function confirmDelete(question: string, remove: () => Promise<unknown>) {
@@ -24,7 +25,10 @@ async function confirmDelete(question: string, remove: () => Promise<unknown>) {
   }
 }
 
-function SectionEditor({ section }: { section: Section }) {
+type SectionEditorProps = { sections: Section[]; index: number }
+
+function SectionEditor({ sections, index }: SectionEditorProps) {
+  const section = sections[index]
   // One form at a time: "rename", "add", or the id of the lesson being edited
   const [open, setOpen] = useState<'rename' | 'add' | number | null>(null)
   const close = () => setOpen(null)
@@ -56,6 +60,7 @@ function SectionEditor({ section }: { section: Section }) {
         <div className={styles.row}>
           <h3 className={styles.rowTitle}>{title}</h3>
           <div className={styles.rowActions}>
+            <MoveButtons kind="sections" items={sections} index={index} />
             <Button
               variant="quiet"
               aria-label={`Rename ${title}`}
@@ -75,12 +80,16 @@ function SectionEditor({ section }: { section: Section }) {
       )}
 
       <ul>
-        {lessons.map((lesson) => (
+        {lessons.map((lesson, lessonIndex) => (
           <li key={lesson.id} className={styles.lesson}>
             {open === lesson.id ? (
               <LessonForm lesson={lesson} onClose={close} />
             ) : (
-              <LessonRow lesson={lesson} onEdit={() => setOpen(lesson.id)} />
+              <LessonRow
+                lessons={lessons}
+                index={lessonIndex}
+                onEdit={() => setOpen(lesson.id)}
+              />
             )}
           </li>
         ))}
@@ -105,7 +114,10 @@ function SectionEditor({ section }: { section: Section }) {
   )
 }
 
-function LessonRow({ lesson, onEdit }: { lesson: Lesson; onEdit: () => void }) {
+type LessonRowProps = { lessons: Lesson[]; index: number; onEdit: () => void }
+
+function LessonRow({ lessons, index, onEdit }: LessonRowProps) {
+  const lesson = lessons[index]
   const isVideo = lesson.content_type === 'video'
   const Icon = isVideo ? Video : FileText
   const details = [
@@ -123,6 +135,7 @@ function LessonRow({ lesson, onEdit }: { lesson: Lesson; onEdit: () => void }) {
         )}
       </div>
       <div className={styles.rowActions}>
+        <MoveButtons kind="lessons" items={lessons} index={index} />
         <Button
           variant="quiet"
           aria-label={`Edit ${lesson.title}`}

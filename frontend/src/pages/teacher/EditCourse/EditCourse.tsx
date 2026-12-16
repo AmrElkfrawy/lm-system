@@ -106,8 +106,12 @@ function Editor({ course }: { course: CourseDetail }) {
             Lessons live in sections. Add your first section to start.
           </p>
         )}
-        {course.sections.map((section) => (
-          <SectionEditor key={section.id} section={section} />
+        {course.sections.map((section, index) => (
+          <SectionEditor
+            key={section.id}
+            sections={course.sections}
+            index={index}
+          />
         ))}
         <TitleForm
           label="New section title"
