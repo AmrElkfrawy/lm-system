@@ -1,18 +1,44 @@
-import { BrowserRouter, Route, Routes } from 'react-router'
-import PublicLayout from './layouts/PublicLayout/PublicLayout'
+import { lazy } from 'react'
+import { Route, Routes } from 'react-router'
+import RequireGuest from './components/RequireGuest/RequireGuest'
+import RequireRole from './components/RequireRole/RequireRole'
+import StudentLayout from './layouts/StudentLayout'
+import TeacherLayout from './layouts/TeacherLayout'
 import NotFound from './pages/NotFound/NotFound'
+import MyCourses from './pages/student/MyCourses/MyCourses'
 import Welcome from './pages/Welcome/Welcome'
+
+// Loaded on demand: account pages bring the form code, and only teachers need the teacher pages
+const Login = lazy(() => import('./pages/auth/Login/Login'))
+const Register = lazy(() => import('./pages/auth/Register/Register'))
+const ForgotPassword = lazy(
+  () => import('./pages/auth/ForgotPassword/ForgotPassword'),
+)
+const Dashboard = lazy(() => import('./pages/teacher/Dashboard/Dashboard'))
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<PublicLayout />}>
-          <Route index element={<Welcome />} />
+    <Routes>
+      <Route element={<StudentLayout />}>
+        <Route index element={<Welcome />} />
+        <Route element={<RequireGuest />}>
+          <Route path="login" element={<Login />} />
+          <Route path="register" element={<Register />} />
+          <Route path="forgot-password" element={<ForgotPassword />} />
+        </Route>
+        <Route element={<RequireRole role="student" />}>
+          <Route path="my-courses" element={<MyCourses />} />
+        </Route>
+        <Route path="*" element={<NotFound />} />
+      </Route>
+
+      <Route path="teach" element={<RequireRole role="teacher" />}>
+        <Route element={<TeacherLayout />}>
+          <Route index element={<Dashboard />} />
           <Route path="*" element={<NotFound />} />
         </Route>
-      </Routes>
-    </BrowserRouter>
+      </Route>
+    </Routes>
   )
 }
 

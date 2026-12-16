@@ -1,0 +1,8 @@
+.page {
+  padding: 48px 0;
+}
+
+.page p {
+  margin-top: 12px;
+  color: var(--text-muted);
+}

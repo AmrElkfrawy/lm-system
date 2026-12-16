@@ -4,6 +4,8 @@
   --text: light-dark(#12201a, #e8efeb);
   --text-muted: light-dark(#52625a, #9fb0a7);
   --border: light-dark(#dbe5df, #2a3831);
+  --border-strong: light-dark(#7d8f86, #6b7d74);
+  --danger: light-dark(#b3261e, #ff9d94);
   --accent: light-dark(#0d6b4a, #5fd3a3);
   --accent-hover: light-dark(#0a5339, #86e2bb);
   --on-accent: light-dark(#ffffff, #06281b);

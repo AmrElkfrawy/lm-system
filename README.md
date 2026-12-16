@@ -25,4 +25,4 @@ npm install
 npm run dev
 ```
 
-The frontend does not call the API yet.
+Students use `/`, teachers use `/teach`, and admins use Django admin at `http://localhost:8000/admin/`.
