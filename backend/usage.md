@@ -54,6 +54,7 @@ django-lms/
 ├── config/
 │   ├── settings.py       # Django + DRF + JWT + Redis + email config
 │   ├── urls.py           # Root URL includes: auth, admin, courses, messaging
+│   ├── celery.py         # Celery app for background jobs
 │   ├── asgi.py           # HTTP + WebSocket (Channels + JWT middleware)
 │   ├── media.py          # Signed links to private uploads, and the view that checks them
 │   └── wsgi.py           # WSGI fallback (not used when running Daphne)
@@ -89,6 +90,7 @@ django-lms/
 │   │   ├── chat.py       # ChatConsumer, TypingConsumer, PresenceConsumer
 │   │   └── middleware.py # JWT auth from query string or subprotocol
 │   │
+│   ├── tasks.py          # Background jobs, such as rotating the logs every week
 │   ├── routing.py        # WebSocket URL patterns
 │   ├── permissions.py    # IsStudent, IsCourseOwner, IsEnrolledOrPreview, etc.
 │   ├── authentication.py # JWT invalidation after password change
@@ -96,7 +98,7 @@ django-lms/
 │   ├── admin.py          # Django admin registrations
 │   └── tests/            # pytest (apis/, services/, models/, consumers/)
 │
-├── docker-compose.yml    # backend + postgres + redis
+├── docker-compose.yml    # backend + celery worker and beat + postgres + redis
 ├── dockerfile
 ├── requirements.txt
 ├── pytest.ini

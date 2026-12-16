@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 from pathlib import Path
 from datetime import timedelta
+from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 import dotenv
 import os
@@ -116,6 +117,20 @@ else:
             "CONFIG": {"hosts": [REDIS_URL]},
         },
     }
+
+
+# Background jobs: the tasks are in api/tasks.py
+CELERY_BROKER_URL = REDIS_URL
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_TIMEZONE = "UTC"
+CELERY_BEAT_SCHEDULE = {
+    "rotate-logs": {
+        "task": "api.tasks.rotate_logs",
+        "schedule": crontab(day_of_week="sunday", hour=3, minute=0),
+    },
+}
+LOG_FILES_KEPT = 8
 
 
 # Database
@@ -264,7 +279,8 @@ LOGGING = {
 if LOG_TO_FILE:
     LOGGING["handlers"]["file"] = {
         "level": "INFO",
-        "class": "logging.FileHandler",
+        # Opens a new file after rotate_logs renames this one
+        "class": "logging.handlers.WatchedFileHandler",
         "filename": LOGS_DIR / "app.log",
         "formatter": "verbose",
         "delay": True,

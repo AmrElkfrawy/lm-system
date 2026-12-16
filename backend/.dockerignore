@@ -43,6 +43,7 @@ Dockerfile
 # Misc
 commands.txt
 *.log
+logs/
 node_modules/
 media/*
 !media/default_avatar.png

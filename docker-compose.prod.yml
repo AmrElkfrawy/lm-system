@@ -25,7 +25,7 @@ services:
       python manage.py migrate &&
       python manage.py collectstatic --noinput &&
       daphne -b 0.0.0.0 -p 8000 config.asgi:application"
-    environment:
+    environment: &backend-env
       DEBUG: "False"
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       ALLOWED_HOSTS: ${DOMAIN:?Set DOMAIN in .env}
@@ -43,8 +43,31 @@ services:
     volumes:
       - media:/backend/media
       - static:/backend/staticfiles
+      - logs:/backend/logs
     depends_on:
       - db
+      - redis
+
+  # Runs the background jobs
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    command: celery -A config worker --loglevel info --concurrency 1
+    environment: *backend-env
+    volumes:
+      - logs:/backend/logs
+    depends_on:
+      - redis
+
+  # Starts the scheduled jobs on time. Never run two of these, or every job runs twice.
+  beat:
+    build: ./backend
+    restart: unless-stopped
+    command: celery -A config beat --loglevel info --schedule /beat/schedule
+    environment: *backend-env
+    volumes:
+      - beat:/beat
+    depends_on:
       - redis
 
   redis:
@@ -64,4 +87,6 @@ services:
 volumes:
   media:
   static:
+  logs:
+  beat:
   db:

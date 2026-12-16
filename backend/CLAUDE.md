@@ -9,7 +9,7 @@ Django 5.1 + DRF backend for a learning management system, with Django Channels 
 The Compose service is `backend`. Use `run --rm` for one-off commands, or `exec` if the stack is already up.
 
 ```bash
-docker compose up --build        # Postgres, Redis, Daphne on :8000 (migrates on start)
+docker compose up --build        # Postgres, Redis, Celery, Daphne on :8000 (migrates on start)
 
 docker compose run --rm backend sh -c "python manage.py wait_for_db && pytest"
 docker compose run --rm backend sh -c "pytest api/tests/apis/test_courses.py::test_owner_can_create_section"
@@ -60,6 +60,10 @@ The layering is the intent but not uniform: many course views query the ORM and 
 - Channel-layer event types map to consumer methods by name (`chat.message.new` → `chat_message_new`). Every consumer in a group needs a handler for each event type sent to that group. `ChatConsumer` and `TypingConsumer` share the `conversation_{id}` group.
 - `ChatConsumer` and `PresenceConsumer` join their groups at connect time only, so conversations created later are picked up on reconnect.
 - Presence is hybrid: a ref-counted connection count in Redis for online state, `UserPresence.last_seen` in PostgreSQL.
+
+### Background jobs
+
+Celery tasks live in `api/tasks.py`, and `CELERY_BEAT_SCHEDULE` in the settings says when they run. The `worker` and `beat` services don't reload, so restart them after a change. `app.log` uses a `WatchedFileHandler` because `rotate_logs` renames it from another container.
 
 ### Test-mode switching
 
