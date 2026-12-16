@@ -18,6 +18,7 @@ from django.views.static import serve
 
 PUBLIC = ("avatars/", "course_thumbnails/", "default_avatar.png")
 DAY = 24 * 60 * 60
+PROTECTED_URL = "/protected-media/"
 
 
 def _signature(name, expires):
@@ -48,8 +49,11 @@ def media(request, path):
 
     if settings.DEBUG:
         return serve_media(request, name, document_root=settings.MEDIA_ROOT)
-    # In production Caddy sends the file: see frontend/Caddyfile
-    return HttpResponse(headers={"X-Accel-Redirect": "/" + quote(name)})
+    # In production nginx sends the file: see nginx/locations.conf
+    response = HttpResponse(headers={"X-Accel-Redirect": PROTECTED_URL + quote(name)})
+    # Otherwise nginx would send every file as text/html
+    del response["Content-Type"]
+    return response
 
 
 # Under ASGI a synchronous file response is read into memory first, so each

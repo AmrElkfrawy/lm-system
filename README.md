@@ -2,10 +2,11 @@
 
 A learning platform built with Django and React. Students take courses, teachers build them, and both can message each other in real time.
 
-| Folder | What it is | Docs |
-|--------|------------|------|
-| `backend/` | Django REST API and WebSockets, with PostgreSQL and Redis | [README](backend/README.md), [full reference](backend/usage.md) |
-| `frontend/` | React, TypeScript and Vite app | [README](frontend/README.md) |
+| Folder      | What it is                                                                 | Docs                                                            |
+| ----------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `backend/`  | Django REST API and WebSockets, with PostgreSQL and Redis                  | [README](backend/README.md), [full reference](backend/usage.md) |
+| `frontend/` | React, TypeScript and Vite app                                             | [README](frontend/README.md)                                    |
+| `nginx/`    | Production only: serves the app and uploads, and passes the rest to Django |                                                                 |
 
 ## Run it locally
 
@@ -27,9 +28,9 @@ npm run dev
 
 Students use `/`, teachers use `/teach`, and admins use Django admin at `http://localhost:8000/admin/`.
 
-## Put it online
+## Try the production setup
 
-You need a server with Docker, and a domain that points to it. Ports 80 and 443 must be open.
+This runs the whole site in Docker the way a server would: nginx in front, the built app, and `DEBUG` off.
 
 ```bash
 cp .env.example .env    # then fill in the values
@@ -38,9 +39,9 @@ docker compose -f docker-compose.prod.yml exec backend \
   python manage.py seed_admin --email you@example.com --password YourSecurePass1
 ```
 
-The site is at `https://your-domain`, with Django admin at `/admin/`. The HTTPS certificate is set up automatically.
+The site is at `http://localhost:8080`, with Django admin at `/admin/`. Its database is separate from the development one.
 
-Run the second command again to update after pulling new code.
+Run the second command again to update after changing the code.
 
 Save a copy of the database regularly. Uploaded files are in the `learnloom_media` Docker volume, so copy that too.
 

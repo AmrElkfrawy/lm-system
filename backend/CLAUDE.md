@@ -52,7 +52,7 @@ The layering is the intent but not uniform: many course views query the ORM and 
 
 ### Uploaded files
 
-`config/media.py` holds the default storage class and the `/media/` view. Any folder not listed in `PUBLIC` needs the signed link that `file.url` returns, so only put that URL in a response after checking access. With `DEBUG` off, Django only checks the link and Caddy sends the file (`frontend/Caddyfile`).
+`config/media.py` holds the default storage class and the `/media/` view. Any folder not listed in `PUBLIC` needs the signed link that `file.url` returns, so only put that URL in a response after checking access. With `DEBUG` off, Django only checks the link and nginx sends the file (`nginx/locations.conf`).
 
 ### Real-time messaging
 

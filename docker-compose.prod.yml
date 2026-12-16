@@ -1,19 +1,19 @@
-# Runs the whole site on one server. Setup steps are in README.md.
+# Runs the whole site as in production, on your own computer. Setup steps are in README.md.
 name: learnloom
 
 services:
   web:
-    build: ./frontend
+    build:
+      context: ./nginx
+      # The image also builds the React app, which nginx serves
+      additional_contexts:
+        frontend: ./frontend
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+      - "${HTTP_PORT:-8080}:80"
     volumes:
       - media:/srv/media:ro
       - static:/srv/static:ro
-      - caddy:/data
     depends_on:
       - backend
 
@@ -28,7 +28,7 @@ services:
     environment:
       DEBUG: "False"
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
-      ALLOWED_HOSTS: ${DOMAIN}
+      ALLOWED_HOSTS: ${DOMAIN:?Set DOMAIN in .env}
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: lmsdb
@@ -65,4 +65,3 @@ volumes:
   media:
   static:
   db:
-  caddy:

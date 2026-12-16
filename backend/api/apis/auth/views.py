@@ -55,7 +55,6 @@ def _login_response(auth_response, status):
         refresh,
         max_age=settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"],
         path=REFRESH_COOKIE_PATH,
-        secure=not settings.DEBUG,
         httponly=True,
         samesite="Strict",
     )

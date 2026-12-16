@@ -79,7 +79,8 @@ def test_private_files_need_a_signed_link(client, name):
     signed = default_storage.url(name)
     resp = client.get(signed)
     assert resp.status_code == 200
-    assert unquote(resp["X-Accel-Redirect"]) == "/" + name
+    assert unquote(resp["X-Accel-Redirect"]) == "/protected-media/" + name
+    assert "Content-Type" not in resp
 
     url, query = signed.split("?")
     other = default_storage.url("lesson_videos/other.mp4").split("?")[1]
