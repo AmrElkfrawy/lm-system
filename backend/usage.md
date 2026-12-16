@@ -544,9 +544,9 @@ order=1
 
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
-| GET | `/courses/{id}/reviews/` | Public | Anyone | List reviews |
+| GET | `/courses/{id}/reviews/` | Public* | Anyone | List reviews |
 | POST | `/courses/{id}/reviews/` | Required | Enrolled student | Submit review (once) |
-| GET/PATCH/DELETE | `/reviews/{id}/` | Public / Author | Author for write | Detail CRUD |
+| GET/PATCH/DELETE | `/reviews/{id}/` | Public* / Author | Author for write | Detail CRUD |
 
 **Submit review:**
 
@@ -559,9 +559,9 @@ POST /api/courses/5/reviews/
 
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
-| GET | `/lessons/{id}/comments/` | Public | Anyone | Thread list with replies |
+| GET | `/lessons/{id}/comments/` | Public* | Anyone who can open the lesson | Thread list with replies |
 | POST | `/lessons/{id}/comments/` | Required | Enrolled / teacher / admin | Add comment or reply |
-| GET/PATCH/DELETE | `/comments/{id}/` | Public / Author | Author or moderator delete | Detail CRUD |
+| GET/PATCH/DELETE | `/comments/{id}/` | Public* / Author | Same readers as the lesson; author or moderator delete | Detail CRUD |
 
 **Reply (one level only):**
 

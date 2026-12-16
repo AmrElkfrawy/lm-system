@@ -1,6 +1,7 @@
 import logging
 
 from django.db import IntegrityError
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from rest_framework import generics, status
@@ -79,6 +80,12 @@ def _check_object_permission(view, request, permission_class, obj):
     if not permission.has_object_permission(request, view, obj):
         message = getattr(permission, "message", None)
         view.permission_denied(request, message=message)
+
+
+def _hide_draft(request, course):
+    """Answer 404 to anyone who may not know this course exists."""
+    if not (course.is_published or is_course_owner(request.user, course)):
+        raise Http404
 
 
 def _enrolled_context(request, course):
@@ -309,6 +316,7 @@ class CourseReviewsView(RequestLoggingMixin, APIView):
 
     def get(self, request, pk):
         course = get_object_or_404(Course, pk=pk)
+        _hide_draft(request, course)
         qs = Review.objects.filter(course=course).select_related("student")
         return Response(ReviewSerializer(qs, many=True).data)
 
@@ -476,6 +484,7 @@ class LessonDetailView(RequestLoggingMixin, APIView):
 
     def get(self, request, pk):
         lesson = self._get_lesson(pk)
+        _hide_draft(request, lesson.section.course)
         _check_object_permission(self, request, IsEnrolledOrPreview, lesson)
         serializer = LessonSerializer(lesson, context={"request": request})
         return Response(serializer.data)
@@ -553,7 +562,11 @@ class LessonCommentsView(RequestLoggingMixin, APIView):
         return [AllowAny()]
 
     def get(self, request, pk):
-        lesson = get_object_or_404(Lesson, pk=pk)
+        lesson = get_object_or_404(
+            Lesson.objects.select_related("section", "section__course"), pk=pk
+        )
+        _hide_draft(request, lesson.section.course)
+        _check_object_permission(self, request, IsEnrolledOrPreview, lesson)
         qs = (
             Comment.objects.filter(lesson=lesson, parent__isnull=True)
             .select_related("author")
@@ -623,6 +636,7 @@ class ReviewDetailView(RequestLoggingMixin, APIView):
 
     def get(self, request, pk):
         review = self._get_review(pk)
+        _hide_draft(request, review.course)
         return Response(ReviewSerializer(review).data)
 
     def patch(self, request, pk):
@@ -659,6 +673,8 @@ class CommentDetailView(RequestLoggingMixin, APIView):
 
     def get(self, request, pk):
         comment = self._get_comment(pk)
+        _hide_draft(request, comment.lesson.section.course)
+        _check_object_permission(self, request, IsEnrolledOrPreview, comment.lesson)
         data = CommentSerializer(comment, context={"request": request}).data
         return Response(data)
 
