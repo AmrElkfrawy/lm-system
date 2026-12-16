@@ -8,6 +8,9 @@ import './styles/global.css'
 import App from './App.tsx'
 import { queryClient, store } from './store/store.ts'
 
+// A new release replaced the files this page still points to: load the new one
+window.addEventListener('vite:preloadError', () => window.location.reload())
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Provider store={store}>

@@ -12,7 +12,7 @@ const authSlice = createSlice({
     sessionChanged(state, action: PayloadAction<Session | null>) {
       state.session = action.payload
     },
-    tokensRefreshed(state, action: PayloadAction<Session['tokens']>) {
+    tokensRefreshed(state, action: PayloadAction<NonNullable<Session['tokens']>>) {
       if (state.session) state.session.tokens = action.payload
     },
   },

@@ -29,7 +29,7 @@ RUN python -m venv /py && \
 
 COPY . /backend
 
-RUN mkdir -p /backend/logs && \
+RUN mkdir -p /backend/logs /backend/staticfiles && \
     chown -R django-user:django-user /backend
 
 ENV PATH="/py/bin:$PATH"

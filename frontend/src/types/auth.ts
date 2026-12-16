@@ -8,8 +8,9 @@ export type User = {
   role: Role
 }
 
-// The body returned by /api/auth/login/ and /api/auth/register/
+// The body returned by /api/auth/login/ and /api/auth/register/.
+// Tokens are missing after a reload, until the first API call fetches one.
 export type Session = {
-  tokens: { access: string; refresh: string }
+  tokens?: { access: string }
   user: User
 }

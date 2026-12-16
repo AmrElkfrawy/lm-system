@@ -89,7 +89,7 @@ api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
 const logIn = (person: typeof sam, role: 'student' | 'teacher' = 'student') =>
   store.dispatch(
     sessionChanged({
-      tokens: { access: 'a', refresh: 'r' },
+      tokens: { access: 'a' },
       user: { ...person, email: 'a@b.co', role },
     }),
   )

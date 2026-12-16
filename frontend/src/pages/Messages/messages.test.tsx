@@ -134,7 +134,7 @@ const receive = (socket: FakeSocket, event: object) =>
 const logIn = (user: typeof sam, role: 'student' | 'teacher') =>
   store.dispatch(
     sessionChanged({
-      tokens: { access: 'secret', refresh: 'r' },
+      tokens: { access: 'secret' },
       user: { ...user, email: 'a@b.co', role },
     }),
   )

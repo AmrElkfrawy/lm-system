@@ -1,6 +1,13 @@
-import pytest
-from django.test import RequestFactory
+import time
+from urllib.parse import unquote
 
+import pytest
+from django.core.files.storage import default_storage
+from django.test import RequestFactory
+from rest_framework.test import APIClient
+
+from api.models import CourseStatus
+from api.tests.factories import EnrollmentFactory, LessonFactory
 from config import media
 
 CONTENT = b"0123456789"
@@ -58,3 +65,71 @@ def test_unsupported_ranges_send_the_whole_file(tmp_path, wanted):
 def test_a_changed_file_is_sent_again_in_full(tmp_path):
     headers = {"range": "bytes=2-", "if-range": "Mon, 01 Jan 2001 00:00:00 GMT"}
     assert _get(tmp_path, **headers).status_code == 200
+
+
+PRIVATE = [
+    "lesson_videos/a.mp4",
+    "lesson_pdfs/a.pdf",
+    "message_attachments/a b.png",
+]
+
+
+@pytest.mark.parametrize("name", PRIVATE)
+def test_private_files_need_a_signed_link(client, name):
+    signed = default_storage.url(name)
+    resp = client.get(signed)
+    assert resp.status_code == 200
+    assert unquote(resp["X-Accel-Redirect"]) == "/" + name
+
+    url, query = signed.split("?")
+    other = default_storage.url("lesson_videos/other.mp4").split("?")[1]
+    later = query.replace("expires=", "expires=9")
+    for bad in [url, f"{url}?{other}", f"{url}?{later}", f"{url}?expires=x"]:
+        assert client.get(bad).status_code == 403
+
+
+def test_signed_links_expire(client, monkeypatch):
+    url = default_storage.url(PRIVATE[0])
+    now = time.time()
+    monkeypatch.setattr(media.time, "time", lambda: now + media.DAY - 1)
+    assert client.get(url).status_code == 200
+    monkeypatch.setattr(media.time, "time", lambda: now + 2 * media.DAY + 1)
+    assert client.get(url).status_code == 403
+
+
+@pytest.mark.parametrize(
+    "name", ["avatars/a.png", "course_thumbnails/a.png", "default_avatar.png"]
+)
+def test_public_files_need_no_signature(client, name):
+    assert default_storage.url(name) == "/media/" + name
+    assert client.get("/media/" + name).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "avatars/../lesson_videos/a.mp4",
+        "avatars/%2e%2e/lesson_videos/a.mp4",
+        "/lesson_videos/a.mp4",
+        "avatars/../../config/settings.py",
+    ],
+)
+def test_paths_cannot_sneak_past_the_check(client, path):
+    assert client.get("/media/" + path).status_code == 403
+
+
+@pytest.mark.django_db
+def test_only_people_with_access_get_the_lesson_link():
+    lesson = LessonFactory(is_free=False, video="lesson_videos/a.mp4", pdf=None)
+    course = lesson.section.course
+    course.status = CourseStatus.PUBLISHED
+    course.save()
+    url = f"/api/courses/{course.id}/"
+    visitor, student = APIClient(), APIClient()
+    student.force_authenticate(EnrollmentFactory(course=course).student)
+
+    def link(client):
+        return client.get(url).json()["sections"][0]["lessons"][0]["content_url"]
+
+    assert link(visitor) is None
+    assert student.get(link(student)).status_code == 200

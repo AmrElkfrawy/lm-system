@@ -45,7 +45,7 @@ function start(path: string, onChange: OnChange) {
     } catch {
       return retry()
     }
-    const token = store.getState().auth.session?.tokens.access
+    const token = store.getState().auth.session?.tokens?.access
     if (isStopped || !token) return
 
     const origin = window.location.origin.replace(/^http/, 'ws')

@@ -1,12 +1,56 @@
-"""Serves uploaded files in development.
+"""Links to uploaded files, and the view that answers them.
 
-Django's own view always sends the whole file, so a video can't jump ahead.
+Anyone may load profile photos and course thumbnails. Lesson files and message
+attachments need a signed link, which the API only gives to people with access.
 """
 
+import posixpath
 import re
+import time
+from urllib.parse import quote
 
-from django.http import HttpResponse
+from django.conf import settings
+from django.core.files.storage import FileSystemStorage
+from django.core.signing import Signer
+from django.http import HttpResponse, HttpResponseForbidden
+from django.utils.crypto import constant_time_compare
 from django.views.static import serve
+
+PUBLIC = ("avatars/", "course_thumbnails/", "default_avatar.png")
+DAY = 24 * 60 * 60
+
+
+def _signature(name, expires):
+    return Signer(salt="media").signature(f"{name}:{expires}")
+
+
+class MediaStorage(FileSystemStorage):
+    def url(self, name):
+        url = super().url(name)
+        if name.startswith(PUBLIC):
+            return url
+        # Links last one to two days. They stay the same until midnight UTC, so
+        # reloading the API data doesn't restart a video that is playing.
+        expires = (int(time.time()) // DAY + 2) * DAY
+        return f"{url}?expires={expires}&signature={_signature(name, expires)}"
+
+
+def media(request, path):
+    # "avatars/../lesson_videos/a.mp4" must not count as public
+    name = posixpath.normpath(path).lstrip("/")
+    if not name.startswith(PUBLIC):
+        expires = request.GET.get("expires", "")
+        signature = request.GET.get("signature", "")
+        if not constant_time_compare(signature, _signature(name, expires)):
+            return HttpResponseForbidden("This link is not valid.")
+        if int(expires) < time.time():
+            return HttpResponseForbidden("This link has expired.")
+
+    if settings.DEBUG:
+        return serve_media(request, name, document_root=settings.MEDIA_ROOT)
+    # In production Caddy sends the file: see frontend/Caddyfile
+    return HttpResponse(headers={"X-Accel-Redirect": "/" + quote(name)})
+
 
 # Under ASGI a synchronous file response is read into memory first, so each
 # answer is kept small. Browsers ask again for the rest.
@@ -14,6 +58,7 @@ MAX_PART_SIZE = 2 * 1024 * 1024
 
 
 def serve_media(request, path, document_root):
+    """Django's own view always sends the whole file, so a video can't jump ahead."""
     response = serve(request, path, document_root=document_root)
     if response.status_code != 200:
         return response

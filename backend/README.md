@@ -38,7 +38,7 @@ docker compose exec backend python manage.py seed_admin \
 
 API base URL: `http://localhost:8000/api/`
 
-Media files (avatars, course thumbnails, lesson uploads): `http://localhost:8000/media/`
+Media files (avatars, course thumbnails, lesson uploads): `http://localhost:8000/media/`. Lesson files and message attachments only open with the signed links the API returns, which last one to two days.
 
 ## Quick start (local)
 
@@ -61,7 +61,7 @@ All protected REST endpoints require:
 Authorization: Bearer <access_token>
 ```
 
-Obtain tokens via `POST /api/auth/register/` or `POST /api/auth/login/`. Refresh with `POST /api/auth/token/refresh/`.
+Obtain tokens via `POST /api/auth/register/` or `POST /api/auth/login/`. Both return the access token and set the refresh token as an HttpOnly cookie. `POST /api/auth/token/refresh/` uses that cookie to give you a new access token, and `POST /api/auth/logout/` deletes it.
 
 WebSocket connections authenticate with JWT:
 

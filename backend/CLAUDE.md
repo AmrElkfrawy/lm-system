@@ -48,6 +48,11 @@ The layering is the intent but not uniform: many course views query the ORM and 
 
 - Custom user model with email login and a `role` (student / teacher / admin). A `post_save` signal creates the matching `StudentProfile` or `TeacherProfile`.
 - `VersionedJWTAuthentication` rejects tokens issued before `user.password_changed_at`. The WebSocket middleware (`consumers/middleware.py`) reuses it, taking the token from `?token=` or `Sec-WebSocket-Protocol`.
+- The refresh token only travels in the HttpOnly `refresh_token` cookie, never in a response body. The frontend keeps the access token in memory.
+
+### Uploaded files
+
+`config/media.py` holds the default storage class and the `/media/` view. Any folder not listed in `PUBLIC` needs the signed link that `file.url` returns, so only put that URL in a response after checking access. With `DEBUG` off, Django only checks the link and Caddy sends the file (`frontend/Caddyfile`).
 
 ### Real-time messaging
 

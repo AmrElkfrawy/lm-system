@@ -36,7 +36,7 @@ test.each<[Role | null, string, string]>([
   store.dispatch(
     sessionChanged(
       role && {
-        tokens: { access: 'a', refresh: 'r' },
+        tokens: { access: 'a' },
         user: { id: 1, email: 'a@b.co', first_name: 'A', last_name: 'B', role },
       },
     ),

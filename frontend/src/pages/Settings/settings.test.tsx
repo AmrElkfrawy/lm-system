@@ -63,7 +63,7 @@ api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
 function logIn(user: Me) {
   me = user
   store.dispatch(
-    sessionChanged({ tokens: { access: 'a', refresh: 'r' }, user }),
+    sessionChanged({ tokens: { access: 'a' }, user }),
   )
 }
 
@@ -105,7 +105,7 @@ test('a student saves their profile, and the session gets the new name', async (
   await waitFor(() =>
     expect(store.getState().auth.session?.user.first_name).toBe('Samira'),
   )
-  expect(store.getState().auth.session?.tokens).toEqual({ access: 'a', refresh: 'r' })
+  expect(store.getState().auth.session?.tokens).toEqual({ access: 'a' })
   expect(writes).toEqual([
     {
       method: 'patch',

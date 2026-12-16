@@ -32,7 +32,7 @@ const click = (name: string) =>
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
 const alertText = async () => (await screen.findByRole('alert')).textContent
 const session = (role: string) => ({
-  tokens: { access: 'a', refresh: 'r' },
+  tokens: { access: 'a' },
   user: { id: 1, email: 'sam@x.co', first_name: 'S', last_name: 'T', role },
 })
 

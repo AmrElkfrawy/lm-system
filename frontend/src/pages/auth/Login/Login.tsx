@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation } from 'react-router'
-import { api } from '../../../api/client'
+import { api, logOut } from '../../../api/client'
 import { showApiErrors } from '../../../api/formErrors'
 import TextField from '../../../components/TextField/TextField'
 import AuthCard from '../../../features/auth/AuthCard/AuthCard'
@@ -22,11 +22,12 @@ function Login() {
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       const { data } = await api.post<Session>('/auth/login/', values)
-      if (data.user.role === 'admin')
+      if (data.user.role === 'admin') {
+        logOut()
         form.setError('root', {
           message: 'Admin accounts log in on the Django admin site.',
         })
-      else dispatch(sessionChanged(data))
+      } else dispatch(sessionChanged(data))
     } catch (error) {
       showApiErrors(error, form)
     }

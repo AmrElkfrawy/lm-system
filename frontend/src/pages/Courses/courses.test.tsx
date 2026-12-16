@@ -107,7 +107,7 @@ test('the course page shows the outline and price', async () => {
 test('logging out reloads the course without the old user’s data', async () => {
   store.dispatch(
     sessionChanged({
-      tokens: { access: 'a', refresh: 'r' },
+      tokens: { access: 'a' },
       user: { id: 1, email: 'a@b.co', first_name: 'A', last_name: 'B', role: 'student' },
     }),
   )

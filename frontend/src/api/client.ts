@@ -4,20 +4,15 @@ import { store } from '../store/store'
 
 export const api = axios.create({ baseURL: '/api' })
 
-const getTokens = () => store.getState().auth.session?.tokens
+const getSession = () => store.getState().auth.session
 
-api.interceptors.request.use((config) => {
-  const tokens = getTokens()
-  if (tokens) config.headers.set('Authorization', `Bearer ${tokens.access}`)
-  else config.headers.delete('Authorization')
-  return config
-})
-
-async function refreshTokens(refresh: string) {
+async function refreshToken() {
+  const userId = getSession()?.user.id
   // The user may log out or switch accounts while this request is running
-  const isCurrent = () => getTokens()?.refresh === refresh
+  const isCurrent = () => getSession()?.user.id === userId
   try {
-    const { data } = await axios.post('/api/auth/token/refresh/', { refresh })
+    // The browser adds the refresh token, which is in a cookie
+    const { data } = await axios.post('/api/auth/token/refresh/')
     if (isCurrent()) store.dispatch(tokensRefreshed(data.tokens))
   } catch (error) {
     // Only a 4xx means the token is dead. Keep the session if the server is down.
@@ -29,19 +24,39 @@ async function refreshTokens(refresh: string) {
 
 let refreshing: Promise<void> | null = null
 
+// Requests that need a token at the same time share one refresh
+function refresh() {
+  refreshing ??= refreshToken().finally(() => {
+    refreshing = null
+  })
+  return refreshing
+}
+
+export function logOut() {
+  store.dispatch(sessionChanged(null))
+  // If this fails, the cookie stays until it expires, but the app won't use it
+  axios.post('/api/auth/logout/').catch(() => {})
+}
+
+api.interceptors.request.use(async (config) => {
+  // After a reload there is no token yet. Without one, public pages would load
+  // as if nobody was logged in.
+  while (getSession() && !getSession()?.tokens) await refresh()
+
+  const tokens = getSession()?.tokens
+  if (tokens) config.headers.set('Authorization', `Bearer ${tokens.access}`)
+  else config.headers.delete('Authorization')
+  return config
+})
+
 api.interceptors.response.use(undefined, async (error) => {
   const config = error.config as
     | (InternalAxiosRequestConfig & { retried?: boolean })
     | undefined
-  const tokens = getTokens()
-  if (error.response?.status !== 401 || !config || config.retried || !tokens)
+  if (error.response?.status !== 401 || !config || config.retried || !getSession())
     throw error
 
-  // Requests that fail together share one refresh
-  refreshing ??= refreshTokens(tokens.refresh).finally(() => {
-    refreshing = null
-  })
-  await refreshing
+  await refresh()
 
   // Retry even if the session ended: public pages still load without a token
   return api({ ...config, retried: true } as InternalAxiosRequestConfig)

@@ -55,7 +55,7 @@ django-lms/
 │   ├── settings.py       # Django + DRF + JWT + Redis + email config
 │   ├── urls.py           # Root URL includes: auth, admin, courses, messaging
 │   ├── asgi.py           # HTTP + WebSocket (Channels + JWT middleware)
-│   ├── media.py          # Serves uploads in development, with partial files for video seeking
+│   ├── media.py          # Signed links to private uploads, and the view that checks them
 │   └── wsgi.py           # WSGI fallback (not used when running Daphne)
 │
 ├── api/
@@ -270,12 +270,12 @@ sequenceDiagram
 
     C->>API: POST /register/ {email, password, role}
     API-->>C: 201 {tokens, user}
-    Note over C: Store access + refresh tokens
+    Note over C: Keep the access token in memory. The refresh token is an HttpOnly cookie.
 
     C->>API: GET /me/ (Bearer access)
     API-->>C: {user with profile}
 
-    C->>API: POST /token/refresh/ {refresh}
+    C->>API: POST /token/refresh/ (cookie)
     API-->>C: {tokens}
 ```
 
@@ -370,8 +370,9 @@ Auth header (unless noted): `Authorization: Bearer <access_token>`
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
 | POST | `/register/` | Public | Anyone | Create account (student or teacher) |
-| POST | `/login/` | Public | Anyone | Get JWT tokens + user info |
-| POST | `/token/refresh/` | Public | Anyone | Refresh access token |
+| POST | `/login/` | Public | Anyone | Get an access token + user info, and the `refresh_token` cookie |
+| POST | `/token/refresh/` | Public | Anyone | New access token, using the `refresh_token` cookie |
+| POST | `/logout/` | Public | Anyone | Delete the `refresh_token` cookie |
 | GET | `/me/` | Required | Any | Current user + profile |
 | PATCH | `/me/` | Required | Student/Teacher | Update profile fields |
 | POST | `/me/avatar/` | Required | Student/Teacher | Upload avatar (multipart, max 5 MB) |
@@ -404,7 +405,7 @@ Content-Type: application/json
 
 ```json
 {
-  "tokens": { "access": "...", "refresh": "..." },
+  "tokens": { "access": "..." },
   "user": {
     "id": 1,
     "email": "student@example.com",
@@ -733,7 +734,7 @@ Sender does not receive their own typing event.
 headers: { Authorization: `Bearer ${accessToken}` }
 ```
 
-On 401, refresh token then retry once.
+On 401, call `POST /api/auth/token/refresh/` (the browser sends the cookie), then retry once.
 
 ### 2. Student journey
 

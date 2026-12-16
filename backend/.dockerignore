@@ -44,7 +44,8 @@ Dockerfile
 commands.txt
 *.log
 node_modules/
-media/
+media/*
+!media/default_avatar.png
 staticfiles/
 
 sandbox/

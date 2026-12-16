@@ -44,6 +44,10 @@ store.subscribe(() => {
 
 // Log in and out in every open tab at once. A null key means storage was cleared.
 window.addEventListener('storage', (event) => {
-  if (event.key === SESSION_KEY || event.key === null)
-    store.dispatch(sessionChanged(readSession()))
+  if (event.key !== SESSION_KEY && event.key !== null) return
+  const stored = readSession()
+  const current = store.getState().auth.session
+  // Another user needs another token. The next API call fetches it.
+  const tokens = stored?.user.id === current?.user.id ? current?.tokens : undefined
+  store.dispatch(sessionChanged(stored && { ...stored, tokens }))
 })

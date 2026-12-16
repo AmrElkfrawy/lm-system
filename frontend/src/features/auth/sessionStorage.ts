@@ -2,11 +2,12 @@ import type { Session } from '../../types/auth'
 
 export const SESSION_KEY = 'session'
 
-// shortcut: tokens in localStorage can be stolen by an injected script, move to an httpOnly cookie before real users
+// Only says who is logged in. The access token stays in memory, and the refresh
+// token is in a cookie that scripts can't read.
 export function readSession(): Session | null {
   try {
-    const session = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null')
-    return session?.tokens?.refresh && session.user?.role ? session : null
+    const user = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null')?.user
+    return user?.role ? { user } : null
   } catch {
     return null
   }
@@ -14,7 +15,8 @@ export function readSession(): Session | null {
 
 export function writeSession(session: Session | null) {
   try {
-    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+    if (session)
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ user: session.user }))
     else localStorage.removeItem(SESSION_KEY)
   } catch {
     // Storage is blocked: the session lasts until reload

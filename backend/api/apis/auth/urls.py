@@ -6,6 +6,7 @@ from api.apis.auth.views import (
     DeactivateView,
     ForgotPasswordView,
     InterestListView,
+    LogoutView,
     ResetPasswordView,
     SkillListView,
     TokenRefreshView,
@@ -18,6 +19,7 @@ from api.apis.auth.views import (
 urlpatterns = [
     path("register/", UserRegisterView.as_view(), name="user_register"),
     path("login/", UserLoginView.as_view(), name="user_login"),
+    path("logout/", LogoutView.as_view(), name="user_logout"),
     path("token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("me/", UserMeView.as_view(), name="user_me"),
     path("me/avatar/", AvatarView.as_view(), name="user_avatar"),
