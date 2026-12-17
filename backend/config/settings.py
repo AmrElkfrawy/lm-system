@@ -253,6 +253,10 @@ PASSWORD_RESET_CODE_TTL_MINUTES = 10
 PASSWORD_RESET_TOKEN_TTL_MINUTES = 10
 PASSWORD_RESET_MAX_ATTEMPTS = 5
 
+# Payments. Both values come from the Stripe dashboard.
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
+STRIPE_WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "")
+
 _api_log_handlers = ["console"]
 
 LOGGING = {

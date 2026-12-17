@@ -1,5 +1,5 @@
 from api.services.enrollment import AlreadyEnrolledError, enroll_student
-from api.services.payment import confirm_payment, create_payment, initiate_payment
+from api.services.payment import check_payment, handle_stripe_event, start_checkout
 from api.services.profile import (
     remove_avatar,
     serialize_profile,
@@ -34,14 +34,13 @@ __all__ = [
     "accept_chat_request",
     "build_auth_response",
     "change_password",
-    "confirm_payment",
-    "create_payment",
+    "check_payment",
     "deactivate_user",
     "enroll_student",
     "get_refreshed_tokens",
     "get_tokens_for_user",
     "get_user_info",
-    "initiate_payment",
+    "handle_stripe_event",
     "mark_lesson_complete",
     "mark_lesson_incomplete",
     "reactivate_user",
@@ -53,6 +52,7 @@ __all__ = [
     "send_password_reset_code",
     "serialize_profile",
     "set_avatar",
+    "start_checkout",
     "update_student_profile",
     "update_teacher_profile",
     "user_register",

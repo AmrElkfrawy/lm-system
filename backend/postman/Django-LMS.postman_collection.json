@@ -686,7 +686,7 @@
               "request": {
                 "method": "POST",
                 "url": "{{base_url}}/api/courses/{{course_id}}/purchase/",
-                "description": "Student only. Mock payment + enrollment."
+                "description": "Student only. Returns checkout_url. Open it in a browser and pay with the test card 4242 4242 4242 4242. You end on a 404 page, because the course page is on the website, but the student is enrolled."
               }
             },
             {

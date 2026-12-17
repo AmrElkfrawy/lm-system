@@ -53,7 +53,7 @@ Real-time messaging adds **consumers** (`api/consumers/`) on top of services, us
 django-lms/
 ├── config/
 │   ├── settings.py       # Django + DRF + JWT + Redis + email config
-│   ├── urls.py           # Root URL includes: auth, admin, courses, messaging, notifications
+│   ├── urls.py           # Root URL includes: auth, admin, courses, messaging, notifications, payments
 │   ├── celery.py         # Celery app for background jobs
 │   ├── asgi.py           # HTTP + WebSocket (Channels + JWT middleware)
 │   ├── media.py          # Signed links to private uploads, and the view that checks them
@@ -74,8 +74,8 @@ django-lms/
 │   ├── services/         # Business logic
 │   │   ├── user.py       # Register, login tokens, OTP password reset
 │   │   ├── profile.py    # Profile updates, avatar, teacher verification
-│   │   ├── enrollment.py # enroll_student (free or paid)
-│   │   ├── payment.py    # Mock payment provider (Stripe-ready seam)
+│   │   ├── enrollment.py # enroll_student
+│   │   ├── payment.py    # Stripe checkouts, and enrolling once they are paid
 │   │   ├── progress.py   # mark_lesson_complete / incomplete
 │   │   ├── messaging.py  # Chat requests, messages, receipts, broadcasts
 │   │   ├── notifications.py # Who is told about what
@@ -86,7 +86,8 @@ django-lms/
 │   │   ├── admin/        # Admin-only ViewSets
 │   │   ├── courses/      # Catalog, enrollment, lessons, reviews, comments
 │   │   ├── messaging/    # Chat, conversations, messages, presence REST
-│   │   └── notifications/ # Your own notifications
+│   │   ├── notifications/ # Your own notifications
+│   │   └── payments/     # Stripe webhook, and the way back after paying
 │   │
 │   ├── consumers/        # WebSocket
 │   │   ├── chat.py       # ChatConsumer, TypingConsumer, PresenceConsumer
@@ -212,9 +213,9 @@ Links `student` + `course`. Unique together.
 **Why:** Single source of truth for "can this student access paid content?"
 
 #### `Payment`
-Record of a course purchase (amount, status, provider, UUID reference).
+Record of a course purchase (amount, status, provider, UUID reference, and the Stripe checkout where it can be paid).
 
-**Why:** Mock provider today (`create_payment` auto-completes). Same model works when you plug in Stripe: `initiate_payment` → gateway → `confirm_payment` → enroll.
+**Why:** It stays `pending` until Stripe says it was paid. Only then is the student enrolled, and only once, however many times Stripe tells us.
 
 #### `LessonProgress`
 Per-student, per-lesson completion flag and `completed_at`.
@@ -323,7 +324,8 @@ flowchart TD
     B -->|Free| C[POST /courses/id/enroll/]
     B -->|Paid| D[POST /courses/id/purchase/]
     C --> E[Enrollment created]
-    D --> F[Mock payment + enrollment]
+    D --> F[Student pays on the Stripe page]
+    F -->|Webhook, or coming back| E
     E --> G[GET /lessons/id/ - content if enrolled or free preview]
     G --> H[POST /lessons/id/complete/]
     H --> I[GET /courses/id/progress/]
@@ -524,10 +526,12 @@ thumbnail=<file>
 
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
-| POST | `/courses/{id}/enroll/` | Required | Student | Enroll in free course |
-| POST | `/courses/{id}/purchase/` | Required | Student | Pay (mock) + enroll |
+| POST | `/courses/{id}/enroll/` | Required | Student | Enroll in a free course |
+| POST | `/courses/{id}/purchase/` | Required | Student | Open a Stripe checkout for a paid course |
 
-**Why two endpoints?** Clear intent: free enroll vs paid purchase. Purchase returns `{enrollment, payment}`.
+**Why two endpoints?** Clear intent: free enroll vs paid purchase. Each returns 400 for the other kind of course, and 409 if the student already has it.
+
+Enroll returns `{enrollment}`. Purchase returns `{"checkout_url": "https://checkout.stripe.com/..."}`. Send the browser there, and the student is enrolled once they have paid. Calling it again closes the previous checkout, so nobody can pay twice. It returns 503 when Stripe can't be reached or the keys are wrong.
 
 #### Progress
 
@@ -705,6 +709,15 @@ Supported attachments: images (≤5 MB), PDF (≤10 MB), Word doc/docx (≤10 MB
 
 `lesson` and `lesson_title` are `null` unless it happened under a lesson. To mark everything as read, send the id of the newest one you have shown: one that arrives in the meantime stays unread.
 
+### Payments — `/api/payments/`
+
+Stripe uses these, not your client. See [README.md](README.md#payments) for the setup.
+
+| Method | Path | Auth | Who | Purpose |
+|--------|------|------|-----|---------|
+| POST | `/webhook/` | `Stripe-Signature` header | Stripe | Enroll the student after `checkout.session.completed` or `payment_intent.succeeded` |
+| GET | `/{reference}/return/` | Public | The student's browser | Ask Stripe whether it was paid, enroll the student if so, and redirect to `/courses/{id}` on the website |
+
 ---
 
 ## WebSocket API reference
@@ -808,7 +821,7 @@ On 401, call `POST /api/auth/token/refresh/` (the browser sends the cookie), the
 
 ### 2. Student journey
 
-1. Register → browse `/courses/` → enroll or purchase
+1. Register → browse `/courses/` → enroll, or purchase and open the `checkout_url`
 2. `/me/courses/` for dashboard
 3. `/courses/{id}/sections/` → `/lessons/{id}/` for content
 4. Mark complete → check `/courses/{id}/progress/`
@@ -853,7 +866,7 @@ Validation errors:
 { "field_name": ["Error message."] }
 ```
 
-Common status codes: `400` validation, `401` auth, `403` forbidden, `404` not found, `409` conflict (duplicate enroll/review/chat request).
+Common status codes: `400` validation, `401` auth, `403` forbidden, `404` not found, `409` conflict (duplicate enroll/review/chat request), `503` payments unavailable.
 
 ---
 

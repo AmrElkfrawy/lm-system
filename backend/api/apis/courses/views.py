@@ -1,5 +1,6 @@
 import logging
 
+import stripe
 from django.db import IntegrityError
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -23,7 +24,6 @@ from api.apis.courses.serializers import (
     EnrollmentSerializer,
     LessonSerializer,
     LessonWriteSerializer,
-    PaymentSerializer,
     PublicProfileSerializer,
     ReviewReplySerializer,
     ReviewSerializer,
@@ -65,6 +65,7 @@ from api.services import (
     enroll_student,
     mark_lesson_complete,
     mark_lesson_incomplete,
+    start_checkout,
 )
 from api.services.notifications import (
     notify_comment,
@@ -129,26 +130,6 @@ def _can_track(user, lesson):
     return Enrollment.objects.filter(
         student=user, course=lesson.section.course
     ).exists()
-
-
-def _enroll_response(request, course):
-    if is_enrolled(request.user, course):
-        return Response(
-            {"detail": "Already enrolled in this course."},
-            status=status.HTTP_409_CONFLICT,
-        )
-    try:
-        enrollment, payment = enroll_student(request.user, course)
-    except AlreadyEnrolledError:
-        return Response(
-            {"detail": "Already enrolled in this course."},
-            status=status.HTTP_409_CONFLICT,
-        )
-    data = {"enrollment": EnrollmentSerializer(enrollment).data}
-    if payment is not None:
-        data["payment"] = PaymentSerializer(payment).data
-    logger.info("User %s enrolled in course %s", request.user.id, course.id)
-    return Response(data, status=status.HTTP_201_CREATED)
 
 
 # --- Categories --------------------------------------------------------------
@@ -246,10 +227,28 @@ class CourseEnrollView(RequestLoggingMixin, APIView):
                 {"detail": "Course is not available."},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        return _enroll_response(request, course)
+        if not course.is_free:
+            return Response(
+                {"detail": "This course is paid; use purchase instead."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            enrollment = enroll_student(request.user, course)
+        except AlreadyEnrolledError:
+            return Response(
+                {"detail": "Already enrolled in this course."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        logger.info("User %s enrolled in course %s", request.user.id, course.id)
+        return Response(
+            {"enrollment": EnrollmentSerializer(enrollment).data},
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class CoursePurchaseView(RequestLoggingMixin, APIView):
+    """Open a Stripe checkout. The student is enrolled once it is paid."""
+
     permission_classes = [IsStudent]
 
     def post(self, request, pk):
@@ -264,7 +263,22 @@ class CoursePurchaseView(RequestLoggingMixin, APIView):
                 {"detail": "This course is free; use enroll instead."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        return _enroll_response(request, course)
+        try:
+            checkout_url = start_checkout(
+                request.user, course, request.build_absolute_uri
+            )
+        except stripe.StripeError:
+            logger.exception("Could not open a checkout for course %s", course.id)
+            return Response(
+                {"detail": "Payments are not available right now. Try again later."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        if checkout_url is None:
+            return Response(
+                {"detail": "Already enrolled in this course."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"checkout_url": checkout_url}, status=status.HTTP_201_CREATED)
 
 
 class CourseProgressView(RequestLoggingMixin, APIView):

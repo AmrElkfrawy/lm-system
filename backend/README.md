@@ -6,7 +6,7 @@ A Django REST Framework backend for an online learning platform with role-based 
 
 - **Auth & profiles** — JWT login, student/teacher/admin roles, profiles, avatars, OTP password reset
 - **Courses** — Draft/publish workflow, sections & lessons (video/PDF), categories, thumbnails
-- **Enrollment & payments** — Free enroll or mock paid purchase, progress tracking, lesson completion
+- **Enrollment & payments** — Free enroll or card payment with Stripe, progress tracking, lesson completion
 - **Social** — Course reviews and lesson comments, both with replies
 - **Notifications** — Teachers hear about enrollments, reviews and comments; students about replies
 - **Messaging** — Chat requests, 1:1 conversations, attachments, read receipts, typing & presence (WebSocket)
@@ -21,6 +21,7 @@ A Django REST Framework backend for an online learning platform with role-based 
 | Database | PostgreSQL |
 | Real-time | Django Channels, Daphne, Redis |
 | Background jobs | Celery, Celery Beat |
+| Payments | Stripe Checkout |
 | Testing | pytest, factory-boy |
 
 ## Quick start (Docker)
@@ -28,7 +29,7 @@ A Django REST Framework backend for an online learning platform with role-based 
 ```bash
 # 1. Copy env and configure
 cp .env.example .env
-# Edit .env: DB_*, SECRET_KEY, optional EMAIL_* for password reset
+# Edit .env: DB_*, SECRET_KEY, optional EMAIL_* for password reset, and the Stripe keys to sell courses
 
 # 2. Start services (Postgres, Redis, Daphne, Celery)
 docker compose up --build
@@ -99,9 +100,34 @@ See **[usage.md](usage.md)** for full documentation: every model, file structure
 | `/api/conversations/` | Messaging threads & messages |
 | `/api/presence/` | Online status & last seen |
 | `/api/notifications/` | Your notifications, and marking them as read |
+| `/api/payments/` | Stripe's webhook, and where students come back after paying |
 | `ws/chat/` | Real-time messages & delivery acks |
 | `ws/typing/{id}/` | Typing indicators |
 | `ws/presence/` | Live online/offline updates |
+
+## Payments
+
+Students pay by card on Stripe's own page, so card details never reach this server. Set `STRIPE_SECRET_KEY` and `WEBHOOK_SECRET` in `.env`, then restart the backend.
+
+To try it, buy a course on the website with the card `4242 4242 4242 4242`, any future date and any security code. Nobody is charged while the key starts with `sk_test_`.
+
+The student is enrolled as soon as one of these tells us that Stripe was paid:
+
+- **The student comes back.** Stripe sends them to `/api/payments/{reference}/return/`. This works on your own computer too.
+- **The webhook.** Stripe calls `/api/payments/webhook/`, even if the student closed the page. It can't reach `localhost`, but if its events go to webhook.site, this command passes them on:
+
+  ```bash
+  npx @webhooksite/cli forward --token=<the id in your webhook.site address> \
+    --target=http://localhost:8000/api/payments/webhook/
+  ```
+
+To take real payments:
+
+1. Put the site behind HTTPS, and set Django's `SECURE_PROXY_SSL_HEADER` so the links it builds start with `https://`.
+2. Set `STRIPE_SECRET_KEY` to the live key.
+3. In the Stripe dashboard, add a webhook for `checkout.session.completed` and `payment_intent.succeeded`. Its address is `https://<your domain>/api/payments/webhook/`, with the slash at the end. Set `WEBHOOK_SECRET` to its signing secret.
+
+Refunds are made in the Stripe dashboard. The student keeps the course until you delete their enrollment in Django admin.
 
 ## Common commands
 
@@ -213,6 +239,8 @@ docker compose run --rm backend sh -c "python manage.py collectstatic --noinput"
 | `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_PORT` | SMTP for OTP emails |
 | `EMAIL_BACKEND` | Override mail backend (optional) |
 | `DEFAULT_FROM_EMAIL` | From address for system emails |
+| `STRIPE_SECRET_KEY` | Stripe's secret key, `sk_test_...` or `sk_live_...` |
+| `WEBHOOK_SECRET` | Signing secret of the Stripe webhook, `whsec_...` |
 
 ## Roles
 

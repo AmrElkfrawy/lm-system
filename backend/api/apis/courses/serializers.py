@@ -7,7 +7,6 @@ from api.models import (
     Enrollment,
     Lesson,
     LessonContentType,
-    Payment,
     Review,
     ReviewReply,
     Section,
@@ -349,17 +348,3 @@ class EnrollmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Enrollment
         fields = ["id", "course", "enrolled_at"]
-
-
-class PaymentSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Payment
-        fields = [
-            "id",
-            "course",
-            "amount",
-            "status",
-            "provider",
-            "reference",
-            "created_at",
-        ]

@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 from rest_framework import status
 
-from api.models import Enrollment, Payment, PaymentStatus
+from api.models import Enrollment, Payment
 from api.services import mark_lesson_complete, mark_lesson_incomplete
 from api.tests.factories import (
     CourseFactory,
@@ -36,17 +36,13 @@ def test_enroll_free_course_no_payment(api_client, teacher, student):
 
 
 @pytest.mark.django_db
-def test_enroll_paid_course_creates_mock_payment(api_client, teacher, student):
+def test_enroll_paid_course_rejected(api_client, teacher, student):
     course = CourseFactory(teacher=teacher, price=Decimal("30.00"))
     _auth(api_client, student)
 
     resp = api_client.post(f"/api/courses/{course.id}/enroll/")
-    assert resp.status_code == status.HTTP_201_CREATED
-    payment = Payment.objects.get(student=student, course=course)
-    assert payment.status == PaymentStatus.COMPLETED
-    assert payment.provider == "mock"
-    assert payment.amount == Decimal("30.00")
-    assert Enrollment.objects.filter(student=student, course=course).exists()
+    assert resp.status_code == status.HTTP_400_BAD_REQUEST
+    assert not Enrollment.objects.filter(student=student, course=course).exists()
 
 
 @pytest.mark.django_db
@@ -66,16 +62,6 @@ def test_purchase_free_course_rejected(api_client, teacher, student):
 
     resp = api_client.post(f"/api/courses/{course.id}/purchase/")
     assert resp.status_code == status.HTTP_400_BAD_REQUEST
-
-
-@pytest.mark.django_db
-def test_purchase_paid_course(api_client, teacher, student):
-    course = CourseFactory(teacher=teacher, price=Decimal("15.00"))
-    _auth(api_client, student)
-
-    resp = api_client.post(f"/api/courses/{course.id}/purchase/")
-    assert resp.status_code == status.HTTP_201_CREATED
-    assert resp.data["payment"]["status"] == PaymentStatus.COMPLETED
 
 
 @pytest.mark.django_db

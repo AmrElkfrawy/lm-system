@@ -30,7 +30,7 @@ CI (`.github/workflows/checks.yml`) runs pytest and `black --check` on pushes th
 
 Everything domain-related lives in the single `api` app, split by layer:
 
-- `apis/<domain>/` (`auth`, `admin`, `courses`, `messaging`, `notifications`): views, serializers, URLs.
+- `apis/<domain>/` (`auth`, `admin`, `courses`, `messaging`, `notifications`, `payments`): views, serializers, URLs.
 - `selectors/`: read queries. `services/`: writes, transactions, domain rules, broadcasts.
 - `consumers/` + `routing.py`: WebSocket handlers, sitting on the same services and selectors.
 - `models/`: one file per entity, re-exported from `models/__init__.py`. Import from `api.models`.
@@ -75,7 +75,9 @@ Celery tasks live in `api/tasks.py`, and `CELERY_BEAT_SCHEDULE` in the settings 
 
 ### Payments
 
-`services/payment.py` is a mock that completes immediately. Enrollment depends only on `create_payment`, which is the place to plug in a real gateway.
+`services/payment.py` opens a Stripe checkout, and the student pays on Stripe's page. The payment stays pending until Stripe says it was paid. Three things can tell us: the webhook, the student coming back, or a new click on the button. They all end in `confirm_payment`, which enrolls the student once, however often it runs.
+
+`enroll_student` doesn't check for a payment, so only call it for a free course or after one. Tests never reach Stripe: the `checkouts` fixture in `api/tests/conftest.py` stands in for it.
 
 ## Docs to keep in sync
 

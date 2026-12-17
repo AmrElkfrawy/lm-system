@@ -16,6 +16,7 @@ urlpatterns = [
     path("api/", include("api.apis.courses.urls")),
     path("api/", include("api.apis.messaging.urls")),
     path("api/", include("api.apis.notifications.urls")),
+    path("api/", include("api.apis.payments.urls")),
     path("media/<path:path>", media),
 ]
 

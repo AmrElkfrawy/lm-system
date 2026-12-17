@@ -39,15 +39,14 @@ def _inbox(user):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("price, action", [(0, "enroll"), (20, "purchase")])
-def test_teacher_hears_about_enrollments_and_reviews(teacher, student, price, action):
-    course = CourseFactory(teacher=teacher, price=price)
+def test_teacher_hears_about_enrollments_and_reviews(teacher, student):
+    course = CourseFactory(teacher=teacher)
     url = f"/api/courses/{course.id}"
-    assert _post(student, f"{url}/{action}/").status_code == 201
+    assert _post(student, f"{url}/enroll/").status_code == 201
     review = _post(student, f"{url}/reviews/", {"rating": 5}).data
 
     # Neither of these is news
-    assert _post(student, f"{url}/{action}/").status_code == 409
+    assert _post(student, f"{url}/enroll/").status_code == 409
     _request(student, "patch", f"/api/reviews/{review['id']}/", {"rating": 4})
 
     assert _inbox(teacher) == [
