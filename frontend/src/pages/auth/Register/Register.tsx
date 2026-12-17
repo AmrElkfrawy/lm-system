@@ -22,7 +22,8 @@ function Register() {
   const form = useForm({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      role: 'student' as 'student' | 'teacher',
+      // The welcome page can ask for the teacher form
+      role: (state?.role ?? 'student') as 'student' | 'teacher',
       first_name: '',
       last_name: '',
       email: '',

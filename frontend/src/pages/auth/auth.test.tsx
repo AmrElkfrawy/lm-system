@@ -71,6 +71,13 @@ test('admins are pointed to Django admin and not logged in', async () => {
   expect(store.getState().auth.session).toBeNull()
 })
 
+test('“Start teaching” on the welcome page opens the form for teachers', async () => {
+  openApp('/')
+  fireEvent.click(screen.getByRole('link', { name: 'Start teaching' }))
+  await heading('Create your account')
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: /^Teach/ }).checked).toBe(true)
+})
+
 test('register checks the form, then shows API errors under their field', async () => {
   replies['/auth/register/'] = [
     400,
