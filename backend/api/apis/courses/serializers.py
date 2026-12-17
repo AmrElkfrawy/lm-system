@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from api.models import (
@@ -7,8 +9,8 @@ from api.models import (
     Enrollment,
     Lesson,
     LessonContentType,
-    Payment,
     Review,
+    ReviewReply,
     Section,
 )
 from api.selectors import get_next_order, get_profile_courses, get_profile_for_user
@@ -17,6 +19,7 @@ from api.services.profile import get_avatar_url
 MAX_VIDEO_SIZE = 500 * 1024 * 1024  # 500 MB
 MAX_PDF_SIZE = 25 * 1024 * 1024  # 25 MB
 MAX_THUMBNAIL_SIZE = 5 * 1024 * 1024  # 5 MB
+MIN_PRICE = Decimal("0.50")  # Stripe refuses smaller payments
 
 
 def _validate_size(value, max_bytes, label):
@@ -257,14 +260,30 @@ class CourseWriteSerializer(serializers.ModelSerializer):
     def validate_price(self, value):
         if value < 0:
             raise serializers.ValidationError("Price cannot be negative.")
+        if 0 < value < MIN_PRICE:
+            raise serializers.ValidationError(
+                f"A paid course costs at least ${MIN_PRICE}."
+            )
         return value
 
     def validate_thumbnail(self, value):
         return _validate_size(value, MAX_THUMBNAIL_SIZE, "Thumbnail")
 
 
+class ReviewReplySerializer(serializers.ModelSerializer):
+    author = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ReviewReply
+        fields = ["id", "author", "body", "created_at"]
+
+    def get_author(self, obj):
+        return _user_mini(obj.author)
+
+
 class ReviewSerializer(serializers.ModelSerializer):
     student = serializers.SerializerMethodField()
+    replies = ReviewReplySerializer(many=True, read_only=True)
 
     class Meta:
         model = Review
@@ -274,6 +293,7 @@ class ReviewSerializer(serializers.ModelSerializer):
             "student",
             "rating",
             "comment",
+            "replies",
             "created_at",
             "updated_at",
         ]
@@ -335,17 +355,3 @@ class EnrollmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Enrollment
         fields = ["id", "course", "enrolled_at"]
-
-
-class PaymentSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Payment
-        fields = [
-            "id",
-            "course",
-            "amount",
-            "status",
-            "provider",
-            "reference",
-            "created_at",
-        ]

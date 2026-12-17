@@ -61,11 +61,19 @@ export type Comment = {
   created_at: string
 }
 
+export type ReviewReply = {
+  id: number
+  author: Person
+  body: string
+  created_at: string
+}
+
 export type Review = {
   id: number
   student: Person & { avatar: string }
   rating: number
   comment: string
+  replies: ReviewReply[]
   created_at: string
 }
 

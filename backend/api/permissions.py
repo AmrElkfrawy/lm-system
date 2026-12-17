@@ -134,7 +134,7 @@ class IsCommentAuthorOrModerator(BasePermission):
             return False
         if user.is_admin or obj.author_id == user.id:
             return True
-        return obj.lesson.section.course.teacher_id == user.id
+        return obj.course.teacher_id == user.id
 
 
 class IsChatRequestReceiver(BasePermission):

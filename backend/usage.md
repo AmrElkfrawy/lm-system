@@ -53,7 +53,7 @@ Real-time messaging adds **consumers** (`api/consumers/`) on top of services, us
 django-lms/
 ├── config/
 │   ├── settings.py       # Django + DRF + JWT + Redis + email config
-│   ├── urls.py           # Root URL includes: auth, admin, courses, messaging
+│   ├── urls.py           # Root URL includes: auth, admin, courses, messaging, notifications, payments
 │   ├── celery.py         # Celery app for background jobs
 │   ├── asgi.py           # HTTP + WebSocket (Channels + JWT middleware)
 │   ├── media.py          # Signed links to private uploads, and the view that checks them
@@ -74,23 +74,26 @@ django-lms/
 │   ├── services/         # Business logic
 │   │   ├── user.py       # Register, login tokens, OTP password reset
 │   │   ├── profile.py    # Profile updates, avatar, teacher verification
-│   │   ├── enrollment.py # enroll_student (free or paid)
-│   │   ├── payment.py    # Mock payment provider (Stripe-ready seam)
+│   │   ├── enrollment.py # enroll_student
+│   │   ├── payment.py    # Stripe checkouts, and enrolling once they are paid
 │   │   ├── progress.py   # mark_lesson_complete / incomplete
 │   │   ├── messaging.py  # Chat requests, messages, receipts, broadcasts
+│   │   ├── notifications.py # Who is told about what
 │   │   └── presence.py   # Redis-backed online state + DB last_seen
 │   │
 │   ├── apis/             # REST endpoints grouped by domain
 │   │   ├── auth/         # Register, login, me, password, avatar
 │   │   ├── admin/        # Admin-only ViewSets
 │   │   ├── courses/      # Catalog, enrollment, lessons, reviews, comments
-│   │   └── messaging/    # Chat, conversations, messages, presence REST
+│   │   ├── messaging/    # Chat, conversations, messages, presence REST
+│   │   ├── notifications/ # Your own notifications
+│   │   └── payments/     # Stripe webhook
 │   │
 │   ├── consumers/        # WebSocket
 │   │   ├── chat.py       # ChatConsumer, TypingConsumer, PresenceConsumer
 │   │   └── middleware.py # JWT auth from query string or subprotocol
 │   │
-│   ├── tasks.py          # Background jobs, such as rotating the logs every week
+│   ├── tasks.py          # Weekly jobs: rotate the logs, delete old notifications
 │   ├── routing.py        # WebSocket URL patterns
 │   ├── permissions.py    # IsStudent, IsCourseOwner, IsEnrolledOrPreview, etc.
 │   ├── authentication.py # JWT invalidation after password change
@@ -175,7 +178,7 @@ A teachable product owned by one teacher.
 | `teacher` | Owning teacher |
 | `title`, `description`, `thumbnail` | Marketing & catalog |
 | `category` | Optional classification |
-| `price` | `0` = free |
+| `price` | `0` = free, otherwise `0.50` or more (Stripe's minimum) |
 | `status` | `draft` or `published` |
 
 **Why:** Draft lets teachers build content before students see it. Price on the course drives enrollment/payment flow.
@@ -210,9 +213,9 @@ Links `student` + `course`. Unique together.
 **Why:** Single source of truth for "can this student access paid content?"
 
 #### `Payment`
-Record of a course purchase (amount, status, provider, UUID reference).
+Record of a course purchase (amount, status, provider, UUID reference, and the Stripe checkout where it can be paid).
 
-**Why:** Mock provider today (`create_payment` auto-completes). Same model works when you plug in Stripe: `initiate_payment` → gateway → `confirm_payment` → enroll.
+**Why:** It stays `pending` until Stripe's webhook says it was paid. Only then is the student enrolled, and only once, however often Stripe calls.
 
 #### `LessonProgress`
 Per-student, per-lesson completion flag and `completed_at`.
@@ -228,10 +231,20 @@ One review per student per course (rating 1–5, optional comment).
 
 **Why:** Trust signal on catalog; `average_rating` annotated on course list.
 
+#### `ReviewReply`
+An answer under a review. Replies can be deleted, but not edited or answered.
+
+**Why:** Lets the teacher thank a student or clear something up where everyone can read it.
+
 #### `Comment`
 Lesson discussion with optional `parent` for **one level** of replies.
 
 **Why:** Q&A on lessons without infinite nesting complexity.
+
+#### `Notification`
+Tells a `recipient` what an `actor` did (`kind`) in a `course`, and in which `lesson` if there is one. [Who is notified](#7-notifications) lists every case.
+
+**Why:** Teachers and students don't have to look through their courses for news.
 
 ---
 
@@ -311,7 +324,8 @@ flowchart TD
     B -->|Free| C[POST /courses/id/enroll/]
     B -->|Paid| D[POST /courses/id/purchase/]
     C --> E[Enrollment created]
-    D --> F[Mock payment + enrollment]
+    D --> F[Student pays on the Stripe page]
+    F -->|Stripe calls the webhook| E
     E --> G[GET /lessons/id/ - content if enrolled or free preview]
     G --> H[POST /lessons/id/complete/]
     H --> I[GET /courses/id/progress/]
@@ -329,6 +343,7 @@ flowchart TD
 2. Anyone can **read** reviews and lesson comments (public GET)
 3. Only enrolled students (or teacher/admin) can **post** comments
 4. Author edits own comment; author or course teacher deletes
+5. The same people can reply to a review; author or course teacher deletes the reply
 
 ### 5. Messaging (chat request → conversation)
 
@@ -362,6 +377,21 @@ sequenceDiagram
 2. Partners in shared conversations receive `presence.update`
 3. Disconnect → offline + `last_seen` saved to DB
 4. REST fallback: `GET /presence/online/`, `GET /presence/users/{id}/last-seen/`
+
+### 7. Notifications
+
+| What happens | Who is notified | `kind` |
+|--------------|-----------------|--------|
+| A student enrolls in a course, free or paid | The teacher | `enrollment` |
+| A student posts a review | The teacher | `review` |
+| Someone comments on a lesson, or replies to a comment or review | The teacher | `comment` |
+| Someone replies to a comment | Its author | `comment_reply` |
+| Someone replies to a review | Its author | `review_reply` |
+
+- Nobody is notified about what they did themselves. A reply to the teacher's own comment is only a `comment_reply`.
+- Students don't see notifications about a course while it is a draft.
+- Nothing is pushed over WebSocket. Clients ask for the list now and then (the website does every 30 seconds).
+- A job deletes the ones stored for more than 7 days, read or not. It runs on Sunday at 04:00 UTC, so one can stay for up to two weeks.
 
 ---
 
@@ -496,10 +526,12 @@ thumbnail=<file>
 
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
-| POST | `/courses/{id}/enroll/` | Required | Student | Enroll in free course |
-| POST | `/courses/{id}/purchase/` | Required | Student | Pay (mock) + enroll |
+| POST | `/courses/{id}/enroll/` | Required | Student | Enroll in a free course |
+| POST | `/courses/{id}/purchase/` | Required | Student | Open a Stripe checkout for a paid course |
 
-**Why two endpoints?** Clear intent: free enroll vs paid purchase. Purchase returns `{enrollment, payment}`.
+**Why two endpoints?** Clear intent: free enroll vs paid purchase. Each returns 400 for the other kind of course, and 409 if the student already has it or has paid for it.
+
+Enroll returns `{enrollment}`. Purchase returns `{"checkout_url": "https://checkout.stripe.com/..."}`. Send the browser there. After the payment, Stripe sends it back to `/courses/{id}` on the website, and calls the webhook, which enrolls the student. Calling it again closes the previous checkout, so nobody can pay twice. It returns 503 when Stripe can't be reached or the keys are wrong.
 
 #### Progress
 
@@ -556,9 +588,11 @@ order=1
 
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
-| GET | `/courses/{id}/reviews/` | Public* | Anyone | List reviews, with each `student`'s name and `avatar` |
+| GET | `/courses/{id}/reviews/` | Public* | Anyone | List reviews, with each `student`'s name and `avatar`, and the `replies` |
 | POST | `/courses/{id}/reviews/` | Required | Enrolled student | Submit review (once) |
 | GET/PATCH/DELETE | `/reviews/{id}/` | Public* / Author | Author for write | Detail CRUD |
+| POST | `/reviews/{id}/replies/` | Required | Enrolled / teacher / admin | Reply to a review `{body}` |
+| DELETE | `/review-replies/{id}/` | Required | Author or moderator | Delete a reply |
 
 **Submit review:**
 
@@ -646,6 +680,45 @@ Supported attachments: images (≤5 MB), PDF (≤10 MB), Word doc/docx (≤10 MB
 
 ---
 
+### Notifications — `/api/notifications/`
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| GET | `/notifications/` | Required | Your newest 50, newest first |
+| POST | `/notifications/{id}/read/` | Required | Mark this one and all your older ones as read |
+
+**Response:**
+
+```json
+{
+  "results": [
+    {
+      "id": 31,
+      "kind": "comment_reply",
+      "actor": { "id": 2, "first_name": "Tara", "last_name": "Teacher" },
+      "course": 5,
+      "course_title": "Intro to Python",
+      "lesson": 12,
+      "lesson_title": "Variables",
+      "is_read": false,
+      "created_at": "2026-12-17T10:00:00Z"
+    }
+  ]
+}
+```
+
+`lesson` and `lesson_title` are `null` unless it happened under a lesson. To mark everything as read, send the id of the newest one you have shown: one that arrives in the meantime stays unread.
+
+### Payments — `/api/payments/`
+
+Stripe calls this, not your client. See [README.md](README.md#payments) for the setup, also on your own computer.
+
+| Method | Path | Auth | Who | Purpose |
+|--------|------|------|-----|---------|
+| POST | `/webhook/` | `Stripe-Signature` header | Stripe | Enroll the student after `checkout.session.completed` or `payment_intent.succeeded` |
+
+---
+
 ## WebSocket API reference
 
 Connect with JWT: `?token=<access_token>` or pass token as `Sec-WebSocket-Protocol`.
@@ -728,7 +801,7 @@ Sender does not receive their own typing event.
 | `IsEnrolledOrPreview` | Free lesson, enrolled, owner, or admin |
 | `IsReviewAuthor` | Own review (or admin) |
 | `IsCommentAuthor` | Own comment (or admin) |
-| `IsCommentAuthorOrModerator` | Author, course teacher, or admin (delete) |
+| `IsCommentAuthorOrModerator` | Author, course teacher, or admin (delete a comment or review reply) |
 | `IsChatRequestReceiver` | Receiver of chat request |
 | `IsConversationParticipant` | Member of conversation |
 | `IsMessageSender` | Sent the message (or admin) |
@@ -747,7 +820,7 @@ On 401, call `POST /api/auth/token/refresh/` (the browser sends the cookie), the
 
 ### 2. Student journey
 
-1. Register → browse `/courses/` → enroll or purchase
+1. Register → browse `/courses/` → enroll, or purchase and open the `checkout_url`
 2. `/me/courses/` for dashboard
 3. `/courses/{id}/sections/` → `/lessons/{id}/` for content
 4. Mark complete → check `/courses/{id}/progress/`
@@ -792,7 +865,7 @@ Validation errors:
 { "field_name": ["Error message."] }
 ```
 
-Common status codes: `400` validation, `401` auth, `403` forbidden, `404` not found, `409` conflict (duplicate enroll/review/chat request).
+Common status codes: `400` validation, `401` auth, `403` forbidden, `404` not found, `409` conflict (duplicate enroll/review/chat request), `503` payments unavailable.
 
 ---
 

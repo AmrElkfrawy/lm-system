@@ -129,6 +129,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "api.tasks.rotate_logs",
         "schedule": crontab(day_of_week="sunday", hour=3, minute=0),
     },
+    "delete-old-notifications": {
+        "task": "api.tasks.delete_old_notifications",
+        "schedule": crontab(day_of_week="sunday", hour=4, minute=0),
+    },
 }
 LOG_FILES_KEPT = 8
 
@@ -248,6 +252,10 @@ PASSWORD_RESET_CODE_LENGTH = 6
 PASSWORD_RESET_CODE_TTL_MINUTES = 10
 PASSWORD_RESET_TOKEN_TTL_MINUTES = 10
 PASSWORD_RESET_MAX_ATTEMPTS = 5
+
+# Payments. Both values come from the Stripe dashboard.
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
+STRIPE_WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "")
 
 _api_log_handlers = ["console"]
 

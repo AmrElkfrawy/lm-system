@@ -10,6 +10,7 @@
   --accent-hover: light-dark(#0a5339, #86e2bb);
   --on-accent: light-dark(#ffffff, #06281b);
   --glow: light-dark(#0d6b4a26, #5fd3a326);
+  --glow-strong: light-dark(#12a87466, #5fd3a359);
   --glow-alt: light-dark(#1f8fa326, #4fb6d126);
   --grid-line: light-dark(#12201a12, #e8efeb0f);
 

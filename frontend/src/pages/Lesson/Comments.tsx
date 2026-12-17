@@ -11,10 +11,10 @@ import {
   editComment,
   useComments,
 } from '../../features/learning/api'
+import CommentForm from '../../features/learning/CommentForm/CommentForm'
 import PersonLink from '../../features/profile/PersonLink'
 import { useAppSelector } from '../../store/store'
 import type { Comment, CourseDetail } from '../../types/course'
-import CommentForm from './CommentForm'
 import styles from './Lesson.module.css'
 
 type CommentsProps = { course: CourseDetail; lessonId: number }

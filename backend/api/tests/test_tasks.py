@@ -1,10 +1,14 @@
 import logging
+from datetime import timedelta
 from logging.handlers import WatchedFileHandler
 
 import pytest
 from django.conf import settings as django_settings
+from django.utils import timezone
 
-from api.tasks import rotate_logs
+from api.models import Notification
+from api.tasks import delete_old_notifications, rotate_logs
+from api.tests.factories import NotificationFactory
 from config.celery import app
 
 
@@ -49,6 +53,22 @@ def test_nothing_happens_without_log_lines(logs, content):
         (logs / "app.log").write_text(content)
     rotate_logs()
     assert not list(logs.glob("app-*.log"))
+
+
+@pytest.mark.django_db
+def test_notifications_are_deleted_after_seven_days():
+    def create(**age):
+        notification = NotificationFactory()
+        # The date is set when saving, so it can only be changed afterwards
+        Notification.objects.filter(id=notification.id).update(
+            created_at=timezone.now() - timedelta(**age)
+        )
+        return notification
+
+    create(days=7, minutes=1)
+    recent = create(days=6, hours=23)
+    delete_old_notifications()
+    assert list(Notification.objects.all()) == [recent]
 
 
 def test_scheduled_tasks_exist():

@@ -18,6 +18,7 @@ const lessons = [
 ].map((lesson) => ({ ...lesson, caption: '', duration_seconds: null, order: 1 }))
 
 let isEnrolled: boolean
+let isFree: boolean
 let isPublished: boolean
 let done: number[]
 let reviews: Review[]
@@ -32,8 +33,8 @@ const getCourse = () => ({
   teacher,
   category: null,
   thumbnail: null,
-  price: '20.00',
-  is_free: false,
+  price: isFree ? '0.00' : '20.00',
+  is_free: isFree,
   status: isPublished ? 'published' : 'draft',
   average_rating: null,
   reviews_count: 0,
@@ -96,6 +97,7 @@ const logIn = (person: typeof sam, role: 'student' | 'teacher' = 'student') =>
 
 beforeEach(() => {
   isEnrolled = true
+  isFree = false
   isPublished = true
   done = []
   reviews = []
@@ -108,6 +110,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 const click = async (name: string) =>
@@ -119,11 +122,30 @@ const type = async (label: string, value: string) =>
 const href = async (name: string) =>
   (await screen.findByRole('link', { name })).getAttribute('href')
 
-test('enrolling in a paid course says nothing is charged, then opens the lessons', async () => {
+test('enrolling in a paid course opens the payment page', async () => {
   isEnrolled = false
+  const assign = vi.fn()
+  vi.stubGlobal('location', { ...window.location, assign })
   openApp('/courses/7')
   await screen.findByText('$20.00')
-  screen.getByText('Payments aren’t set up yet, so you won’t be charged.')
+  screen.getByText(/pay by card on Stripe’s secure page/)
+
+  const checkout_url = 'https://checkout.stripe.com/c/pay/1'
+  onWrite = () => [201, { checkout_url }]
+  await click('Enroll')
+  await waitFor(() => expect(assign).toHaveBeenCalledWith(checkout_url))
+  // Nothing is paid yet
+  await screen.findByRole('button', { name: 'Enroll' })
+  expect(screen.queryByRole('link', { name: 'Start learning' })).toBeNull()
+  expect(writes).toEqual([['post', '/courses/7/purchase/']])
+})
+
+test('enrolling in a free course opens the lessons', async () => {
+  isEnrolled = false
+  isFree = true
+  openApp('/courses/7')
+  await screen.findByText('Free')
+  expect(screen.queryByText(/pay by card/)).toBeNull()
   // Only the preview can be opened
   screen.getByRole('link', { name: 'Welcome' })
   expect(screen.queryByRole('link', { name: 'Guide' })).toBeNull()
@@ -134,7 +156,7 @@ test('enrolling in a paid course says nothing is charged, then opens the lessons
   await click('Enroll')
   expect(await href('Start learning')).toBe('/courses/7/lessons/10')
   expect(await href('Guide')).toBe('/courses/7/lessons/11')
-  expect(writes).toEqual([['post', '/courses/7/purchase/']])
+  expect(writes).toEqual([['post', '/courses/7/enroll/']])
 })
 
 test('visitors log in first and come back to the course', async () => {
@@ -204,6 +226,15 @@ test('an unknown lesson shows the missing page', async () => {
   await screen.findByRole('heading', { name: 'This page doesn’t exist yet' })
 })
 
+const review = (person: typeof sam): Review => ({
+  id: 5,
+  student: { ...person, avatar: '/a.png' },
+  rating: 4,
+  comment: 'Clear.',
+  replies: [],
+  created_at,
+})
+
 test('a review needs a rating, and each student writes one', async () => {
   openApp('/courses/7')
   await type('Your review (optional)', 'Clear.')
@@ -212,7 +243,7 @@ test('a review needs a rating, and each student writes one', async () => {
   expect(writes).toHaveLength(0)
 
   onWrite = () => {
-    reviews = [{ id: 5, student: { ...sam, avatar: '/a.png' }, rating: 4, comment: 'Clear.', created_at }]
+    reviews = [review(sam)]
   }
   fireEvent.click(screen.getByRole('radio', { name: '4 stars' }))
   await click('Post review')
@@ -237,6 +268,53 @@ test('a review needs a rating, and each student writes one', async () => {
     ['patch', '/reviews/5/', { rating: '5', comment: 'Clear.' }],
     ['delete', '/reviews/5/'],
   ])
+})
+
+test('students can answer a review and take their reply back', async () => {
+  reviews = [review(nour)]
+  openApp('/courses/7')
+  await click('Reply to Nour Student')
+  await type('Reply to Nour Student', ' Agreed ')
+  onWrite = () => {
+    const replies = [
+      { id: 8, author: sam, body: 'Agreed', created_at },
+      { id: 9, author: teacher, body: 'Thank you', created_at },
+    ]
+    reviews = [{ ...review(nour), replies }]
+  }
+  await click('Post reply')
+  await screen.findByText('Agreed')
+  expect(screen.queryByRole('button', { name: 'Post reply' })).toBeNull()
+  expect(
+    screen.queryByRole('button', { name: 'Delete reply by Tara Teacher' }),
+  ).toBeNull()
+
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  await click('Delete reply by Sam Student')
+  expect(confirm).toHaveBeenCalledWith('Delete this reply?')
+  confirm.mockReturnValue(true)
+  await click('Delete reply by Sam Student')
+  await waitFor(() => expect(writes).toHaveLength(2))
+  expect(writes).toEqual([
+    ['post', '/reviews/5/replies/', { body: 'Agreed' }],
+    ['delete', '/review-replies/8/'],
+  ])
+})
+
+test('the teacher can answer a review and remove any reply, others only read', async () => {
+  isEnrolled = false
+  const replies = [{ id: 8, author: sam, body: 'Agreed', created_at }]
+  reviews = [{ ...review(nour), replies }]
+  logIn(teacher, 'teacher')
+  openApp('/courses/7')
+  await screen.findByRole('button', { name: 'Reply to Nour Student' })
+  screen.getByRole('button', { name: 'Delete reply by Sam Student' })
+  cleanup()
+
+  store.dispatch(sessionChanged(null))
+  openApp('/courses/7')
+  await screen.findByText('Agreed')
+  expect(screen.queryByRole('button', { name: /Reply to|Delete reply/ })).toBeNull()
 })
 
 const comment = (id: number, author: typeof sam, body: string): Comment => ({

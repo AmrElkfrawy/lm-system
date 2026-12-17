@@ -122,13 +122,6 @@
   margin-left: -8px;
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 8px;
-}
-
 @media (max-width: 900px) {
   .page {
     grid-template-columns: minmax(0, 1fr);

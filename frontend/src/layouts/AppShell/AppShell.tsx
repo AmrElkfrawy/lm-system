@@ -19,6 +19,7 @@ import { useAppSelector } from '../../store/store'
 import AccountMenu from './AccountMenu'
 import styles from './AppShell.module.css'
 import Footer from './Footer'
+import NotificationBell from './NotificationBell'
 
 // end: false also marks the link as current on the pages below it
 type NavItem = { to: string; label: string; end?: boolean }
@@ -66,6 +67,8 @@ function AppShell() {
         <div className={styles.actions}>
           {user ? (
             <>
+              {/* Admins have no pages of their own here */}
+              {user.role !== 'admin' && <NotificationBell user={user} />}
               <AccountMenu user={user} />
               <Button variant="secondary" onClick={logOut}>
                 Log out

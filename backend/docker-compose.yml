@@ -34,6 +34,7 @@ services:
       - .:/backend
     environment: *backend-env
     depends_on:
+      - db
       - redis
 
   # Starts the scheduled jobs on time. Never run two of these, or every job runs twice.

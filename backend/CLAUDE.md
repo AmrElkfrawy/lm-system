@@ -30,7 +30,7 @@ CI (`.github/workflows/checks.yml`) runs pytest and `black --check` on pushes th
 
 Everything domain-related lives in the single `api` app, split by layer:
 
-- `apis/<domain>/` (`auth`, `admin`, `courses`, `messaging`): views, serializers, URLs.
+- `apis/<domain>/` (`auth`, `admin`, `courses`, `messaging`, `notifications`, `payments`): views, serializers, URLs.
 - `selectors/`: read queries. `services/`: writes, transactions, domain rules, broadcasts.
 - `consumers/` + `routing.py`: WebSocket handlers, sitting on the same services and selectors.
 - `models/`: one file per entity, re-exported from `models/__init__.py`. Import from `api.models`.
@@ -61,6 +61,10 @@ The layering is the intent but not uniform: many course views query the ORM and 
 - `ChatConsumer` and `PresenceConsumer` join their groups at connect time only, so conversations created later are picked up on reconnect.
 - Presence is hybrid: a ref-counted connection count in Redis for online state, `UserPresence.last_seen` in PostgreSQL.
 
+### Notifications
+
+`services/notifications.py` decides who is told about what. Call its `notify_*` functions after saving something others should hear about. Clients poll for them, so nothing goes through the channel layer.
+
 ### Background jobs
 
 Celery tasks live in `api/tasks.py`, and `CELERY_BEAT_SCHEDULE` in the settings says when they run. The `worker` and `beat` services don't reload, so restart them after a change. `app.log` uses a `WatchedFileHandler` because `rotate_logs` renames it from another container.
@@ -71,7 +75,9 @@ Celery tasks live in `api/tasks.py`, and `CELERY_BEAT_SCHEDULE` in the settings 
 
 ### Payments
 
-`services/payment.py` is a mock that completes immediately. Enrollment depends only on `create_payment`, which is the place to plug in a real gateway.
+`services/payment.py` opens a Stripe checkout, and the student pays on Stripe's page. The payment stays pending until Stripe's webhook says it was paid, and only the webhook enrolls the student. `confirm_payment` does that once, however often it runs. `start_checkout` also looks at the previous checkout, but only so nobody pays twice.
+
+`enroll_student` doesn't check for a payment, so only call it for a free course or after one. Tests never reach Stripe: the `checkouts` fixture in `api/tests/conftest.py` stands in for it.
 
 ## Docs to keep in sync
 

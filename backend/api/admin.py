@@ -14,8 +14,10 @@ from api.models import (
     LessonProgress,
     Message,
     MessageReceipt,
+    Notification,
     Payment,
     Review,
+    ReviewReply,
     Section,
     Skill,
     StudentProfile,
@@ -162,6 +164,12 @@ class ReviewAdmin(admin.ModelAdmin):
     search_fields = ("course__title", "student__email")
 
 
+@admin.register(ReviewReply)
+class ReviewReplyAdmin(admin.ModelAdmin):
+    list_display = ("review", "author", "created_at")
+    search_fields = ("author__email", "review__course__title")
+
+
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
     list_display = ("lesson", "author", "parent", "created_at")
@@ -211,6 +219,13 @@ class MessageAdmin(admin.ModelAdmin):
 class MessageReceiptAdmin(admin.ModelAdmin):
     list_display = ("message", "recipient", "delivered_at", "seen_at")
     search_fields = ("recipient__email",)
+
+
+@admin.register(Notification)
+class NotificationAdmin(admin.ModelAdmin):
+    list_display = ("recipient", "kind", "actor", "course", "is_read", "created_at")
+    list_filter = ("kind", "is_read")
+    search_fields = ("recipient__email", "course__title")
 
 
 @admin.register(UserPresence)

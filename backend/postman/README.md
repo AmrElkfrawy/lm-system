@@ -22,10 +22,12 @@ Import both files into Postman:
 | `section_id` | Create Section |
 | `lesson_id` | Create Lesson |
 | `review_id` | Create Review |
+| `review_reply_id` | Reply to Review |
 | `comment_id` | Create Comment |
 | `chat_request_id` | Send Chat Request |
 | `conversation_id` | Accept Chat Request |
 | `message_id` | Send Message |
+| `notification_id` | List Notifications (the newest one) |
 | `category_id` | Create Category |
 | `interest_id` | Create Interest |
 | `skill_id` | Create Skill |
@@ -33,6 +35,16 @@ Import both files into Postman:
 Requests that read a course, section, lesson, review or comment send the token, because the answer depends on who asks (drafts, locked lessons). To test them as a visitor, switch their **Authorization** tab to **No Auth**.
 
 Update `receiver_id`, `user_id`, etc. manually in the environment as needed.
+
+## Stripe callbacks
+
+Stripe can't call `localhost`. Without a tunnel, send the callback of a test payment yourself:
+
+1. Set `webhook_secret` in the environment to the `WEBHOOK_SECRET` in `backend/.env`.
+2. Open **Payments → Stripe Callback**, and paste the callback from webhook.site as the body.
+3. Send it. The answer is `200`, and the student is enrolled.
+
+The request signs the body for you, because the server refuses callbacks without a valid signature. Copying the `Stripe-Signature` header from webhook.site only works for 5 minutes.
 
 ## WebSockets
 

@@ -23,7 +23,7 @@ const course = {
   sections: [],
   is_enrolled: false,
 }
-const review = { id: 1, student: { ...sam, avatar: '/a.png' }, rating: 5, comment: 'Nice', created_at: '2026-12-01' }
+const review = { id: 1, student: { ...sam, avatar: '/a.png' }, rating: 5, comment: 'Nice', replies: [], created_at: '2026-12-01' }
 
 api.defaults.adapter = async (config) => {
   const isLoggedIn = Boolean(config.headers.get('Authorization'))

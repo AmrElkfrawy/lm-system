@@ -3,16 +3,16 @@ import { api } from '../../api/client'
 import { queryClient, useAppSelector } from '../../store/store'
 import type { ChatRequest, Conversation, Message } from '../../types/messaging'
 
-// shortcut: requests and new conversations are not pushed, so they can take this long to appear.
-// Add socket events for them when that feels slow.
-const POLL_MS = 30_000
+// shortcut: requests, new conversations and notifications are not pushed, so they can take
+// this long to appear. Add socket events for them when that feels slow.
+export const POLL_MS = 30_000
 
 export const reload = (...queryKey: unknown[]) =>
   queryClient.invalidateQueries({ queryKey })
 
 const useIsLoggedIn = () => useAppSelector((state) => state.auth.session !== null)
 
-async function getResults<T>(url: string) {
+export async function getResults<T>(url: string) {
   const { data } = await api.get<{ results: T[] }>(url)
   return data.results
 }

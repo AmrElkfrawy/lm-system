@@ -6,8 +6,9 @@ A Django REST Framework backend for an online learning platform with role-based 
 
 - **Auth & profiles** — JWT login, student/teacher/admin roles, profiles, avatars, OTP password reset
 - **Courses** — Draft/publish workflow, sections & lessons (video/PDF), categories, thumbnails
-- **Enrollment & payments** — Free enroll or mock paid purchase, progress tracking, lesson completion
-- **Social** — Course reviews, one-level lesson comments
+- **Enrollment & payments** — Free enroll or card payment with Stripe, progress tracking, lesson completion
+- **Social** — Course reviews and lesson comments, both with replies
+- **Notifications** — Teachers hear about enrollments, reviews and comments; students about replies
 - **Messaging** — Chat requests, 1:1 conversations, attachments, read receipts, typing & presence (WebSocket)
 - **Admin** — User management, categories, interests, skills, teacher verification
 
@@ -20,6 +21,7 @@ A Django REST Framework backend for an online learning platform with role-based 
 | Database | PostgreSQL |
 | Real-time | Django Channels, Daphne, Redis |
 | Background jobs | Celery, Celery Beat |
+| Payments | Stripe Checkout |
 | Testing | pytest, factory-boy |
 
 ## Quick start (Docker)
@@ -27,7 +29,7 @@ A Django REST Framework backend for an online learning platform with role-based 
 ```bash
 # 1. Copy env and configure
 cp .env.example .env
-# Edit .env: DB_*, SECRET_KEY, optional EMAIL_* for password reset
+# Edit .env: DB_*, SECRET_KEY, optional EMAIL_* for password reset, and the Stripe keys to sell courses
 
 # 2. Start services (Postgres, Redis, Daphne, Celery)
 docker compose up --build
@@ -97,9 +99,40 @@ See **[usage.md](usage.md)** for full documentation: every model, file structure
 | `/api/chat-requests/` | Start a conversation with another user |
 | `/api/conversations/` | Messaging threads & messages |
 | `/api/presence/` | Online status & last seen |
+| `/api/notifications/` | Your notifications, and marking them as read |
+| `/api/payments/` | The webhook that Stripe calls after a payment |
 | `ws/chat/` | Real-time messages & delivery acks |
 | `ws/typing/{id}/` | Typing indicators |
 | `ws/presence/` | Live online/offline updates |
+
+## Payments
+
+Students pay by card on Stripe's own page, so card details never reach this server. After a payment, Stripe calls `POST /api/payments/webhook/`, and only that call enrolls the student.
+
+Set `STRIPE_SECRET_KEY` and `WEBHOOK_SECRET` in `.env`, then restart the backend. While the key starts with `sk_test_`, nobody is charged, and you pay with the card `4242 4242 4242 4242`, any future date and any security code.
+
+### On your own computer
+
+Stripe can't call `localhost`. To use payments locally, set up a tunnel with [ngrok](https://ngrok.com), which gives your computer a public address:
+
+1. Create a free ngrok account, install ngrok, and save your token with `ngrok config add-authtoken <your token>`.
+2. Run `ngrok http 8000`, and keep it running. It shows an address such as `https://your-name.ngrok-free.dev`.
+3. In the Stripe dashboard, add a webhook for `checkout.session.completed` and `payment_intent.succeeded`. Its address is the one from ngrok plus `/api/payments/webhook/`, with the slash at the end.
+4. Set `WEBHOOK_SECRET` to the signing secret of that webhook, and restart the backend.
+
+The ngrok address stays the same, so next time you only need step 2.
+
+Without a tunnel, you can [send the callback yourself](postman/README.md#stripe-callbacks) with Postman.
+
+### On a real server
+
+1. Put the site behind HTTPS, and set Django's `SECURE_PROXY_SSL_HEADER` so the links it builds start with `https://`.
+2. Set `STRIPE_SECRET_KEY` to the live key.
+3. In the Stripe dashboard, add a webhook for the same two events. Its address is `https://<your domain>/api/payments/webhook/`. Set `WEBHOOK_SECRET` to its signing secret.
+
+If the webhook doesn't answer, Stripe tries again for up to three days. You can also open the event in the Stripe dashboard and click **Resend**. Until it arrives, the student isn't enrolled, and can't pay again by mistake.
+
+Refunds are made in the Stripe dashboard. The student keeps the course until you delete their enrollment in Django admin.
 
 ## Common commands
 
@@ -174,6 +207,7 @@ The `worker` service runs the jobs in `api/tasks.py`, and `beat` starts them on 
 | Job | When | What |
 |-----|------|------|
 | `rotate_logs` | Sunday 03:00 UTC | Renames `logs/app.log` with the date and keeps the newest 8 |
+| `delete_old_notifications` | Sunday 04:00 UTC | Deletes the notifications stored for more than 7 days |
 
 ```bash
 # Run a job now
@@ -210,6 +244,8 @@ docker compose run --rm backend sh -c "python manage.py collectstatic --noinput"
 | `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_PORT` | SMTP for OTP emails |
 | `EMAIL_BACKEND` | Override mail backend (optional) |
 | `DEFAULT_FROM_EMAIL` | From address for system emails |
+| `STRIPE_SECRET_KEY` | Stripe's secret key, `sk_test_...` or `sk_live_...` |
+| `WEBHOOK_SECRET` | Signing secret of the Stripe webhook, `whsec_...` |
 
 ## Roles
 

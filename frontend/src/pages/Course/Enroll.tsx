@@ -23,7 +23,10 @@ function Enroll({ course, lessons, progress }: EnrollProps) {
   const location = useLocation()
   const enrolling = useMutation({
     mutationFn: () => enroll(course),
-    onSuccess: () => toast.success('You’re enrolled'),
+    onSuccess: () => {
+      // A paid course isn't theirs yet: the payment page is about to open
+      if (course.is_free) toast.success('You’re enrolled')
+    },
     onError: (error) => toast.error(apiMessage(error)),
   })
 
@@ -65,10 +68,9 @@ function Enroll({ course, lessons, progress }: EnrollProps) {
           <Button disabled={enrolling.isPending} onClick={() => enrolling.mutate()}>
             {enrolling.isPending ? 'Enrolling…' : 'Enroll'}
           </Button>
-          {/* shortcut: the backend's payment is a mock, so replace this when a real one is added */}
           {!course.is_free && (
             <p className={styles.muted}>
-              Payments aren’t set up yet, so you won’t be charged.
+              You’ll pay by card on Stripe’s secure page, then come back here.
             </p>
           )}
         </>

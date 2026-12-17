@@ -1,4 +1,7 @@
+from types import SimpleNamespace
+
 import pytest
+import stripe
 from django.core.cache import cache
 from rest_framework.test import APIClient
 
@@ -25,6 +28,42 @@ def reset_presence_backend():
 def temp_media_root(settings, tmp_path):
     # CI bind-mounts the project, so the container user cannot write to media/.
     settings.MEDIA_ROOT = tmp_path
+
+
+class FakeCheckouts:
+    """Remembers the checkouts that Stripe would have opened."""
+
+    def __init__(self):
+        self.opened = []
+
+    def create(self, params):
+        number = len(self.opened) + 1
+        checkout = SimpleNamespace(
+            id=f"cs_test_{number}",
+            url=f"https://checkout.stripe.com/{number}",
+            status="open",
+            payment_status="unpaid",
+            params=params,
+        )
+        self.opened.append(checkout)
+        return checkout
+
+    def retrieve(self, checkout_id):
+        for checkout in self.opened:
+            if checkout.id == checkout_id:
+                return checkout
+        raise stripe.InvalidRequestError("No such checkout.session", "id")
+
+    def expire(self, checkout_id):
+        self.retrieve(checkout_id).status = "expired"
+
+
+@pytest.fixture(autouse=True)
+def checkouts(monkeypatch):
+    # For every test: .env can hold a real key, and tests must not use that account
+    fake = FakeCheckouts()
+    monkeypatch.setattr("api.services.payment._checkouts", lambda: fake)
+    return fake
 
 
 @pytest.fixture

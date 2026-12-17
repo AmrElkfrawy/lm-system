@@ -34,7 +34,14 @@ export const useProgress = ({ id, is_enrolled }: CourseDetail) =>
 
 export async function enroll({ id, is_free }: Course) {
   try {
-    await api.post(`/courses/${id}/${is_free ? 'enroll' : 'purchase'}/`)
+    if (is_free) await api.post(`/courses/${id}/enroll/`)
+    else {
+      const { data } = await api.post<{ checkout_url: string }>(
+        `/courses/${id}/purchase/`,
+      )
+      // Stripe's payment page. It sends them back to the course after paying.
+      window.location.assign(data.checkout_url)
+    }
   } finally {
     // Also after an error, which can mean they enrolled in another tab
     await reload('courses')
@@ -63,6 +70,16 @@ export async function saveReview(
 
 export async function deleteReview(id: number) {
   await api.delete(`/reviews/${id}/`)
+  await reload('courses')
+}
+
+export async function addReviewReply(reviewId: number, body: string) {
+  await api.post(`/reviews/${reviewId}/replies/`, { body })
+  await reload('courses')
+}
+
+export async function deleteReviewReply(id: number) {
+  await api.delete(`/review-replies/${id}/`)
   await reload('courses')
 }
 

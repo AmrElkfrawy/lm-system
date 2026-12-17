@@ -11,11 +11,9 @@ class PaymentStatus(models.TextChoices):
 
 
 class Payment(models.Model):
-    """A payment record for a course purchase.
+    """A course purchase. It stays pending until Stripe says it was paid.
 
-    Currently a placeholder: the payments service auto-completes these using a
-    ``mock`` provider. A real gateway (e.g. Stripe) can populate/confirm these
-    without changing enrollment callers.
+    The oldest ones have the provider ``mock``: nobody was charged for those.
     """
 
     student = models.ForeignKey(
@@ -32,7 +30,9 @@ class Payment(models.Model):
     status = models.CharField(
         max_length=10, choices=PaymentStatus.choices, default=PaymentStatus.PENDING
     )
-    provider = models.CharField(max_length=50, default="mock")
+    provider = models.CharField(max_length=50, default="stripe")
+    # The Stripe page it can be paid on
+    checkout_id = models.CharField(max_length=255, blank=True)
     reference = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
