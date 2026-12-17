@@ -60,10 +60,11 @@ export const useCategories = () =>
     queryFn: () => get<Category[]>('/categories/'),
   })
 
-export const useCourse = (id: string) =>
+export const useCourse = (id: string, refetchInterval?: number) =>
   useQuery({
     queryKey: ['courses', id],
     queryFn: () => get<CourseDetail>(`/courses/${id}/`),
+    refetchInterval,
   })
 
 export const useReviews = (courseId: string) =>

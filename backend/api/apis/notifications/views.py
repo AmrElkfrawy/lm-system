@@ -19,6 +19,10 @@ class NotificationListView(APIView):
         ]
         return Response({"results": NotificationSerializer(visible, many=True).data})
 
+    def delete(self, request):
+        request.user.notifications.all().delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class NotificationReadView(APIView):
     """Mark a notification and all older ones as read.

@@ -8,6 +8,74 @@ A learning platform built with Django and React. Students take courses, teachers
 | `frontend/` | React, TypeScript and Vite app                                             | [README](frontend/README.md)                                    |
 | `nginx/`    | Production only: serves the app and uploads, and passes the rest to Django |                                                                 |
 
+## Architecture
+
+### Production
+
+Everything runs in Docker, and nginx is the only container open to the outside. The services are in [docker-compose.prod.yml](docker-compose.prod.yml).
+
+```mermaid
+flowchart TB
+    browser([Browser])
+    stripe([Stripe])
+    email([Email server])
+
+    subgraph docker [Docker]
+        web["<b>web</b><br/>nginx and the built React app"]
+        backend["<b>backend</b><br/>Django on Daphne, port 8000"]
+        worker["<b>worker</b><br/>Celery: runs background jobs"]
+        beat["<b>beat</b><br/>Celery Beat: schedules the jobs"]
+        redis[("<b>redis</b>")]
+        db[("<b>db</b><br/>PostgreSQL")]
+        files[/"<b>media</b> and <b>static</b> volumes<br/>uploads, admin CSS and scripts"/]
+    end
+
+    browser -->|"HTTP and WebSocket, port 8080"| web
+    stripe -->|"payment webhook"| web
+    web -->|"/api /media /admin /ws"| backend
+    web -->|"reads"| files
+    backend -->|"writes"| files
+    backend -->|"all data"| db
+    backend -->|"live messages, who is online"| redis
+    backend -->|"creates checkouts"| stripe
+    backend -->|"password reset codes"| email
+    beat -->|"adds jobs"| redis
+    redis -->|"hands out jobs"| worker
+    worker -->|"deletes old notifications"| db
+```
+
+What nginx does with each address:
+
+| Address                    | Answered by                                                       |
+| -------------------------- | ----------------------------------------------------------------- |
+| `/api/`, `/admin/`, `/ws/` | Django                                                            |
+| `/media/`                  | Django checks that the link is allowed, then nginx sends the file |
+| `/static/`                 | nginx, from the files Django collected at startup                 |
+| Everything else            | nginx, with the React app                                         |
+
+### Development
+
+There is no nginx. The Vite dev server runs on your computer and passes requests on to Django in Docker. The services are in [backend/docker-compose.yml](backend/docker-compose.yml).
+
+```mermaid
+flowchart LR
+    browser([Browser]) -->|"port 5173"| vite["<b>Vite</b><br/>React app"]
+    browser -->|"/admin, port 8000"| backend
+
+    subgraph docker [Docker]
+        backend["<b>backend</b><br/>Django runserver"]
+        worker["<b>worker</b> and <b>beat</b><br/>Celery"]
+        redis[("<b>redis</b>")]
+        db[("<b>db</b><br/>PostgreSQL")]
+    end
+
+    vite -->|"/api /media /ws"| backend
+    backend --> db
+    backend --> redis
+    worker <--> redis
+    worker --> db
+```
+
 ## Run it locally
 
 Backend, at `http://localhost:8000/api/`:

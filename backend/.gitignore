@@ -24,6 +24,8 @@ __pycache__/
 /static/
 /staticfiles/
 /uploads/
+/data seed/
+/seed.py
 
 sandbox/
 .cursor/

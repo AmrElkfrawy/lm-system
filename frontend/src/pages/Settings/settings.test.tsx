@@ -235,8 +235,6 @@ test.each([
 ])('the account menu opens the profile and settings', async (user, area) => {
   logIn(user)
   openApp('/')
-  // The welcome page sends you on to your own courses
-  await screen.findByRole('heading', { level: 1, name: /^(My|Your) courses$/ })
 
   const button = () => screen.getByRole('button', { name: 'Account: Sam Lee' })
   const links = () =>

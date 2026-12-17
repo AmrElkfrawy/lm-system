@@ -89,7 +89,8 @@ def start_checkout(student, course, build_url):
             ],
             "metadata": metadata,
             "payment_intent_data": {"metadata": metadata},
-            "success_url": course_page,
+            # The mark tells the page to wait until the webhook has enrolled them
+            "success_url": f"{course_page}?paid=1",
             "cancel_url": course_page,
         }
     )
