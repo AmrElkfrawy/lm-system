@@ -48,6 +48,7 @@ node_modules/
 media/*
 !media/default_avatar.png
 staticfiles/
+data seed/
 
 sandbox/
 project.pdf
