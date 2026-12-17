@@ -103,7 +103,7 @@ test('register checks the form, then shows API errors under their field', async 
 
   replies['/auth/register/'] = [201, session('teacher')]
   click('Create account')
-  await heading('Your courses')
+  await heading('Teach something new today.')
 })
 
 test('password reset goes from email to code to new password to login', async () => {

@@ -20,15 +20,17 @@ api.defaults.adapter = async (config) => ({
 const heading = { student: 'My courses', teacher: 'Your courses' }
 const notFound = 'This page doesn’t exist yet'
 const welcome = 'Learn something. Teach something.'
+const studentWelcome = 'Learn something new today.'
+const teacherWelcome = 'Teach something new today.'
 
 test.each<[Role | null, string, string]>([
   [null, '/', welcome],
   [null, '/my-courses', 'Log in'],
   [null, '/teach', 'Log in'],
-  ['student', '/', heading.student],
-  ['teacher', '/', heading.teacher],
+  ['student', '/', studentWelcome],
+  ['teacher', '/', teacherWelcome],
   ['admin', '/', welcome],
-  ['student', '/login', heading.student],
+  ['student', '/login', studentWelcome],
   ['student', '/my-courses', heading.student],
   ['student', '/teach', heading.student],
   ['teacher', '/teach', heading.teacher],
