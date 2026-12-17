@@ -46,6 +46,101 @@
   color: var(--text-muted);
 }
 
+.end {
+  display: grid;
+  gap: 4px;
+}
+
 .price {
   font-weight: 600;
+}
+
+/* The card on the Courses page, which lights up when someone points at it */
+.glow {
+  composes: card;
+  /* Keeps the light behind the text, but in front of the card's background */
+  isolation: isolate;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+
+.glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 15px;
+  background: radial-gradient(
+    circle at 50% 120%,
+    var(--glow-strong),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.glow:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow: 0 0 30px color-mix(in srgb, var(--glow-strong) 55%, transparent);
+}
+
+.glow:hover::before {
+  opacity: 0.4;
+}
+
+/* The cover. Without a photo, it is a small piece of the page background. */
+.glow > :first-child {
+  color: var(--accent);
+  background:
+    radial-gradient(circle at 12% 0%, var(--glow-strong), transparent 60%),
+    radial-gradient(circle at 95% 100%, var(--glow-alt), transparent 70%),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--surface);
+}
+
+.glow .title {
+  margin-top: 12px;
+  font-size: 1.1875rem;
+  letter-spacing: -0.01em;
+}
+
+.glow .title a {
+  transition: color 0.25s;
+}
+
+.glow:hover .title a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* Stays at the bottom of the card, so prices line up across a row */
+.glow .end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.glow > .meta {
+  margin-bottom: 12px;
+}
+
+.glow .price {
+  font-size: 1.0625rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .glow img {
+    transition: scale 0.5s;
+  }
+
+  .glow:hover img {
+    scale: 1.02;
+  }
 }
