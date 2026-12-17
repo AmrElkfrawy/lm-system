@@ -12,7 +12,8 @@ A learning platform built with Django and React. Students take courses, teachers
 
 ### Production
 
-Everything runs in Docker, and nginx is the only container open to the outside. The services are in [docker-compose.prod.yml](docker-compose.prod.yml).
+Everything runs in Docker, and nginx is the only container open to the outside. 
+The services are in [docker-compose.prod.yml](docker-compose.prod.yml).
 
 ```mermaid
 flowchart TB
@@ -55,7 +56,8 @@ What nginx does with each address:
 
 ### Development
 
-There is no nginx. The Vite dev server runs on your computer and passes requests on to Django in Docker. The services are in [backend/docker-compose.yml](backend/docker-compose.yml).
+There is no nginx. The Vite dev server runs on your computer and passes requests on to Django in Docker.
+The services are in [backend/docker-compose.yml](backend/docker-compose.yml).
 
 ```mermaid
 flowchart LR
