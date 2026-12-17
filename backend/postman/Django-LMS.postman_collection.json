@@ -33,7 +33,8 @@
     { "key": "category_id", "value": "1" },
     { "key": "interest_id", "value": "1" },
     { "key": "skill_id", "value": "1" },
-    { "key": "receiver_id", "value": "2" }
+    { "key": "receiver_id", "value": "2" },
+    { "key": "webhook_secret", "value": "" }
   ],
   "item": [
     {
@@ -686,7 +687,7 @@
               "request": {
                 "method": "POST",
                 "url": "{{base_url}}/api/courses/{{course_id}}/purchase/",
-                "description": "Student only. Returns checkout_url. Open it in a browser and pay with the test card 4242 4242 4242 4242. You end on a 404 page, because the course page is on the website, but the student is enrolled."
+                "description": "Student only. Returns checkout_url. Open it in a browser and pay with the test card 4242 4242 4242 4242. You end on a 404 page, because the course page is on the website. Stripe's callback enrolls the student: see Payments → Stripe Callback."
               }
             },
             {
@@ -1315,6 +1316,41 @@
             "url": "{{base_url}}/api/notifications/{{notification_id}}/read/",
             "description": "Marks this one and all your older ones as read."
           }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "Stripe Callback",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"object\": \"event\",\n  \"type\": \"checkout.session.completed\",\n  \"data\": {\n    \"object\": {\n      \"object\": \"checkout.session\",\n      \"payment_status\": \"paid\",\n      \"metadata\": {\n        \"payment_reference\": \"00000000-0000-0000-0000-000000000000\"\n      }\n    }\n  }\n}"
+            },
+            "url": "{{base_url}}/api/payments/webhook/",
+            "description": "Enrolls the student of a paid checkout. Stripe calls this, but it can't reach localhost. To send it yourself, replace the body with the callback from webhook.site, or only set payment_reference. First set webhook_secret to the WEBHOOK_SECRET in backend/.env."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Signs the body as Stripe does. Its own signature stops working after 5 minutes.",
+                  "const secret = pm.variables.get('webhook_secret');",
+                  "if (!secret) throw new Error('Set webhook_secret to the WEBHOOK_SECRET in backend/.env');",
+                  "const time = Math.floor(Date.now() / 1000);",
+                  "const signature = require('crypto-js').HmacSHA256(`${time}.${pm.request.body.raw}`, secret).toString();",
+                  "pm.request.headers.upsert({ key: 'Stripe-Signature', value: `t=${time},v1=${signature}` });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

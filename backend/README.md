@@ -100,32 +100,37 @@ See **[usage.md](usage.md)** for full documentation: every model, file structure
 | `/api/conversations/` | Messaging threads & messages |
 | `/api/presence/` | Online status & last seen |
 | `/api/notifications/` | Your notifications, and marking them as read |
-| `/api/payments/` | Stripe's webhook, and where students come back after paying |
+| `/api/payments/` | The webhook that Stripe calls after a payment |
 | `ws/chat/` | Real-time messages & delivery acks |
 | `ws/typing/{id}/` | Typing indicators |
 | `ws/presence/` | Live online/offline updates |
 
 ## Payments
 
-Students pay by card on Stripe's own page, so card details never reach this server. Set `STRIPE_SECRET_KEY` and `WEBHOOK_SECRET` in `.env`, then restart the backend.
+Students pay by card on Stripe's own page, so card details never reach this server. After a payment, Stripe calls `POST /api/payments/webhook/`, and only that call enrolls the student.
 
-To try it, buy a course on the website with the card `4242 4242 4242 4242`, any future date and any security code. Nobody is charged while the key starts with `sk_test_`.
+Set `STRIPE_SECRET_KEY` and `WEBHOOK_SECRET` in `.env`, then restart the backend. While the key starts with `sk_test_`, nobody is charged, and you pay with the card `4242 4242 4242 4242`, any future date and any security code.
 
-The student is enrolled as soon as one of these tells us that Stripe was paid:
+### On your own computer
 
-- **The student comes back.** Stripe sends them to `/api/payments/{reference}/return/`. This works on your own computer too.
-- **The webhook.** Stripe calls `/api/payments/webhook/`, even if the student closed the page. It can't reach `localhost`, but if its events go to webhook.site, this command passes them on:
+Stripe can't call `localhost`. To use payments locally, set up a tunnel with [ngrok](https://ngrok.com), which gives your computer a public address:
 
-  ```bash
-  npx @webhooksite/cli forward --token=<the id in your webhook.site address> \
-    --target=http://localhost:8000/api/payments/webhook/
-  ```
+1. Create a free ngrok account, install ngrok, and save your token with `ngrok config add-authtoken <your token>`.
+2. Run `ngrok http 8000`, and keep it running. It shows an address such as `https://your-name.ngrok-free.dev`.
+3. In the Stripe dashboard, add a webhook for `checkout.session.completed` and `payment_intent.succeeded`. Its address is the one from ngrok plus `/api/payments/webhook/`, with the slash at the end.
+4. Set `WEBHOOK_SECRET` to the signing secret of that webhook, and restart the backend.
 
-To take real payments:
+The ngrok address stays the same, so next time you only need step 2.
+
+Without a tunnel, you can [send the callback yourself](postman/README.md#stripe-callbacks) with Postman.
+
+### On a real server
 
 1. Put the site behind HTTPS, and set Django's `SECURE_PROXY_SSL_HEADER` so the links it builds start with `https://`.
 2. Set `STRIPE_SECRET_KEY` to the live key.
-3. In the Stripe dashboard, add a webhook for `checkout.session.completed` and `payment_intent.succeeded`. Its address is `https://<your domain>/api/payments/webhook/`, with the slash at the end. Set `WEBHOOK_SECRET` to its signing secret.
+3. In the Stripe dashboard, add a webhook for the same two events. Its address is `https://<your domain>/api/payments/webhook/`. Set `WEBHOOK_SECRET` to its signing secret.
+
+If the webhook doesn't answer, Stripe tries again for up to three days. You can also open the event in the Stripe dashboard and click **Resend**. Until it arrives, the student isn't enrolled, and can't pay again by mistake.
 
 Refunds are made in the Stripe dashboard. The student keeps the course until you delete their enrollment in Django admin.
 

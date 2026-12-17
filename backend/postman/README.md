@@ -36,6 +36,16 @@ Requests that read a course, section, lesson, review or comment send the token, 
 
 Update `receiver_id`, `user_id`, etc. manually in the environment as needed.
 
+## Stripe callbacks
+
+Stripe can't call `localhost`. Without a tunnel, send the callback of a test payment yourself:
+
+1. Set `webhook_secret` in the environment to the `WEBHOOK_SECRET` in `backend/.env`.
+2. Open **Payments → Stripe Callback**, and paste the callback from webhook.site as the body.
+3. Send it. The answer is `200`, and the student is enrolled.
+
+The request signs the body for you, because the server refuses callbacks without a valid signature. Copying the `Stripe-Signature` header from webhook.site only works for 5 minutes.
+
 ## WebSockets
 
 Use Postman's **WebSocket** tab (or another client):

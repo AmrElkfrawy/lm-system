@@ -1,8 +1,7 @@
 """Course payments, made on Stripe's own checkout page.
 
-A payment stays pending until Stripe says it was paid. The webhook tells us. We also ask
-when the student comes back from Stripe or clicks the button again, so a webhook that is
-late or lost can't leave them without the course, or make them pay twice.
+A payment stays pending until Stripe's webhook says it was paid. Only then is the student
+enrolled.
 """
 
 import logging
@@ -10,13 +9,16 @@ import logging
 import stripe
 from django.conf import settings
 from django.db import transaction
-from django.urls import reverse
 
 from api.models import Payment, PaymentStatus, User
 from api.selectors import is_enrolled
 from api.services.enrollment import AlreadyEnrolledError, enroll_student
 
 logger = logging.getLogger(__name__)
+
+
+class AlreadyPaidError(Exception):
+    """Raised when Stripe was paid, but its webhook hasn't arrived yet."""
 
 
 def _checkouts():
@@ -35,7 +37,8 @@ def _get_checkout(payment):
 def start_checkout(student, course, build_url):
     """Return the address of the Stripe page where the student pays.
 
-    Returns None if there is nothing to pay, because they already have the course.
+    Raises :class:`AlreadyEnrolledError` or :class:`AlreadyPaidError` if there is nothing
+    to pay.
     """
     # Clicks at the same time wait for each other here, so only one checkout stays open.
     # no_key: the webhook can still enroll this student in the meantime.
@@ -50,12 +53,12 @@ def start_checkout(student, course, build_url):
     # This has to come second. If the payment was completed a moment ago, so it isn't
     # found above, they are enrolled by now.
     if is_enrolled(student, course):
-        return None
+        raise AlreadyEnrolledError()
 
     checkout = payment and _get_checkout(payment)
     if checkout and checkout.payment_status == "paid":
-        confirm_payment(payment)
-        return None
+        # The webhook enrolls them. This only keeps them from paying twice.
+        raise AlreadyPaidError()
     if checkout and checkout.status == "open":
         # Only the new one can be paid, so nobody is charged twice
         _checkouts().expire(checkout.id)
@@ -64,6 +67,7 @@ def start_checkout(student, course, build_url):
     payment.amount = course.price
     # Both webhook events bring this back to us
     metadata = {"payment_reference": str(payment.reference)}
+    course_page = build_url(f"/courses/{course.id}")
     checkout = _checkouts().create(
         {
             "mode": "payment",
@@ -85,24 +89,13 @@ def start_checkout(student, course, build_url):
             ],
             "metadata": metadata,
             "payment_intent_data": {"metadata": metadata},
-            "success_url": build_url(
-                reverse("payment-return", args=[payment.reference])
-            ),
-            "cancel_url": build_url(f"/courses/{course.id}"),
+            "success_url": course_page,
+            "cancel_url": course_page,
         }
     )
     payment.checkout_id = checkout.id
     payment.save()
     return checkout.url
-
-
-def check_payment(payment):
-    """Ask Stripe about a payment, in case the webhook hasn't arrived yet."""
-    if payment.status != PaymentStatus.PENDING:
-        return
-    checkout = _get_checkout(payment)
-    if checkout and checkout.payment_status == "paid":
-        confirm_payment(payment)
 
 
 def handle_stripe_event(event):

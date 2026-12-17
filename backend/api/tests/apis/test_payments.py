@@ -30,10 +30,6 @@ def buy(student, course):
     return lambda: client.post(f"/api/courses/{course.id}/purchase/")
 
 
-def _come_back(payment):
-    return APIClient().get(f"/api/payments/{payment.reference}/return/")
-
-
 def _send_event(kind, about, secret=SECRET):
     body = json.dumps({"object": "event", "type": kind, "data": {"object": about}})
     signature = stripe.WebhookSignature.generate_signature_header(body, secret)
@@ -85,11 +81,8 @@ def test_buying_opens_a_checkout_and_does_not_enroll_yet(
         "unit_amount": 1999,
         "product_data": {"name": "Python"},
     }
-    site = "http://testserver"
-    assert checkout.params["cancel_url"] == f"{site}/courses/{course.id}"
-    assert checkout.params["success_url"] == (
-        f"{site}/api/payments/{payment.reference}/return/"
-    )
+    for url in ("success_url", "cancel_url"):
+        assert checkout.params[url] == f"http://testserver/courses/{course.id}"
 
 
 @pytest.mark.django_db
@@ -104,7 +97,6 @@ def test_both_events_together_enroll_once(
     assert Payment.objects.get().status == PaymentStatus.COMPLETED
 
     assert _send_event(*events[second]).status_code == 200
-    _come_back(Payment.objects.get())
     assert student.enrollments.count() == 1
     assert teacher.notifications.count() == 1
 
@@ -159,20 +151,6 @@ def test_forged_events_are_refused(buy, checkouts, student, settings):
 
 
 @pytest.mark.django_db
-def test_coming_back_enrolls_only_after_paying(buy, checkouts, student, course):
-    buy()
-    payment = Payment.objects.get()
-    response = _come_back(payment)
-    assert (response.status_code, response.url) == (302, f"/courses/{course.id}")
-    assert not student.enrollments.exists()
-
-    checkouts.opened[0].payment_status = "paid"
-    response = _come_back(payment)
-    assert (response.status_code, response.url) == (302, f"/courses/{course.id}")
-    assert student.enrollments.get().course == course
-
-
-@pytest.mark.django_db
 def test_a_new_click_replaces_the_open_checkout(buy, checkouts, course):
     buy()
     course.price = Decimal("5.00")
@@ -188,11 +166,17 @@ def test_a_new_click_replaces_the_open_checkout(buy, checkouts, course):
 @pytest.mark.django_db
 def test_nobody_pays_twice(buy, checkouts, student, course):
     buy()
-    # They paid, but neither the webhook nor the student got back to us
-    checkouts.opened[0].payment_status = "paid"
-    for _ in range(2):
-        assert buy().status_code == 409
+    [checkout] = checkouts.opened
+    # They click again after paying, before the webhook arrives
+    checkout.payment_status = "paid"
+    response = buy()
+    assert response.status_code == 409
+    assert "already paid" in response.data["detail"]
     assert len(checkouts.opened) == 1
+    # Only the webhook enrolls them
+    assert not student.enrollments.exists()
+
+    _send_event(*_events(checkout)[0])
     assert student.enrollments.get().course == course
 
 
@@ -213,14 +197,10 @@ def test_a_checkout_made_with_other_keys_is_replaced(buy, checkouts, student, co
 
 
 @pytest.mark.django_db
-def test_stripe_being_down_is_reported(buy, checkouts, student, monkeypatch):
+def test_stripe_being_down_is_reported(buy, checkouts, monkeypatch):
     def fail(*args):
         raise stripe.APIConnectionError("No connection")
 
-    buy()
-    for method in ("create", "retrieve"):
-        monkeypatch.setattr(checkouts, method, fail)
+    monkeypatch.setattr(checkouts, "create", fail)
     assert buy().status_code == 503
-    # They still land on the course page, and the webhook can enroll them
-    assert _come_back(Payment.objects.get()).status_code == 302
-    assert not student.enrollments.exists()
+    assert not Payment.objects.exists()

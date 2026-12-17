@@ -75,7 +75,7 @@ Celery tasks live in `api/tasks.py`, and `CELERY_BEAT_SCHEDULE` in the settings 
 
 ### Payments
 
-`services/payment.py` opens a Stripe checkout, and the student pays on Stripe's page. The payment stays pending until Stripe says it was paid. Three things can tell us: the webhook, the student coming back, or a new click on the button. They all end in `confirm_payment`, which enrolls the student once, however often it runs.
+`services/payment.py` opens a Stripe checkout, and the student pays on Stripe's page. The payment stays pending until Stripe's webhook says it was paid, and only the webhook enrolls the student. `confirm_payment` does that once, however often it runs. `start_checkout` also looks at the previous checkout, but only so nobody pays twice.
 
 `enroll_student` doesn't check for a payment, so only call it for a free course or after one. Tests never reach Stripe: the `checkouts` fixture in `api/tests/conftest.py` stands in for it.
 

@@ -62,6 +62,7 @@ from api.selectors import (
 )
 from api.services import (
     AlreadyEnrolledError,
+    AlreadyPaidError,
     enroll_student,
     mark_lesson_complete,
     mark_lesson_incomplete,
@@ -247,7 +248,7 @@ class CourseEnrollView(RequestLoggingMixin, APIView):
 
 
 class CoursePurchaseView(RequestLoggingMixin, APIView):
-    """Open a Stripe checkout. The student is enrolled once it is paid."""
+    """Open a Stripe checkout. The webhook enrolls the student once it is paid."""
 
     permission_classes = [IsStudent]
 
@@ -267,16 +268,24 @@ class CoursePurchaseView(RequestLoggingMixin, APIView):
             checkout_url = start_checkout(
                 request.user, course, request.build_absolute_uri
             )
+        except AlreadyEnrolledError:
+            return Response(
+                {"detail": "Already enrolled in this course."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        except AlreadyPaidError:
+            return Response(
+                {
+                    "detail": "You already paid for this course. "
+                    "It opens when Stripe confirms the payment."
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
         except stripe.StripeError:
             logger.exception("Could not open a checkout for course %s", course.id)
             return Response(
                 {"detail": "Payments are not available right now. Try again later."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        if checkout_url is None:
-            return Response(
-                {"detail": "Already enrolled in this course."},
-                status=status.HTTP_409_CONFLICT,
             )
         return Response({"checkout_url": checkout_url}, status=status.HTTP_201_CREATED)
 

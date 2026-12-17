@@ -87,7 +87,7 @@ django-lms/
 │   │   ├── courses/      # Catalog, enrollment, lessons, reviews, comments
 │   │   ├── messaging/    # Chat, conversations, messages, presence REST
 │   │   ├── notifications/ # Your own notifications
-│   │   └── payments/     # Stripe webhook, and the way back after paying
+│   │   └── payments/     # Stripe webhook
 │   │
 │   ├── consumers/        # WebSocket
 │   │   ├── chat.py       # ChatConsumer, TypingConsumer, PresenceConsumer
@@ -215,7 +215,7 @@ Links `student` + `course`. Unique together.
 #### `Payment`
 Record of a course purchase (amount, status, provider, UUID reference, and the Stripe checkout where it can be paid).
 
-**Why:** It stays `pending` until Stripe says it was paid. Only then is the student enrolled, and only once, however many times Stripe tells us.
+**Why:** It stays `pending` until Stripe's webhook says it was paid. Only then is the student enrolled, and only once, however often Stripe calls.
 
 #### `LessonProgress`
 Per-student, per-lesson completion flag and `completed_at`.
@@ -325,7 +325,7 @@ flowchart TD
     B -->|Paid| D[POST /courses/id/purchase/]
     C --> E[Enrollment created]
     D --> F[Student pays on the Stripe page]
-    F -->|Webhook, or coming back| E
+    F -->|Stripe calls the webhook| E
     E --> G[GET /lessons/id/ - content if enrolled or free preview]
     G --> H[POST /lessons/id/complete/]
     H --> I[GET /courses/id/progress/]
@@ -529,9 +529,9 @@ thumbnail=<file>
 | POST | `/courses/{id}/enroll/` | Required | Student | Enroll in a free course |
 | POST | `/courses/{id}/purchase/` | Required | Student | Open a Stripe checkout for a paid course |
 
-**Why two endpoints?** Clear intent: free enroll vs paid purchase. Each returns 400 for the other kind of course, and 409 if the student already has it.
+**Why two endpoints?** Clear intent: free enroll vs paid purchase. Each returns 400 for the other kind of course, and 409 if the student already has it or has paid for it.
 
-Enroll returns `{enrollment}`. Purchase returns `{"checkout_url": "https://checkout.stripe.com/..."}`. Send the browser there, and the student is enrolled once they have paid. Calling it again closes the previous checkout, so nobody can pay twice. It returns 503 when Stripe can't be reached or the keys are wrong.
+Enroll returns `{enrollment}`. Purchase returns `{"checkout_url": "https://checkout.stripe.com/..."}`. Send the browser there. After the payment, Stripe sends it back to `/courses/{id}` on the website, and calls the webhook, which enrolls the student. Calling it again closes the previous checkout, so nobody can pay twice. It returns 503 when Stripe can't be reached or the keys are wrong.
 
 #### Progress
 
@@ -711,12 +711,11 @@ Supported attachments: images (≤5 MB), PDF (≤10 MB), Word doc/docx (≤10 MB
 
 ### Payments — `/api/payments/`
 
-Stripe uses these, not your client. See [README.md](README.md#payments) for the setup.
+Stripe calls this, not your client. See [README.md](README.md#payments) for the setup, also on your own computer.
 
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
 | POST | `/webhook/` | `Stripe-Signature` header | Stripe | Enroll the student after `checkout.session.completed` or `payment_intent.succeeded` |
-| GET | `/{reference}/return/` | Public | The student's browser | Ask Stripe whether it was paid, enroll the student if so, and redirect to `/courses/{id}` on the website |
 
 ---
 
