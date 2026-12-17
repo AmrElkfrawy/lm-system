@@ -81,8 +81,9 @@ def test_buying_opens_a_checkout_and_does_not_enroll_yet(
         "unit_amount": 1999,
         "product_data": {"name": "Python"},
     }
-    for url in ("success_url", "cancel_url"):
-        assert checkout.params[url] == f"http://testserver/courses/{course.id}"
+    course_page = f"http://testserver/courses/{course.id}"
+    assert checkout.params["success_url"] == f"{course_page}?paid=1"
+    assert checkout.params["cancel_url"] == course_page
 
 
 @pytest.mark.django_db

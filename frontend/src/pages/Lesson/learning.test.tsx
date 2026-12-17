@@ -140,6 +140,17 @@ test('enrolling in a paid course opens the payment page', async () => {
   expect(writes).toEqual([['post', '/courses/7/purchase/']])
 })
 
+test('after paying, the course opens once the payment is confirmed', async () => {
+  isEnrolled = false
+  openApp('/courses/7?paid=1')
+  await screen.findByText('Confirming your payment…')
+  expect(screen.queryByRole('button', { name: 'Enroll' })).toBeNull()
+
+  isEnrolled = true
+  await screen.findByRole('link', { name: 'Start learning' }, { timeout: 4000 })
+  expect(screen.queryByText('Confirming your payment…')).toBeNull()
+})
+
 test('enrolling in a free course opens the lessons', async () => {
   isEnrolled = false
   isFree = true

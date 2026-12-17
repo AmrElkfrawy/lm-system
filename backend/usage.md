@@ -531,7 +531,7 @@ thumbnail=<file>
 
 **Why two endpoints?** Clear intent: free enroll vs paid purchase. Each returns 400 for the other kind of course, and 409 if the student already has it or has paid for it.
 
-Enroll returns `{enrollment}`. Purchase returns `{"checkout_url": "https://checkout.stripe.com/..."}`. Send the browser there. After the payment, Stripe sends it back to `/courses/{id}` on the website, and calls the webhook, which enrolls the student. Calling it again closes the previous checkout, so nobody can pay twice. It returns 503 when Stripe can't be reached or the keys are wrong.
+Enroll returns `{enrollment}`. Purchase returns `{"checkout_url": "https://checkout.stripe.com/..."}`. Send the browser there. After the payment, Stripe sends it back to `/courses/{id}?paid=1` on the website, and calls the webhook, which enrolls the student. Until then, the page says that the payment is being confirmed. Calling it again closes the previous checkout, so nobody can pay twice. It returns 503 when Stripe can't be reached or the keys are wrong.
 
 #### Progress
 
@@ -685,6 +685,7 @@ Supported attachments: images (≤5 MB), PDF (≤10 MB), Word doc/docx (≤10 MB
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
 | GET | `/notifications/` | Required | Your newest 50, newest first |
+| DELETE | `/notifications/` | Required | Delete all of yours |
 | POST | `/notifications/{id}/read/` | Required | Mark this one and all your older ones as read |
 
 **Response:**
