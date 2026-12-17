@@ -185,5 +185,15 @@ def test_notifications_about_a_draft_are_hidden_from_students(teacher, student):
 
 
 @pytest.mark.django_db
+def test_clearing_only_removes_your_own(teacher, student):
+    for user in (teacher, student):
+        NotificationFactory(recipient=user)
+    assert _request(None, "delete", "/api/notifications/").status_code == 401
+    assert _request(teacher, "delete", "/api/notifications/").status_code == 204
+    assert _inbox(teacher) == []
+    assert len(_inbox(student)) == 1
+
+
+@pytest.mark.django_db
 def test_notifications_need_a_login():
     assert _request(None, "get", "/api/notifications/").status_code == 401

@@ -1316,6 +1316,14 @@
             "url": "{{base_url}}/api/notifications/{{notification_id}}/read/",
             "description": "Marks this one and all your older ones as read."
           }
+        },
+        {
+          "name": "Clear Notifications",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/notifications/",
+            "description": "Deletes all your notifications."
+          }
         }
       ]
     },

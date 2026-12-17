@@ -99,7 +99,7 @@ See **[usage.md](usage.md)** for full documentation: every model, file structure
 | `/api/chat-requests/` | Start a conversation with another user |
 | `/api/conversations/` | Messaging threads & messages |
 | `/api/presence/` | Online status & last seen |
-| `/api/notifications/` | Your notifications, and marking them as read |
+| `/api/notifications/` | Your notifications: list, mark as read, delete |
 | `/api/payments/` | The webhook that Stripe calls after a payment |
 | `ws/chat/` | Real-time messages & delivery acks |
 | `ws/typing/{id}/` | Typing indicators |
