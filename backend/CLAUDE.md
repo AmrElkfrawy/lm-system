@@ -30,7 +30,7 @@ CI (`.github/workflows/checks.yml`) runs pytest and `black --check` on pushes th
 
 Everything domain-related lives in the single `api` app, split by layer:
 
-- `apis/<domain>/` (`auth`, `admin`, `courses`, `messaging`): views, serializers, URLs.
+- `apis/<domain>/` (`auth`, `admin`, `courses`, `messaging`, `notifications`): views, serializers, URLs.
 - `selectors/`: read queries. `services/`: writes, transactions, domain rules, broadcasts.
 - `consumers/` + `routing.py`: WebSocket handlers, sitting on the same services and selectors.
 - `models/`: one file per entity, re-exported from `models/__init__.py`. Import from `api.models`.
@@ -60,6 +60,10 @@ The layering is the intent but not uniform: many course views query the ORM and 
 - Channel-layer event types map to consumer methods by name (`chat.message.new` → `chat_message_new`). Every consumer in a group needs a handler for each event type sent to that group. `ChatConsumer` uses `conversation_{id}` and `TypingConsumer` uses `typing_{id}`, so neither gets the other's events.
 - `ChatConsumer` and `PresenceConsumer` join their groups at connect time only, so conversations created later are picked up on reconnect.
 - Presence is hybrid: a ref-counted connection count in Redis for online state, `UserPresence.last_seen` in PostgreSQL.
+
+### Notifications
+
+`services/notifications.py` decides who is told about what. Call its `notify_*` functions after saving something others should hear about. Clients poll for them, so nothing goes through the channel layer.
 
 ### Background jobs
 

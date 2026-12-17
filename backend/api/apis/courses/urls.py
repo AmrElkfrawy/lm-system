@@ -17,6 +17,8 @@ from api.apis.courses.views import (
     MyCoursesView,
     PublicProfileView,
     ReviewDetailView,
+    ReviewRepliesView,
+    ReviewReplyDetailView,
     SectionDetailView,
     SectionLessonsView,
     TeachingCoursesView,
@@ -81,5 +83,15 @@ urlpatterns = [
     ),
     # Reviews (flat) & Comments (flat)
     path("reviews/<int:pk>/", ReviewDetailView.as_view(), name="review-detail"),
+    path(
+        "reviews/<int:pk>/replies/",
+        ReviewRepliesView.as_view(),
+        name="review-replies",
+    ),
+    path(
+        "review-replies/<int:pk>/",
+        ReviewReplyDetailView.as_view(),
+        name="review-reply-detail",
+    ),
     path("comments/<int:pk>/", CommentDetailView.as_view(), name="comment-detail"),
 ]

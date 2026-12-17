@@ -1,10 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { showApiErrors } from '../../api/formErrors'
-import Button from '../../components/Button/Button'
-import TextAreaField from '../../components/TextAreaField/TextAreaField'
-import styles from './Lesson.module.css'
+import { showApiErrors } from '../../../api/formErrors'
+import Button from '../../../components/Button/Button'
+import TextAreaField from '../../../components/TextAreaField/TextAreaField'
+import styles from './CommentForm.module.css'
 
 const schema = z.object({ body: z.string().trim().min(1, 'Write something first.') })
 

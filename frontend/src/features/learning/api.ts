@@ -66,6 +66,16 @@ export async function deleteReview(id: number) {
   await reload('courses')
 }
 
+export async function addReviewReply(reviewId: number, body: string) {
+  await api.post(`/reviews/${reviewId}/replies/`, { body })
+  await reload('courses')
+}
+
+export async function deleteReviewReply(id: number) {
+  await api.delete(`/review-replies/${id}/`)
+  await reload('courses')
+}
+
 export const useComments = (lessonId: number) =>
   useQuery({
     queryKey: ['comments', lessonId],

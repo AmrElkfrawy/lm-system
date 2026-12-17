@@ -5,12 +5,17 @@ import toast from 'react-hot-toast'
 import { apiMessage } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
 import Message from '../../components/Message/Message'
-import { formatDate } from '../../features/courses/format'
+import { formatDate, formatName } from '../../features/courses/format'
 import { useReviews } from '../../features/courses/queries'
-import { deleteReview } from '../../features/learning/api'
+import {
+  addReviewReply,
+  deleteReview,
+  deleteReviewReply,
+} from '../../features/learning/api'
+import CommentForm from '../../features/learning/CommentForm/CommentForm'
 import PersonLink from '../../features/profile/PersonLink'
 import { useAppSelector } from '../../store/store'
-import type { CourseDetail, Review } from '../../types/course'
+import type { CourseDetail, Review, ReviewReply } from '../../types/course'
 import styles from './Course.module.css'
 import ReviewForm from './ReviewForm'
 
@@ -39,11 +44,7 @@ function Reviews({ course }: { course: CourseDetail }) {
       <ul className={styles.reviews}>
         {reviews.map((review) => (
           <li key={review.id}>
-            <ReviewItem
-              courseId={course.id}
-              review={review}
-              isOwn={review.student.id === userId}
-            />
+            <ReviewItem course={course} review={review} userId={userId} />
           </li>
         ))}
       </ul>
@@ -51,23 +52,21 @@ function Reviews({ course }: { course: CourseDetail }) {
   )
 }
 
-type ReviewItemProps = { courseId: number; review: Review; isOwn: boolean }
+type ReviewItemProps = { course: CourseDetail; review: Review; userId?: number }
 
-function ReviewItem({ courseId, review, isOwn }: ReviewItemProps) {
-  const [isEditing, setIsEditing] = useState(false)
+function ReviewItem({ course, review, userId }: ReviewItemProps) {
+  const [open, setOpen] = useState<'edit' | 'reply' | null>(null)
   const deleting = useMutation({
     mutationFn: () => deleteReview(review.id),
     onError: (error) => toast.error(apiMessage(error)),
   })
+  const name = formatName(review.student)
+  const isOwn = review.student.id === userId
+  const isTeacher = course.teacher.id === userId
+  const close = () => setOpen(null)
 
-  if (isEditing)
-    return (
-      <ReviewForm
-        courseId={courseId}
-        review={review}
-        onClose={() => setIsEditing(false)}
-      />
-    )
+  if (open === 'edit')
+    return <ReviewForm courseId={course.id} review={review} onClose={close} />
 
   return (
     <div className={styles.review}>
@@ -89,29 +88,96 @@ function ReviewItem({ courseId, review, isOwn }: ReviewItemProps) {
           {formatDate(review.created_at)}
         </p>
         {review.comment && <p className={styles.description}>{review.comment}</p>}
-        {isOwn && (
-          <div className={styles.actions}>
+        <div className={styles.actions}>
+          {(course.is_enrolled || isTeacher) && (
             <Button
               variant="quiet"
-              aria-label="Edit your review"
-              onClick={() => setIsEditing(true)}
+              aria-label={`Reply to ${name}`}
+              onClick={() => setOpen('reply')}
             >
-              Edit
+              Reply
             </Button>
-            <Button
-              variant="quiet"
-              aria-label="Delete your review"
-              disabled={deleting.isPending}
-              onClick={() => {
-                if (window.confirm('Delete your review?')) deleting.mutate()
-              }}
-            >
-              Delete
-            </Button>
-          </div>
+          )}
+          {isOwn && (
+            <>
+              <Button
+                variant="quiet"
+                aria-label="Edit your review"
+                onClick={() => setOpen('edit')}
+              >
+                Edit
+              </Button>
+              <Button
+                variant="quiet"
+                aria-label="Delete your review"
+                disabled={deleting.isPending}
+                onClick={() => {
+                  if (window.confirm('Delete your review?')) deleting.mutate()
+                }}
+              >
+                Delete
+              </Button>
+            </>
+          )}
+        </div>
+        {open === 'reply' && (
+          <CommentForm
+            label={`Reply to ${name}`}
+            submitLabel="Post reply"
+            onSave={async (body) => {
+              await addReviewReply(review.id, body)
+              close()
+            }}
+            onCancel={close}
+          />
+        )}
+        {review.replies.length > 0 && (
+          <ul className={styles.replies}>
+            {review.replies.map((reply) => (
+              <li key={reply.id}>
+                <ReplyItem
+                  reply={reply}
+                  canDelete={isTeacher || reply.author.id === userId}
+                />
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </div>
+  )
+}
+
+type ReplyItemProps = { reply: ReviewReply; canDelete: boolean }
+
+function ReplyItem({ reply, canDelete }: ReplyItemProps) {
+  const deleting = useMutation({
+    mutationFn: () => deleteReviewReply(reply.id),
+    onError: (error) => toast.error(apiMessage(error)),
+  })
+
+  return (
+    <>
+      <p className={styles.name}>
+        <PersonLink person={reply.author} />
+        <span className={styles.date}>{formatDate(reply.created_at)}</span>
+      </p>
+      <p className={styles.description}>{reply.body}</p>
+      {canDelete && (
+        <div className={styles.actions}>
+          <Button
+            variant="quiet"
+            aria-label={`Delete reply by ${formatName(reply.author)}`}
+            disabled={deleting.isPending}
+            onClick={() => {
+              if (window.confirm('Delete this reply?')) deleting.mutate()
+            }}
+          >
+            Delete
+          </Button>
+        </div>
+      )}
+    </>
   )
 }
 

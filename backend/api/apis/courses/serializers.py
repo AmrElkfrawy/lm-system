@@ -9,6 +9,7 @@ from api.models import (
     LessonContentType,
     Payment,
     Review,
+    ReviewReply,
     Section,
 )
 from api.selectors import get_next_order, get_profile_courses, get_profile_for_user
@@ -263,8 +264,20 @@ class CourseWriteSerializer(serializers.ModelSerializer):
         return _validate_size(value, MAX_THUMBNAIL_SIZE, "Thumbnail")
 
 
+class ReviewReplySerializer(serializers.ModelSerializer):
+    author = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ReviewReply
+        fields = ["id", "author", "body", "created_at"]
+
+    def get_author(self, obj):
+        return _user_mini(obj.author)
+
+
 class ReviewSerializer(serializers.ModelSerializer):
     student = serializers.SerializerMethodField()
+    replies = ReviewReplySerializer(many=True, read_only=True)
 
     class Meta:
         model = Review
@@ -274,6 +287,7 @@ class ReviewSerializer(serializers.ModelSerializer):
             "student",
             "rating",
             "comment",
+            "replies",
             "created_at",
             "updated_at",
         ]

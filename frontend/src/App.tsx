@@ -23,6 +23,7 @@ const Preferences = lazy(() => import('./pages/Settings/Preferences'))
 const Deactivate = lazy(() => import('./pages/Settings/Deactivate'))
 const UserProfile = lazy(() => import('./pages/UserProfile/UserProfile'))
 const Messages = lazy(() => import('./pages/Messages/Messages'))
+const Notifications = lazy(() => import('./pages/Notifications/Notifications'))
 const Dashboard = lazy(() => import('./pages/teacher/Dashboard/Dashboard'))
 const NewCourse = lazy(() => import('./pages/teacher/NewCourse/NewCourse'))
 const EditCourse = lazy(() => import('./pages/teacher/EditCourse/EditCourse'))
@@ -36,6 +37,7 @@ const accountRoutes = (
       <Route path="deactivate" element={<Deactivate />} />
     </Route>
     <Route path="settings" element={<Preferences />} />
+    <Route path="notifications" element={<Notifications />} />
   </>
 )
 

@@ -1,6 +1,7 @@
 from django.db import IntegrityError, transaction
 
 from api.models import Enrollment
+from api.services.notifications import notify_enrollment
 from api.services.payment import create_payment
 
 
@@ -31,4 +32,5 @@ def enroll_student(student, course):
         # the unique (student, course) constraint fired. Surface it as a clean
         # conflict instead of a 500, and roll back any payment created above.
         raise AlreadyEnrolledError() from exc
+    notify_enrollment(enrollment)
     return enrollment, payment

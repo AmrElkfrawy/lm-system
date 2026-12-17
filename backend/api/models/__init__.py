@@ -8,11 +8,13 @@ from .interest import Interest
 from .lesson import Lesson, LessonContentType
 from .message import Message, MessageAttachmentType
 from .message_receipt import MessageReceipt
+from .notification import Notification, NotificationKind
 from .password_reset import PasswordResetCode
 from .payment import Payment, PaymentStatus
 from .profile import EducationLevel, StudentProfile, TeacherProfile
 from .progress import LessonProgress
 from .review import Review
+from .review_reply import ReviewReply
 from .section import Section
 from .skill import Skill
 from .user import Role, User
@@ -36,10 +38,13 @@ __all__ = [
     "Message",
     "MessageAttachmentType",
     "MessageReceipt",
+    "Notification",
+    "NotificationKind",
     "PasswordResetCode",
     "Payment",
     "PaymentStatus",
     "Review",
+    "ReviewReply",
     "Role",
     "Section",
     "Skill",

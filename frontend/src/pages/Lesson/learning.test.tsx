@@ -204,6 +204,15 @@ test('an unknown lesson shows the missing page', async () => {
   await screen.findByRole('heading', { name: 'This page doesn’t exist yet' })
 })
 
+const review = (person: typeof sam): Review => ({
+  id: 5,
+  student: { ...person, avatar: '/a.png' },
+  rating: 4,
+  comment: 'Clear.',
+  replies: [],
+  created_at,
+})
+
 test('a review needs a rating, and each student writes one', async () => {
   openApp('/courses/7')
   await type('Your review (optional)', 'Clear.')
@@ -212,7 +221,7 @@ test('a review needs a rating, and each student writes one', async () => {
   expect(writes).toHaveLength(0)
 
   onWrite = () => {
-    reviews = [{ id: 5, student: { ...sam, avatar: '/a.png' }, rating: 4, comment: 'Clear.', created_at }]
+    reviews = [review(sam)]
   }
   fireEvent.click(screen.getByRole('radio', { name: '4 stars' }))
   await click('Post review')
@@ -237,6 +246,53 @@ test('a review needs a rating, and each student writes one', async () => {
     ['patch', '/reviews/5/', { rating: '5', comment: 'Clear.' }],
     ['delete', '/reviews/5/'],
   ])
+})
+
+test('students can answer a review and take their reply back', async () => {
+  reviews = [review(nour)]
+  openApp('/courses/7')
+  await click('Reply to Nour Student')
+  await type('Reply to Nour Student', ' Agreed ')
+  onWrite = () => {
+    const replies = [
+      { id: 8, author: sam, body: 'Agreed', created_at },
+      { id: 9, author: teacher, body: 'Thank you', created_at },
+    ]
+    reviews = [{ ...review(nour), replies }]
+  }
+  await click('Post reply')
+  await screen.findByText('Agreed')
+  expect(screen.queryByRole('button', { name: 'Post reply' })).toBeNull()
+  expect(
+    screen.queryByRole('button', { name: 'Delete reply by Tara Teacher' }),
+  ).toBeNull()
+
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  await click('Delete reply by Sam Student')
+  expect(confirm).toHaveBeenCalledWith('Delete this reply?')
+  confirm.mockReturnValue(true)
+  await click('Delete reply by Sam Student')
+  await waitFor(() => expect(writes).toHaveLength(2))
+  expect(writes).toEqual([
+    ['post', '/reviews/5/replies/', { body: 'Agreed' }],
+    ['delete', '/review-replies/8/'],
+  ])
+})
+
+test('the teacher can answer a review and remove any reply, others only read', async () => {
+  isEnrolled = false
+  const replies = [{ id: 8, author: sam, body: 'Agreed', created_at }]
+  reviews = [{ ...review(nour), replies }]
+  logIn(teacher, 'teacher')
+  openApp('/courses/7')
+  await screen.findByRole('button', { name: 'Reply to Nour Student' })
+  screen.getByRole('button', { name: 'Delete reply by Sam Student' })
+  cleanup()
+
+  store.dispatch(sessionChanged(null))
+  openApp('/courses/7')
+  await screen.findByText('Agreed')
+  expect(screen.queryByRole('button', { name: /Reply to|Delete reply/ })).toBeNull()
 })
 
 const comment = (id: number, author: typeof sam, body: string): Comment => ({

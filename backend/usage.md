@@ -53,7 +53,7 @@ Real-time messaging adds **consumers** (`api/consumers/`) on top of services, us
 django-lms/
 ├── config/
 │   ├── settings.py       # Django + DRF + JWT + Redis + email config
-│   ├── urls.py           # Root URL includes: auth, admin, courses, messaging
+│   ├── urls.py           # Root URL includes: auth, admin, courses, messaging, notifications
 │   ├── celery.py         # Celery app for background jobs
 │   ├── asgi.py           # HTTP + WebSocket (Channels + JWT middleware)
 │   ├── media.py          # Signed links to private uploads, and the view that checks them
@@ -78,19 +78,21 @@ django-lms/
 │   │   ├── payment.py    # Mock payment provider (Stripe-ready seam)
 │   │   ├── progress.py   # mark_lesson_complete / incomplete
 │   │   ├── messaging.py  # Chat requests, messages, receipts, broadcasts
+│   │   ├── notifications.py # Who is told about what
 │   │   └── presence.py   # Redis-backed online state + DB last_seen
 │   │
 │   ├── apis/             # REST endpoints grouped by domain
 │   │   ├── auth/         # Register, login, me, password, avatar
 │   │   ├── admin/        # Admin-only ViewSets
 │   │   ├── courses/      # Catalog, enrollment, lessons, reviews, comments
-│   │   └── messaging/    # Chat, conversations, messages, presence REST
+│   │   ├── messaging/    # Chat, conversations, messages, presence REST
+│   │   └── notifications/ # Your own notifications
 │   │
 │   ├── consumers/        # WebSocket
 │   │   ├── chat.py       # ChatConsumer, TypingConsumer, PresenceConsumer
 │   │   └── middleware.py # JWT auth from query string or subprotocol
 │   │
-│   ├── tasks.py          # Background jobs, such as rotating the logs every week
+│   ├── tasks.py          # Weekly jobs: rotate the logs, delete old notifications
 │   ├── routing.py        # WebSocket URL patterns
 │   ├── permissions.py    # IsStudent, IsCourseOwner, IsEnrolledOrPreview, etc.
 │   ├── authentication.py # JWT invalidation after password change
@@ -228,10 +230,20 @@ One review per student per course (rating 1–5, optional comment).
 
 **Why:** Trust signal on catalog; `average_rating` annotated on course list.
 
+#### `ReviewReply`
+An answer under a review. Replies can be deleted, but not edited or answered.
+
+**Why:** Lets the teacher thank a student or clear something up where everyone can read it.
+
 #### `Comment`
 Lesson discussion with optional `parent` for **one level** of replies.
 
 **Why:** Q&A on lessons without infinite nesting complexity.
+
+#### `Notification`
+Tells a `recipient` what an `actor` did (`kind`) in a `course`, and in which `lesson` if there is one. [Who is notified](#7-notifications) lists every case.
+
+**Why:** Teachers and students don't have to look through their courses for news.
 
 ---
 
@@ -329,6 +341,7 @@ flowchart TD
 2. Anyone can **read** reviews and lesson comments (public GET)
 3. Only enrolled students (or teacher/admin) can **post** comments
 4. Author edits own comment; author or course teacher deletes
+5. The same people can reply to a review; author or course teacher deletes the reply
 
 ### 5. Messaging (chat request → conversation)
 
@@ -362,6 +375,21 @@ sequenceDiagram
 2. Partners in shared conversations receive `presence.update`
 3. Disconnect → offline + `last_seen` saved to DB
 4. REST fallback: `GET /presence/online/`, `GET /presence/users/{id}/last-seen/`
+
+### 7. Notifications
+
+| What happens | Who is notified | `kind` |
+|--------------|-----------------|--------|
+| A student enrolls in a course, free or paid | The teacher | `enrollment` |
+| A student posts a review | The teacher | `review` |
+| Someone comments on a lesson, or replies to a comment or review | The teacher | `comment` |
+| Someone replies to a comment | Its author | `comment_reply` |
+| Someone replies to a review | Its author | `review_reply` |
+
+- Nobody is notified about what they did themselves. A reply to the teacher's own comment is only a `comment_reply`.
+- Students don't see notifications about a course while it is a draft.
+- Nothing is pushed over WebSocket. Clients ask for the list now and then (the website does every 30 seconds).
+- A job deletes the ones stored for more than 7 days, read or not. It runs on Sunday at 04:00 UTC, so one can stay for up to two weeks.
 
 ---
 
@@ -556,9 +584,11 @@ order=1
 
 | Method | Path | Auth | Who | Purpose |
 |--------|------|------|-----|---------|
-| GET | `/courses/{id}/reviews/` | Public* | Anyone | List reviews, with each `student`'s name and `avatar` |
+| GET | `/courses/{id}/reviews/` | Public* | Anyone | List reviews, with each `student`'s name and `avatar`, and the `replies` |
 | POST | `/courses/{id}/reviews/` | Required | Enrolled student | Submit review (once) |
 | GET/PATCH/DELETE | `/reviews/{id}/` | Public* / Author | Author for write | Detail CRUD |
+| POST | `/reviews/{id}/replies/` | Required | Enrolled / teacher / admin | Reply to a review `{body}` |
+| DELETE | `/review-replies/{id}/` | Required | Author or moderator | Delete a reply |
 
 **Submit review:**
 
@@ -646,6 +676,37 @@ Supported attachments: images (≤5 MB), PDF (≤10 MB), Word doc/docx (≤10 MB
 
 ---
 
+### Notifications — `/api/notifications/`
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| GET | `/notifications/` | Required | Your newest 50, newest first |
+| POST | `/notifications/{id}/read/` | Required | Mark this one and all your older ones as read |
+
+**Response:**
+
+```json
+{
+  "results": [
+    {
+      "id": 31,
+      "kind": "comment_reply",
+      "actor": { "id": 2, "first_name": "Tara", "last_name": "Teacher" },
+      "course": 5,
+      "course_title": "Intro to Python",
+      "lesson": 12,
+      "lesson_title": "Variables",
+      "is_read": false,
+      "created_at": "2026-12-17T10:00:00Z"
+    }
+  ]
+}
+```
+
+`lesson` and `lesson_title` are `null` unless it happened under a lesson. To mark everything as read, send the id of the newest one you have shown: one that arrives in the meantime stays unread.
+
+---
+
 ## WebSocket API reference
 
 Connect with JWT: `?token=<access_token>` or pass token as `Sec-WebSocket-Protocol`.
@@ -728,7 +789,7 @@ Sender does not receive their own typing event.
 | `IsEnrolledOrPreview` | Free lesson, enrolled, owner, or admin |
 | `IsReviewAuthor` | Own review (or admin) |
 | `IsCommentAuthor` | Own comment (or admin) |
-| `IsCommentAuthorOrModerator` | Author, course teacher, or admin (delete) |
+| `IsCommentAuthorOrModerator` | Author, course teacher, or admin (delete a comment or review reply) |
 | `IsChatRequestReceiver` | Receiver of chat request |
 | `IsConversationParticipant` | Member of conversation |
 | `IsMessageSender` | Sent the message (or admin) |

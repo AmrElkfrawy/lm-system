@@ -15,6 +15,8 @@ from api.models import (
     Lesson,
     LessonContentType,
     Message,
+    Notification,
+    NotificationKind,
     Review,
     Role,
     Section,
@@ -136,6 +138,16 @@ class CommentFactory(factory.django.DjangoModelFactory):
     lesson = factory.SubFactory(LessonFactory)
     author = factory.SubFactory(StudentFactory)
     body = "A comment."
+
+
+class NotificationFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Notification
+
+    recipient = factory.SubFactory(TeacherFactory)
+    actor = factory.SubFactory(StudentFactory)
+    kind = NotificationKind.ENROLLMENT
+    course = factory.SubFactory(CourseFactory)
 
 
 class ChatRequestFactory(factory.django.DjangoModelFactory):

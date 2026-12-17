@@ -129,6 +129,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "api.tasks.rotate_logs",
         "schedule": crontab(day_of_week="sunday", hour=3, minute=0),
     },
+    "delete-old-notifications": {
+        "task": "api.tasks.delete_old_notifications",
+        "schedule": crontab(day_of_week="sunday", hour=4, minute=0),
+    },
 }
 LOG_FILES_KEPT = 8
 

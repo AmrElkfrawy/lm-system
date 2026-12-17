@@ -25,6 +25,7 @@ from api.apis.courses.serializers import (
     LessonWriteSerializer,
     PaymentSerializer,
     PublicProfileSerializer,
+    ReviewReplySerializer,
     ReviewSerializer,
     SectionSerializer,
     SectionWriteSerializer,
@@ -36,6 +37,7 @@ from api.models import (
     Enrollment,
     Lesson,
     Review,
+    ReviewReply,
     Section,
     User,
 )
@@ -63,6 +65,11 @@ from api.services import (
     enroll_student,
     mark_lesson_complete,
     mark_lesson_incomplete,
+)
+from api.services.notifications import (
+    notify_comment,
+    notify_review,
+    notify_review_reply,
 )
 
 logger = logging.getLogger(__name__)
@@ -328,8 +335,10 @@ class CourseReviewsView(RequestLoggingMixin, APIView):
     def get(self, request, pk):
         course = get_object_or_404(Course, pk=pk)
         _hide_draft(request, course)
-        qs = Review.objects.filter(course=course).select_related(
-            "student__student_profile"
+        qs = (
+            Review.objects.filter(course=course)
+            .select_related("student__student_profile")
+            .prefetch_related("replies__author")
         )
         return Response(
             ReviewSerializer(qs, many=True, context={"request": request}).data
@@ -355,12 +364,13 @@ class CourseReviewsView(RequestLoggingMixin, APIView):
         serializer = ReviewSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         try:
-            serializer.save(course=course, student=request.user)
+            review = serializer.save(course=course, student=request.user)
         except IntegrityError:
             return Response(
                 {"detail": "You have already reviewed this course."},
                 status=status.HTTP_409_CONFLICT,
             )
+        notify_review(review)
         logger.info(
             "Review created for course %s by user %s",
             course.id,
@@ -640,6 +650,7 @@ class LessonCommentsView(RequestLoggingMixin, APIView):
             body=serializer.validated_data["body"],
             parent=parent,
         )
+        notify_comment(comment)
         logger.info(
             "Comment created on lesson %s by user %s", lesson.id, request.user.id
         )
@@ -659,9 +670,10 @@ class ReviewDetailView(RequestLoggingMixin, APIView):
         return [AllowAny()]
 
     def _get_review(self, pk):
-        return get_object_or_404(
-            Review.objects.select_related("student", "course"), pk=pk
+        reviews = Review.objects.select_related("student", "course").prefetch_related(
+            "replies__author"
         )
+        return get_object_or_404(reviews, pk=pk)
 
     def get(self, request, pk):
         review = self._get_review(pk)
@@ -682,6 +694,38 @@ class ReviewDetailView(RequestLoggingMixin, APIView):
         review = self._get_review(pk)
         _check_object_permission(self, request, IsReviewAuthor, review)
         review.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ReviewRepliesView(RequestLoggingMixin, APIView):
+    """Reply to a review. The replies are listed with the review itself."""
+
+    def post(self, request, pk):
+        review = get_object_or_404(Review.objects.select_related("course"), pk=pk)
+        course = review.course
+        _hide_draft(request, course)
+        allowed = is_course_owner(request.user, course) or is_enrolled(
+            request.user, course
+        )
+        if not allowed:
+            return Response(
+                {"detail": "You must be enrolled to reply to this review."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        serializer = ReviewReplySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        reply = serializer.save(review=review, author=request.user)
+        notify_review_reply(reply)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class ReviewReplyDetailView(RequestLoggingMixin, APIView):
+    def delete(self, request, pk):
+        reply = get_object_or_404(
+            ReviewReply.objects.select_related("review__course"), pk=pk
+        )
+        _check_object_permission(self, request, IsCommentAuthorOrModerator, reply)
+        reply.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

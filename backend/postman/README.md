@@ -22,10 +22,12 @@ Import both files into Postman:
 | `section_id` | Create Section |
 | `lesson_id` | Create Lesson |
 | `review_id` | Create Review |
+| `review_reply_id` | Reply to Review |
 | `comment_id` | Create Comment |
 | `chat_request_id` | Send Chat Request |
 | `conversation_id` | Accept Chat Request |
 | `message_id` | Send Message |
+| `notification_id` | List Notifications (the newest one) |
 | `category_id` | Create Category |
 | `interest_id` | Create Interest |
 | `skill_id` | Create Skill |

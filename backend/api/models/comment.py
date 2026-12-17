@@ -31,5 +31,9 @@ class Comment(TimeStampedModel):
         return f"Comment(lesson={self.lesson_id}, author={self.author_id})"
 
     @property
+    def course(self):
+        return self.lesson.course
+
+    @property
     def is_reply(self):
         return self.parent_id is not None

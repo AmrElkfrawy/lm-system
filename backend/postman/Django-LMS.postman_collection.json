@@ -23,10 +23,12 @@
     { "key": "section_id", "value": "1" },
     { "key": "lesson_id", "value": "1" },
     { "key": "review_id", "value": "1" },
+    { "key": "review_reply_id", "value": "1" },
     { "key": "comment_id", "value": "1" },
     { "key": "chat_request_id", "value": "1" },
     { "key": "conversation_id", "value": "1" },
     { "key": "message_id", "value": "1" },
+    { "key": "notification_id", "value": "1" },
     { "key": "user_id", "value": "1" },
     { "key": "category_id", "value": "1" },
     { "key": "interest_id", "value": "1" },
@@ -938,6 +940,41 @@
                 "method": "DELETE",
                 "url": "{{base_url}}/api/reviews/{{review_id}}/"
               }
+            },
+            {
+              "name": "Reply to Review",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"Thank you!\"\n}"
+                },
+                "url": "{{base_url}}/api/reviews/{{review_id}}/replies/",
+                "description": "Course teacher, admin or enrolled student."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "    pm.collectionVariables.set('review_reply_id', String(pm.response.json().id));",
+                      "    if (pm.environment.name) pm.environment.set('review_reply_id', String(pm.response.json().id));",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Delete Review Reply",
+              "request": {
+                "method": "DELETE",
+                "url": "{{base_url}}/api/review-replies/{{review_reply_id}}/",
+                "description": "Author of the reply, course teacher or admin."
+              }
             }
           ]
         },
@@ -1242,6 +1279,42 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "description": "Teachers hear about enrollments, reviews and comments. Students hear about replies.",
+      "item": [
+        {
+          "name": "List Notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/notifications/",
+            "description": "Your newest 50, newest first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 && pm.response.json().results.length) {",
+                  "    pm.collectionVariables.set('notification_id', String(pm.response.json().results[0].id));",
+                  "    if (pm.environment.name) pm.environment.set('notification_id', String(pm.response.json().results[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark Notifications Read",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/notifications/{{notification_id}}/read/",
+            "description": "Marks this one and all your older ones as read."
+          }
         }
       ]
     },

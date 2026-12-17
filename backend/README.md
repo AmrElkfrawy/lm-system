@@ -7,7 +7,8 @@ A Django REST Framework backend for an online learning platform with role-based 
 - **Auth & profiles** — JWT login, student/teacher/admin roles, profiles, avatars, OTP password reset
 - **Courses** — Draft/publish workflow, sections & lessons (video/PDF), categories, thumbnails
 - **Enrollment & payments** — Free enroll or mock paid purchase, progress tracking, lesson completion
-- **Social** — Course reviews, one-level lesson comments
+- **Social** — Course reviews and lesson comments, both with replies
+- **Notifications** — Teachers hear about enrollments, reviews and comments; students about replies
 - **Messaging** — Chat requests, 1:1 conversations, attachments, read receipts, typing & presence (WebSocket)
 - **Admin** — User management, categories, interests, skills, teacher verification
 
@@ -97,6 +98,7 @@ See **[usage.md](usage.md)** for full documentation: every model, file structure
 | `/api/chat-requests/` | Start a conversation with another user |
 | `/api/conversations/` | Messaging threads & messages |
 | `/api/presence/` | Online status & last seen |
+| `/api/notifications/` | Your notifications, and marking them as read |
 | `ws/chat/` | Real-time messages & delivery acks |
 | `ws/typing/{id}/` | Typing indicators |
 | `ws/presence/` | Live online/offline updates |
@@ -174,6 +176,7 @@ The `worker` service runs the jobs in `api/tasks.py`, and `beat` starts them on 
 | Job | When | What |
 |-----|------|------|
 | `rotate_logs` | Sunday 03:00 UTC | Renames `logs/app.log` with the date and keeps the newest 8 |
+| `delete_old_notifications` | Sunday 04:00 UTC | Deletes the notifications stored for more than 7 days |
 
 ```bash
 # Run a job now
