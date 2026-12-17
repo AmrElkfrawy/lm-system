@@ -9,7 +9,9 @@ export default defineConfig({
   server: {
     // The backend has no CORS headers, so the browser talks to it through Vite
     proxy: {
-      '/api': backend,
+      // As an object, this keeps the address in the browser as the host. The links
+      // Django builds then lead back here, such as the one Stripe returns students to.
+      '/api': { target: backend },
       '/media': backend,
       '/ws': { target: backend, ws: true },
     },
