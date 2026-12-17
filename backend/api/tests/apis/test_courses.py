@@ -94,6 +94,22 @@ def test_teacher_can_create_course(api_client, teacher):
 
 
 @pytest.mark.django_db
+def test_a_price_is_zero_or_enough_for_stripe(api_client, teacher):
+    _auth(api_client, teacher)
+
+    def create(price):
+        data = {"title": "My Course", "price": price}
+        return api_client.post("/api/courses/", data, format="json")
+
+    for price in ("0.01", "0.49", "-1"):
+        resp = create(price)
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST
+        assert "price" in resp.data
+    for price in ("0", "0.50"):
+        assert create(price).status_code == status.HTTP_201_CREATED
+
+
+@pytest.mark.django_db
 def test_teacher_lists_own_courses_with_drafts(api_client, teacher):
     CourseFactory(teacher=teacher, title="Live")
     CourseFactory(teacher=teacher, title="Draft", status=CourseStatus.DRAFT)

@@ -178,7 +178,7 @@ A teachable product owned by one teacher.
 | `teacher` | Owning teacher |
 | `title`, `description`, `thumbnail` | Marketing & catalog |
 | `category` | Optional classification |
-| `price` | `0` = free |
+| `price` | `0` = free, otherwise `0.50` or more (Stripe's minimum) |
 | `status` | `draft` or `published` |
 
 **Why:** Draft lets teachers build content before students see it. Price on the course drives enrollment/payment flow.

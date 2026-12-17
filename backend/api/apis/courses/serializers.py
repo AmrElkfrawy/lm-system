@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from api.models import (
@@ -17,6 +19,7 @@ from api.services.profile import get_avatar_url
 MAX_VIDEO_SIZE = 500 * 1024 * 1024  # 500 MB
 MAX_PDF_SIZE = 25 * 1024 * 1024  # 25 MB
 MAX_THUMBNAIL_SIZE = 5 * 1024 * 1024  # 5 MB
+MIN_PRICE = Decimal("0.50")  # Stripe refuses smaller payments
 
 
 def _validate_size(value, max_bytes, label):
@@ -257,6 +260,10 @@ class CourseWriteSerializer(serializers.ModelSerializer):
     def validate_price(self, value):
         if value < 0:
             raise serializers.ValidationError("Price cannot be negative.")
+        if 0 < value < MIN_PRICE:
+            raise serializers.ValidationError(
+                f"A paid course costs at least ${MIN_PRICE}."
+            )
         return value
 
     def validate_thumbnail(self, value):
