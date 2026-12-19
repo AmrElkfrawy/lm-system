@@ -1,3 +1,6 @@
+# The name this project had while the folder was called backend/, so it keeps the same database volume
+name: backend
+
 services:
   backend:
     build:

@@ -40,7 +40,7 @@ Update `receiver_id`, `user_id`, etc. manually in the environment as needed.
 
 Stripe can't call `localhost`. Without a tunnel, send the callback of a test payment yourself:
 
-1. Set `webhook_secret` in the environment to the `WEBHOOK_SECRET` in `backend/.env`.
+1. Set `webhook_secret` in the environment to the `WEBHOOK_SECRET` in `server/.env`.
 2. Open **Payments → Stripe Callback**, and paste the callback from webhook.site as the body.
 3. Send it. The answer is `200`, and the student is enrolled.
 

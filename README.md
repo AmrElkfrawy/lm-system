@@ -2,17 +2,17 @@
 
 A learning platform built with Django and React. Students take courses, teachers build them, and both can message each other in real time.
 
-| Folder      | What it is                                                                 | Docs                                                            |
-| ----------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `backend/`  | Django REST API and WebSockets, with PostgreSQL and Redis                  | [README](backend/README.md), [full reference](backend/usage.md) |
-| `frontend/` | React, TypeScript and Vite app                                             | [README](frontend/README.md)                                    |
-| `nginx/`    | Production only: serves the app and uploads, and passes the rest to Django |                                                                 |
+| Folder    | What it is                                                                 | Docs                                                          |
+| --------- | -------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `server/` | Django REST API and WebSockets, with PostgreSQL and Redis                  | [README](server/README.md), [full reference](server/usage.md) |
+| `client/` | React, TypeScript and Vite app                                             | [README](client/README.md)                                    |
+| `nginx/`  | Production only: serves the app and uploads, and passes the rest to Django |                                                               |
 
 ## Architecture
 
 ### Production
 
-Everything runs in Docker, and nginx is the only container open to the outside. 
+Everything runs in Docker, and nginx is the only container open to the outside.
 The services are in [docker-compose.prod.yml](docker-compose.prod.yml).
 
 ```mermaid
@@ -60,7 +60,7 @@ What nginx does with each address:
 ### Development
 
 There is no nginx. The Vite dev server runs on your computer and passes requests on to Django in Docker.
-The services are in [backend/docker-compose.yml](backend/docker-compose.yml).
+The services are in [server/docker-compose.yml](server/docker-compose.yml).
 
 ```mermaid
 flowchart LR
@@ -86,7 +86,7 @@ flowchart LR
 Backend, at `http://localhost:8000/api/`:
 
 ```bash
-cd backend
+cd server
 cp .env.example .env    # then fill in the values
 docker compose up --build
 ```
@@ -94,14 +94,14 @@ docker compose up --build
 Frontend, at `http://localhost:5173`, in a second terminal:
 
 ```bash
-cd frontend
+cd client
 npm install
 npm run dev
 ```
 
 Students use `/`, teachers use `/teach`, and admins use Django admin at `http://localhost:8000/admin/`.
 
-To show "Continue with Google" on the log in and sign up pages, follow [Google sign-in](backend/README.md#google-sign-in).
+To show "Continue with Google" on the log in and sign up pages, follow [Google sign-in](server/README.md#google-sign-in).
 
 ## Try the production setup
 
@@ -115,11 +115,3 @@ docker compose -f docker-compose.prod.yml exec backend \
 ```
 
 The site is at `http://localhost:8080`, with Django admin at `/admin/`. Its database is separate from the development one.
-
-Run the second command again to update after changing the code.
-
-Save a copy of the database regularly. Uploaded files are in the `learnloom_media` Docker volume, so copy that too.
-
-```bash
-docker compose -f docker-compose.prod.yml exec -T db pg_dump -U postgres lmsdb > backup.sql
-```

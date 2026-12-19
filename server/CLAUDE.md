@@ -24,7 +24,7 @@ docker compose run --rm backend sh -c "python manage.py seed_admin --email admin
 
 To run without Docker, `pip install -r requirements.txt` and drop the `docker compose ... sh -c` wrapper. Tests still need a reachable PostgreSQL (`DB_*` in `.env`, see `.env.example`) but not Redis. `REDIS_URL` defaults to host `redis`, so set it when running the server locally.
 
-CI (`.github/workflows/checks.yml`) runs pytest and `black --check` on pushes that change `backend/` (Markdown files excluded) or the workflow itself.
+CI (`.github/workflows/checks.yml`) runs pytest and `black --check` on pushes that change `server/` (Markdown files excluded) or the workflow itself.
 
 ## Architecture
 
