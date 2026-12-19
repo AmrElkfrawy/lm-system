@@ -221,10 +221,12 @@ python manage.py seed_admin --email admin@example.com --password YourSecurePass1
 ### Background jobs
 
 The `worker` service runs the jobs in `api/tasks.py`, and `beat` starts them on the schedule in
-`CELERY_BEAT_SCHEDULE`.
+`CELERY_BEAT_SCHEDULE`. The password reset email is also sent by the worker, so reset emails
+only go out while `worker` is running.
 
 | Job | When | What |
 |-----|------|------|
+| `send_password_reset_email` | Someone asks for a reset code | Creates the code and emails it, trying again up to 3 times if the mail server fails |
 | `rotate_logs` | Sunday 03:00 UTC | Renames `logs/app.log` with the date and keeps the newest 8 |
 | `delete_old_notifications` | Sunday 04:00 UTC | Deletes the notifications stored for more than 7 days |
 

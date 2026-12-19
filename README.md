@@ -39,13 +39,13 @@ flowchart TB
     web -->|"reads"| files
     backend -->|"writes"| files
     backend -->|"all data"| db
-    backend -->|"live messages, who is online"| redis
+    backend -->|"live messages, who is online, jobs"| redis
     backend -->|"creates checkouts"| stripe
-    backend -->|"password reset codes"| email
     backend -->|"its public keys, to check Google sign-ins"| google
     beat -->|"adds jobs"| redis
     redis -->|"hands out jobs"| worker
-    worker -->|"deletes old notifications"| db
+    worker -->|"reset codes, deletes old notifications"| db
+    worker -->|"password reset codes"| email
 ```
 
 What nginx does with each address:
