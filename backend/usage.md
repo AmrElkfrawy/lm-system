@@ -390,7 +390,7 @@ sequenceDiagram
 
 - Nobody is notified about what they did themselves. A reply to the teacher's own comment is only a `comment_reply`.
 - Students don't see notifications about a course while it is a draft.
-- Nothing is pushed over WebSocket. Clients ask for the list now and then (the website does every 30 seconds).
+- Each new one sends [`notification.new`](#wschat) on `ws/chat/` to its recipient once it is saved. The event carries nothing, so reload `GET /notifications/`. The website does that, and also reloads when its socket reconnects.
 - A job deletes the ones stored for more than 7 days, read or not. It runs on Sunday at 04:00 UTC, so one can stay for up to two weeks.
 
 ---
@@ -752,6 +752,7 @@ Connect with JWT: `?token=<access_token>` or pass token as `Sec-WebSocket-Protoc
 | `message.new` | Someone sends in open conversation | `{ "message": { ... }, "conversation_id" }` |
 | `message.edited` | Message edited | `{ "message": { ... }, "conversation_id" }` |
 | `message.deleted` | Message soft-deleted | `{ "message_id", "conversation_id" }` |
+| `notification.new` | A notification for you was saved | Nothing |
 
 **Why WebSocket + REST?** REST persists messages; WS pushes to clients already connected so UI updates without polling.
 

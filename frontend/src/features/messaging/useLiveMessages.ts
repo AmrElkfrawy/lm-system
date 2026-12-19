@@ -3,7 +3,7 @@ import { useAppSelector } from '../../store/store'
 import { reload, useConversations, useRequests } from './api'
 import { openSocket } from './openSocket'
 
-// Keeps messages and online status up to date, on every page
+// Keeps messages, notifications and online status up to date, on every page
 export function useLiveMessages() {
   const userId = useAppSelector((state) => state.auth.session?.user.id)
   const { data: conversations } = useConversations()
@@ -15,9 +15,14 @@ export function useLiveMessages() {
   // The API only sends events for conversations that existed when the socket
   // opened, so a new conversation needs new sockets
   useEffect(() => {
-    if (!userId || !ids) return
+    // Also without conversations, because notifications come the same way
+    if (!userId || ids === undefined) return
     const closeChat = openSocket('chat', (event) => {
-      if (!event) return reload('conversations')
+      if (event?.event === 'notification.new') return reload('notifications')
+      if (!event) {
+        reload('notifications')
+        return reload('conversations')
+      }
       reload('conversations', 'list')
       reload('conversations', event.conversation_id)
     })

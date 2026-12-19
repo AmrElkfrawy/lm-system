@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { AxiosError } from 'axios'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api } from '../../api/client'
 import { sessionChanged } from '../../features/auth/authSlice'
 import { queryClient, store } from '../../store/store'
@@ -58,7 +58,10 @@ beforeEach(() => {
   logIn('teacher')
   queryClient.clear()
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 const bell = (name: string) => screen.findByRole('link', { name })
 const reads = () => calls.filter((url) => url.endsWith('/read/'))
@@ -81,6 +84,33 @@ test('the bell counts the unread ones until the list is opened', async () => {
   await screen.findByText('Welcome')
   await waitFor(() => expect(reads()).toHaveLength(2))
   expect(reads()[1]).toBe('/notifications/12/read/')
+})
+
+test('a new one shows at once, also for someone without conversations', async () => {
+  const sockets: FakeSocket[] = []
+  class FakeSocket {
+    url: string
+    onmessage?: (event: { data: string }) => void
+    constructor(url: string) {
+      this.url = url
+      sockets.push(this)
+    }
+    close() {}
+  }
+  vi.stubGlobal('WebSocket', FakeSocket)
+  openApp('/teach')
+  await bell('Notifications')
+  const chat = await waitFor(() => {
+    const socket = sockets.find(({ url }) => url.includes('/ws/chat/'))
+    if (!socket) throw new Error('No chat socket')
+    return socket
+  })
+
+  notifications = [notification(5, 'enrollment')]
+  act(() => {
+    chat.onmessage?.({ data: JSON.stringify({ event: 'notification.new' }) })
+  })
+  await bell('Notifications (1)')
 })
 
 test('a long list is counted as 9+', async () => {

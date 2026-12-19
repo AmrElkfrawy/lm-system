@@ -1,11 +1,16 @@
 """Who is told about what. Call these after saving the new object."""
 
+from functools import partial
+
+from django.db import transaction
+
 from api.models import Notification, NotificationKind
+from api.services.messaging import broadcast_notification_event
 
 
 def _notify(actor, kinds, course, lesson=None):
     """``kinds`` maps each recipient's id to the kind of notification they get."""
-    Notification.objects.bulk_create(
+    notifications = Notification.objects.bulk_create(
         [
             Notification(
                 recipient_id=user_id,
@@ -19,6 +24,13 @@ def _notify(actor, kinds, course, lesson=None):
             if user_id != actor.id
         ]
     )
+    for notification in notifications:
+        # After the save is final, or the browser could reload before it's there.
+        # A lost event only waits for the next reload, so it mustn't fail the request.
+        transaction.on_commit(
+            partial(broadcast_notification_event, notification.recipient_id),
+            robust=True,
+        )
 
 
 def notify_enrollment(enrollment):

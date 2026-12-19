@@ -63,7 +63,7 @@ The layering is the intent but not uniform: many course views query the ORM and 
 
 ### Notifications
 
-`services/notifications.py` decides who is told about what. Call its `notify_*` functions after saving something others should hear about. Clients poll for them, so nothing goes through the channel layer.
+`services/notifications.py` decides who is told about what. Call its `notify_*` functions after saving something others should hear about. Once the save commits, each recipient's `user_{id}` group gets a `notification.new` event with no payload, which `ChatConsumer` passes on, and the website reloads its list.
 
 ### Background jobs
 
