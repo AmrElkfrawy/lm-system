@@ -1,10 +1,22 @@
+from datetime import timedelta
+
 import pytest
+from django.utils import timezone
 from rest_framework import status
 
-from api.models import Course, CourseStatus, Section
+from api.models import (
+    Course,
+    CourseStatus,
+    Enrollment,
+    Payment,
+    PaymentStatus,
+    Section,
+)
 from api.tests.factories import (
     CategoryFactory,
     CourseFactory,
+    EnrollmentFactory,
+    ReviewFactory,
     SectionFactory,
 )
 
@@ -27,6 +39,16 @@ def test_catalog_lists_only_published_courses(api_client, teacher):
     assert resp.status_code == status.HTTP_200_OK
     assert resp.data["count"] == 1
     assert resp.data["results"][0]["status"] == CourseStatus.PUBLISHED
+
+
+@pytest.mark.django_db
+def test_anyone_sees_how_many_students_a_course_has(api_client):
+    course = CourseFactory()
+    for enrollment in EnrollmentFactory.create_batch(2, course=course):
+        ReviewFactory(course=course, student=enrollment.student)
+
+    assert api_client.get("/api/courses/").data["results"][0]["students_count"] == 2
+    assert api_client.get(f"/api/courses/{course.id}/").data["students_count"] == 2
 
 
 @pytest.mark.django_db
@@ -111,20 +133,61 @@ def test_a_price_is_zero_or_enough_for_stripe(api_client, teacher):
 
 @pytest.mark.django_db
 def test_teacher_lists_own_courses_with_drafts(api_client, teacher):
-    CourseFactory(teacher=teacher, title="Live")
+    live = CourseFactory(teacher=teacher, title="Live")
     CourseFactory(teacher=teacher, title="Draft", status=CourseStatus.DRAFT)
     CourseFactory(title="Someone else's")
+    for enrollment in EnrollmentFactory.create_batch(2, course=live):
+        ReviewFactory(course=live, student=enrollment.student)
     _auth(api_client, teacher)
 
     resp = api_client.get("/api/me/teaching/")
     assert resp.status_code == status.HTTP_200_OK
-    assert [c["title"] for c in resp.data["results"]] == ["Draft", "Live"]
+    assert [
+        (c["title"], c["students_count"], c["reviews_count"])
+        for c in resp.data["results"]
+    ] == [("Draft", 0, 0), ("Live", 2, 2)]
 
 
 @pytest.mark.django_db
-def test_student_cannot_list_teaching_courses(api_client, student):
+def test_teacher_sees_students_and_earnings_by_month(api_client, teacher):
+    course = CourseFactory(teacher=teacher)
+    now = timezone.now()
+    last_year = now - timedelta(days=400)
+    for when in (now, now, last_year):
+        enrollment = EnrollmentFactory(course=course)
+        Enrollment.objects.filter(pk=enrollment.pk).update(enrolled_at=when)
+    paid = {"student": enrollment.student, "status": PaymentStatus.COMPLETED}
+    Payment.objects.create(course=course, amount=20, paid_at=now, **paid)
+    Payment.objects.create(course=course, amount=15, paid_at=last_year, **paid)
+    # None of these count
+    Payment.objects.create(course=course, amount=99, student=enrollment.student)
+    Payment.objects.create(
+        course=course, amount=50, paid_at=now, provider="mock", **paid
+    )
+    someone_else = CourseFactory()
+    EnrollmentFactory(course=someone_else)
+    Payment.objects.create(course=someone_else, amount=70, paid_at=now, **paid)
+    _auth(api_client, teacher)
+
+    resp = api_client.get("/api/me/teaching/stats/")
+    assert resp.status_code == status.HTTP_200_OK
+    stats = resp.json()
+    assert (stats["students"], stats["earnings"]) == (3, 35)
+    *earlier, this_month = stats["months"]
+    assert len(earlier) == 11
+    assert this_month == {
+        "month": now.date().replace(day=1).isoformat(),
+        "students": 2,
+        "earnings": 20,
+    }
+    assert not any(month["students"] or month["earnings"] for month in earlier)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("path", ["/api/me/teaching/", "/api/me/teaching/stats/"])
+def test_student_cannot_see_teaching_pages(api_client, student, path):
     _auth(api_client, student)
-    resp = api_client.get("/api/me/teaching/")
+    resp = api_client.get(path)
     assert resp.status_code == status.HTTP_403_FORBIDDEN
 
 

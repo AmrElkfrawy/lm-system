@@ -35,7 +35,7 @@ function CoursePage({ course }: { course: CourseDetail }) {
             By <PersonLink person={course.teacher} />
           </p>
           <p className={styles.muted}>
-            <Rating {...course} />
+            <Rating {...course} /> · {formatCount(course.students_count, 'student')}
           </p>
           <MessageTeacher teacher={course.teacher} />
         </div>

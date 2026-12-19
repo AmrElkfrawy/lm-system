@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api } from '../../api/client'
 import { sessionChanged } from '../../features/auth/authSlice'
 import { store } from '../../store/store'
 import { openApp } from '../../testApp'
+import type { Role } from '../../types/auth'
 
 let replies: Record<string, [status: number, data: unknown]>
 let requests: { url: string; body: Record<string, string> }[]
@@ -16,6 +17,26 @@ api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
   const response = { data, status, statusText: '', headers: {}, config }
   if (status < 400) return response
   throw new AxiosError('failed', undefined, config, {}, response)
+}
+
+// Stands in for Google's script: its button hands over a token right away
+let onGoogleToken: (response: { credential: string }) => void
+vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client')
+window.google = {
+  accounts: {
+    id: {
+      initialize: ({ callback }) => {
+        onGoogleToken = callback
+      },
+      renderButton: (parent) => {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.textContent = 'Continue with Google'
+        button.onclick = () => onGoogleToken({ credential: 'google-token' })
+        parent.replaceChildren(button)
+      },
+    },
+  },
 }
 
 beforeEach(() => {
@@ -31,7 +52,7 @@ const click = (name: string) =>
   fireEvent.click(within(screen.getByRole('main')).getByRole('button', { name }))
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
 const alertText = async () => (await screen.findByRole('alert')).textContent
-const session = (role: string) => ({
+const session = (role: Role) => ({
   tokens: { access: 'a' },
   user: { id: 1, email: 'sam@x.co', first_name: 'S', last_name: 'T', role },
 })
@@ -58,6 +79,50 @@ test.each([
   type('Password', 'wrong')
   click('Log in')
   expect(await alertText()).toBe(message)
+})
+
+const clickGoogle = async () =>
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }))
+
+test('Google logs in and returns to the page that asked for it', async () => {
+  replies['/auth/google/'] = [200, session('student')]
+  openApp('/my-courses')
+  await heading('Log in')
+  await clickGoogle()
+  await heading('My courses')
+  expect(requests[0]).toEqual({
+    url: '/auth/google/',
+    body: { credential: 'google-token' },
+  })
+})
+
+test('Google on the sign-up page sends the chosen role', async () => {
+  replies['/auth/google/'] = [200, session('teacher')]
+  openApp('/register')
+  await heading('Create your account')
+  fireEvent.click(screen.getByRole('radio', { name: /Teach/ }))
+  await clickGoogle()
+  await heading('Teach something new today.')
+  expect(requests[0].body).toEqual({ credential: 'google-token', role: 'teacher' })
+})
+
+test('Google shows why it could not log in', async () => {
+  const message = 'No account uses this Google email yet. Create one first.'
+  replies['/auth/google/'] = [400, { error: message }]
+  openApp('/login')
+  await clickGoogle()
+  expect(await alertText()).toBe(message)
+  expect(store.getState().auth.session).toBeNull()
+})
+
+test('after logging out on a members-only page, the next login starts at home', async () => {
+  store.dispatch(sessionChanged(session('teacher')))
+  openApp('/teach/profile/password')
+  fireEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+  await heading('Log in')
+  replies['/auth/google/'] = [200, session('teacher')]
+  await clickGoogle()
+  await heading('Teach something new today.')
 })
 
 test('admins are pointed to Django admin and not logged in', async () => {

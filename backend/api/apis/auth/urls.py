@@ -5,6 +5,7 @@ from api.apis.auth.views import (
     ChangePasswordView,
     DeactivateView,
     ForgotPasswordView,
+    GoogleLoginView,
     InterestListView,
     LogoutView,
     ResetPasswordView,
@@ -19,6 +20,7 @@ from api.apis.auth.views import (
 urlpatterns = [
     path("register/", UserRegisterView.as_view(), name="user_register"),
     path("login/", UserLoginView.as_view(), name="user_login"),
+    path("google/", GoogleLoginView.as_view(), name="user_google_login"),
     path("logout/", LogoutView.as_view(), name="user_logout"),
     path("token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("me/", UserMeView.as_view(), name="user_me"),

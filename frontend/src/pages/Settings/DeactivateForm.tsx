@@ -5,7 +5,7 @@ import { api } from '../../api/client'
 import { showApiErrors } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
 import TextField from '../../components/TextField/TextField'
-import { sessionChanged } from '../../features/auth/authSlice'
+import { loggedOut } from '../../features/auth/authSlice'
 import { deactivateSchema } from '../../features/auth/schemas'
 import { useAppDispatch } from '../../store/store'
 import styles from './Settings.module.css'
@@ -22,7 +22,7 @@ function DeactivateForm() {
     try {
       await api.post('/auth/deactivate/', values)
       toast.success('Account deactivated')
-      dispatch(sessionChanged(null))
+      dispatch(loggedOut())
     } catch (error) {
       showApiErrors(error, form)
     }

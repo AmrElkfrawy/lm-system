@@ -1,7 +1,9 @@
 import hashlib
+import logging
 import secrets
 from datetime import timedelta
 
+import jwt
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
@@ -15,6 +17,10 @@ from api.selectors import get_profile_for_user, get_user_by_email
 from api.services.profile import serialize_profile
 
 User = get_user_model()
+logger = logging.getLogger(__name__)
+
+# Google signs its sign-in tokens with the keys published here. They are kept for a few minutes.
+_google_keys = jwt.PyJWKClient("https://www.googleapis.com/oauth2/v3/certs")
 
 CODE_LENGTH = getattr(settings, "PASSWORD_RESET_CODE_LENGTH", 6)
 CODE_TTL_MINUTES = getattr(settings, "PASSWORD_RESET_CODE_TTL_MINUTES", 10)
@@ -63,6 +69,64 @@ def user_register(
         role=role,
     )
     return build_auth_response(user, request)
+
+
+def log_in(user, request=None):
+    """Every way of logging in ends here, after the user proved who they are."""
+    if not user.is_active:
+        if not user.self_deactivated:
+            raise ValidationError({"error": ["This account is deactivated."]})
+        reactivate_user(user)
+        logger.info("User %s reactivated their account", user.id)
+    return build_auth_response(user, request)
+
+
+def get_google_user(credential, role=None):
+    """Find the account a Google sign-in token is for. With a role, create a missing one."""
+    try:
+        claims = jwt.decode(
+            credential,
+            _google_keys.get_signing_key_from_jwt(credential).key,
+            algorithms=["RS256"],
+            audience=settings.GOOGLE_CLIENT_ID,
+            issuer=["https://accounts.google.com", "accounts.google.com"],
+            leeway=10,  # for a server clock a few seconds off
+        )
+    except jwt.PyJWTError as exc:
+        logger.warning("Google sign-in token refused: %s", exc)
+        raise ValidationError(
+            {"error": "Google sign-in failed. Please try again."}
+        ) from exc
+
+    email = claims.get("email", "")
+    # Only for Gmail and Workspace does Google vouch that the person still owns the address
+    if not claims.get("email_verified") or not (
+        email.lower().endswith("@gmail.com") or claims.get("hd")
+    ):
+        raise ValidationError(
+            {
+                "error": "Use a Gmail or Google Workspace account, "
+                "or your email and a password."
+            }
+        )
+
+    user = get_user_by_email(email)
+    if user is None:
+        if role is None:
+            raise ValidationError(
+                {"error": "No account uses this Google email yet. Create one first."}
+            )
+        user = User.objects.create_user(
+            email=email,
+            first_name=claims.get("given_name", ""),
+            last_name=claims.get("family_name", ""),
+            role=role,
+        )
+    elif user.is_admin:
+        raise ValidationError(
+            {"error": "Admin accounts log in on the Django admin site."}
+        )
+    return user
 
 
 def get_refreshed_tokens(refresh_token):

@@ -30,9 +30,17 @@ const course = {
   status: 'draft',
   average_rating: null,
   reviews_count: 0,
+  students_count: 2,
   is_enrolled: false,
   sections: [{ id: 3, title: 'Basics', order: 1, lessons: [lesson] }],
 }
+
+// Only the latest month had any students
+const months = Array.from({ length: 12 }, (_, index) => ({
+  month: `2026-${String(index + 1).padStart(2, '0')}-01`,
+  students: index === 11 ? 3 : 0,
+  earnings: index === 11 ? 59.97 : 0,
+}))
 
 let current: typeof course
 let writes: { method: string; url: string; body: Record<string, unknown> }[]
@@ -47,6 +55,8 @@ api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
   if (config.method === 'get') {
     if (config.url === '/categories/') return reply(200, [{ id: 2, name: 'Programming' }])
     if (config.url === '/me/teaching/') return reply(200, { results: [current] })
+    if (config.url === '/me/teaching/stats/')
+      return reply(200, { students: 42, earnings: 1234.5, months })
     return config.url === '/courses/7/' ? reply(200, current) : reply(404, {})
   }
   const body =
@@ -107,6 +117,19 @@ test('creates a draft and opens its editor', async () => {
     category: '2',
     price: '10.99',
   })
+})
+
+test('the dashboard shows students and earnings by month', async () => {
+  openApp('/teach')
+  await screen.findByText('2 students')
+  await screen.findByText('42')
+  screen.getByText('$1,234.50')
+  screen.getByText('+3 this month')
+  screen.getByText('+$59.97 this month')
+  fireEvent.click(screen.getByText('Month by month'))
+  const [, newest, ...older] = screen.getAllByRole('row')
+  expect(newest.textContent).toBe('Dec 20263$59.97')
+  expect(older.at(-1)?.textContent).toBe('Jan 20260$0.00')
 })
 
 test('uploads a PDF lesson after the last one', async () => {

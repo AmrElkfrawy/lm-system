@@ -316,8 +316,8 @@ test('a teacher accepts a request and lands in the new conversation', async () =
   }
   await click('Decline Nour Student')
   await screen.findByRole('link', { name: 'Messages (1)' })
-  // Nobody to hear from yet
-  expect(FakeSocket.all).toHaveLength(0)
+  // Open for notifications, though there is nobody to chat with yet
+  const first = await findSocket('/ws/chat/')
 
   onWrite = () => {
     requests = []
@@ -331,6 +331,8 @@ test('a teacher accepts a request and lands in the new conversation', async () =
     '/chat-requests/9/reject/',
     '/chat-requests/8/accept/',
   ])
+  // A new one, which hears from the new conversation
+  await waitFor(() => expect(first.isClosed).toBe(true))
   await findSocket('/ws/chat/')
 })
 

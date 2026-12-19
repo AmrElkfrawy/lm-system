@@ -20,6 +20,7 @@ flowchart TB
     browser([Browser])
     stripe([Stripe])
     email([Email server])
+    google([Google])
 
     subgraph docker [Docker]
         web["<b>web</b><br/>nginx and the built React app"]
@@ -32,6 +33,7 @@ flowchart TB
     end
 
     browser -->|"HTTP and WebSocket, port 8080"| web
+    browser -->|"Continue with Google"| google
     stripe -->|"payment webhook"| web
     web -->|"/api /media /admin /ws"| backend
     web -->|"reads"| files
@@ -40,6 +42,7 @@ flowchart TB
     backend -->|"live messages, who is online"| redis
     backend -->|"creates checkouts"| stripe
     backend -->|"password reset codes"| email
+    backend -->|"its public keys, to check Google sign-ins"| google
     beat -->|"adds jobs"| redis
     redis -->|"hands out jobs"| worker
     worker -->|"deletes old notifications"| db
@@ -97,6 +100,8 @@ npm run dev
 ```
 
 Students use `/`, teachers use `/teach`, and admins use Django admin at `http://localhost:8000/admin/`.
+
+To show "Continue with Google" on the log in and sign up pages, follow [Google sign-in](backend/README.md#google-sign-in).
 
 ## Try the production setup
 

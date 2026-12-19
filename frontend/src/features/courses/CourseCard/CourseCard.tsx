@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Course } from '../../../types/course'
-import { formatName, formatPrice } from '../format'
+import { formatCount, formatName, formatPrice } from '../format'
 import Rating from '../Rating'
 import Thumbnail from '../Thumbnail'
 import styles from './CourseCard.module.css'
@@ -30,7 +30,7 @@ function CourseCard({
       <p className={styles.meta}>{formatName(course.teacher)}</p>
       <div className={styles.end}>
         <p className={styles.meta}>
-          <Rating {...course} />
+          <Rating {...course} /> · {formatCount(course.students_count, 'student')}
         </p>
         {children ?? <p className={styles.price}>{formatPrice(course)}</p>}
       </div>

@@ -151,6 +151,10 @@ def broadcast_presence_event(user_id, payload):
     _broadcast(f"presence_{user_id}", "presence.update", payload)
 
 
+def broadcast_notification_event(user_id):
+    _broadcast(f"user_{user_id}", "notification.new", {})
+
+
 def send_chat_request(sender, receiver_id):
     if receiver_id == sender.id:
         raise SelfChatRequestError()

@@ -5,7 +5,7 @@ import { api } from '../../api/client'
 import { showApiErrors } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
 import TextField from '../../components/TextField/TextField'
-import { sessionChanged } from '../../features/auth/authSlice'
+import { loggedOut } from '../../features/auth/authSlice'
 import { changePasswordSchema } from '../../features/auth/schemas'
 import { useAppDispatch } from '../../store/store'
 import styles from './Settings.module.css'
@@ -23,7 +23,7 @@ function PasswordForm() {
       await api.post('/auth/password/change/', values)
       toast.success('Password changed. Log in with your new one.')
       // The API no longer accepts the old tokens
-      dispatch(sessionChanged(null))
+      dispatch(loggedOut())
     } catch (error) {
       showApiErrors(error, form)
     }

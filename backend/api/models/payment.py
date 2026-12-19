@@ -35,6 +35,8 @@ class Payment(models.Model):
     checkout_id = models.CharField(max_length=255, blank=True)
     reference = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Not created_at: a new click reuses the pending payment, so it can be paid months later
+    paid_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]

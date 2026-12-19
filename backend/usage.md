@@ -213,7 +213,7 @@ Links `student` + `course`. Unique together.
 **Why:** Single source of truth for "can this student access paid content?"
 
 #### `Payment`
-Record of a course purchase (amount, status, provider, UUID reference, and the Stripe checkout where it can be paid).
+Record of a course purchase (amount, status, provider, UUID reference, the Stripe checkout where it can be paid, and `paid_at`).
 
 **Why:** It stays `pending` until Stripe's webhook says it was paid. Only then is the student enrolled, and only once, however often Stripe calls.
 
@@ -296,6 +296,8 @@ sequenceDiagram
     C->>API: POST /token/refresh/ (cookie)
     API-->>C: {tokens}
 ```
+
+**Google sign-in:** `POST /google/ {credential, role?}` answers like `/login/`. See the example below.
 
 **Password reset (OTP):**
 
@@ -390,7 +392,7 @@ sequenceDiagram
 
 - Nobody is notified about what they did themselves. A reply to the teacher's own comment is only a `comment_reply`.
 - Students don't see notifications about a course while it is a draft.
-- Nothing is pushed over WebSocket. Clients ask for the list now and then (the website does every 30 seconds).
+- Each new one sends [`notification.new`](#wschat) on `ws/chat/` to its recipient once it is saved. The event carries nothing, so reload `GET /notifications/`. The website does that, and also reloads when its socket reconnects.
 - A job deletes the ones stored for more than 7 days, read or not. It runs on Sunday at 04:00 UTC, so one can stay for up to two weeks.
 
 ---
@@ -406,6 +408,7 @@ Auth header (unless noted): `Authorization: Bearer <access_token>`
 |--------|------|------|-----|---------|
 | POST | `/register/` | Public | Anyone | Create account (student or teacher) |
 | POST | `/login/` | Public | Anyone | Get an access token + user info, and the `refresh_token` cookie |
+| POST | `/google/` | Public | Students, teachers | Like `/login/`, with the token from Google's button. With a `role`, creates a missing account |
 | POST | `/token/refresh/` | Public | Anyone | New access token, using the `refresh_token` cookie |
 | POST | `/logout/` | Public | Anyone | Delete the `refresh_token` cookie |
 | GET | `/me/` | Required | Any | Current user + profile |
@@ -452,6 +455,25 @@ Content-Type: application/json
 }
 ```
 
+**Google sign-in example:**
+
+```http
+POST /api/auth/google/
+Content-Type: application/json
+
+{
+  "credential": "<the token Google's button gives the page>",
+  "role": "teacher"
+}
+```
+
+The answer is the same as from `/login/`. Rules:
+
+- `role` (`student` or `teacher`) is only used to create a missing account. Without it, an email with no account gets `400 {"error": "No account uses this Google email yet. Create one first."}`.
+- Only Gmail and Google Workspace addresses are accepted, and admin accounts are refused.
+- A new account has no password until its owner sets one with the password reset.
+- Blocked and self-deactivated accounts are handled as in `/login/`.
+
 ---
 
 ### Admin — `/api/admin/`
@@ -493,11 +515,16 @@ GET /api/admin/users/?role=teacher&is_active=true&search=tara
 | DELETE | `/courses/{id}/` | Required | Owner/Admin | Delete course |
 | GET | `/me/courses/` | Required | Student | Enrolled courses, with `total_lessons` and `completed_lessons` |
 | GET | `/me/teaching/` | Required | Teacher | Own courses, drafts included |
+| GET | `/me/teaching/stats/` | Required | Teacher | `students` and `earnings` from own courses, in all and for each of the last 12 `months` |
 | GET | `/users/{id}/` | Public† | Anyone | Someone's name, role, avatar, bio and published `courses`: taught by a teacher, enrolled in by a student |
 
 \*Draft courses return 404 unless requester is owner or admin.
 
 †Only teacher profiles are public. Other profiles return 401 unless you are logged in. Deactivated users return 404.
+
+Every course these return carries `average_rating`, `reviews_count` and `students_count`, the number of students enrolled.
+
+Teaching stats return `{"students": 3, "earnings": 35.0, "months": [{"month": "2026-12-01", "students": 2, "earnings": 20.0}, ...]}`, oldest month first. `students` counts enrollments, so a student in two courses counts twice. `earnings` adds up completed payments, before Stripe's fee, by the date they were paid.
 
 **Catalog query params:**
 
@@ -747,6 +774,7 @@ Connect with JWT: `?token=<access_token>` or pass token as `Sec-WebSocket-Protoc
 | `message.new` | Someone sends in open conversation | `{ "message": { ... }, "conversation_id" }` |
 | `message.edited` | Message edited | `{ "message": { ... }, "conversation_id" }` |
 | `message.deleted` | Message soft-deleted | `{ "message_id", "conversation_id" }` |
+| `notification.new` | A notification for you was saved | Nothing |
 
 **Why WebSocket + REST?** REST persists messages; WS pushes to clients already connected so UI updates without polling.
 
@@ -830,7 +858,7 @@ On 401, call `POST /api/auth/token/refresh/` (the browser sends the cookie), the
 ### 3. Teacher journey
 
 1. Register as `teacher`
-2. `/me/teaching/` for own courses and drafts
+2. `/me/teaching/` for own courses and drafts, `/me/teaching/stats/` for students and earnings
 3. Create course → add sections → upload lessons
 4. Publish (`status: published`)
 5. Monitor reviews; moderate comments on own courses

@@ -6,6 +6,7 @@ from rest_framework.test import APIClient
 
 from api.routing import websocket_urlpatterns
 from api.services.messaging import accept_chat_request, send_chat_request
+from api.tests.factories import CourseFactory
 
 
 @database_sync_to_async
@@ -86,6 +87,21 @@ async def test_message_events_name_their_conversation(student, teacher):
     event = await socket.receive_json_from()
     assert event["event"] == "message.edited"
     assert event["conversation_id"] == conversation.id
+    await socket.disconnect()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.asyncio
+async def test_a_new_notification_reaches_someone_without_conversations(
+    student, teacher
+):
+    course = await database_sync_to_async(CourseFactory)(teacher=teacher)
+    socket = _communicator("/ws/chat/", teacher)
+    await socket.connect()
+
+    await _request("post", student, f"/api/courses/{course.id}/enroll/")
+    assert await socket.receive_json_from() == {"event": "notification.new"}
+    assert await socket.receive_nothing()
     await socket.disconnect()
 
 

@@ -19,6 +19,7 @@ const course = {
   status: 'published',
   average_rating: 4.5,
   reviews_count: 2,
+  students_count: 12,
 }
 const lesson = {
   id: 1,
@@ -112,6 +113,18 @@ test('an empty result offers to clear the filters', async () => {
   openApp('/courses?search=nothing')
   await screen.findByText('No courses found')
   expect(screen.getByRole('link', { name: 'Clear filters' })).toBeTruthy()
+})
+
+test('cards and the course page say how many students joined', async () => {
+  openApp('/courses')
+  expect((await screen.findByRole('article')).textContent).toContain(
+    '4.5 (2 reviews) · 12 students',
+  )
+  cleanup()
+  openApp('/courses/7')
+  expect((await screen.findByText(/12 students/)).textContent).toBe(
+    '4.5 (2 reviews) · 12 students',
+  )
 })
 
 test('a failed list can be tried again', async () => {

@@ -6,8 +6,10 @@ const money = new Intl.NumberFormat('en-US', {
   currency: 'USD',
 })
 
+export const formatMoney = (amount: number | string) => money.format(Number(amount))
+
 export const formatPrice = ({ is_free, price }: Pick<Course, 'is_free' | 'price'>) =>
-  is_free ? 'Free' : money.format(Number(price))
+  is_free ? 'Free' : formatMoney(price)
 
 export const formatName = ({ first_name, last_name }: Person) =>
   `${first_name} ${last_name}`

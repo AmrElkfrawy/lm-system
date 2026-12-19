@@ -3,8 +3,8 @@ import { api } from '../../api/client'
 import { queryClient, useAppSelector } from '../../store/store'
 import type { ChatRequest, Conversation, Message } from '../../types/messaging'
 
-// shortcut: requests, new conversations and notifications are not pushed, so they can take
-// this long to appear. Add socket events for them when that feels slow.
+// shortcut: requests and new conversations are not pushed, so they can take this long to
+// appear. Add socket events for them when that feels slow.
 export const POLL_MS = 30_000
 
 export const reload = (...queryKey: unknown[]) =>

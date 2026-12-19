@@ -20,6 +20,7 @@ const course = {
   status: 'published',
   average_rating: 5,
   reviews_count: 1,
+  students_count: 1,
   sections: [],
   is_enrolled: false,
 }

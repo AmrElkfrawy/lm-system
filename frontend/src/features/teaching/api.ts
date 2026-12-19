@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { AxiosRequestConfig } from 'axios'
 import { api } from '../../api/client'
 import { queryClient } from '../../store/store'
-import type { Course } from '../../types/course'
+import type { Course, TeachingStats } from '../../types/course'
 
 export const useTeachingCourses = () =>
   useQuery({
@@ -11,6 +11,12 @@ export const useTeachingCourses = () =>
       const { data } = await api.get<{ results: Course[] }>('/me/teaching/')
       return data.results
     },
+  })
+
+export const useTeachingStats = () =>
+  useQuery({
+    queryKey: ['courses', 'teaching', 'stats'],
+    queryFn: async () => (await api.get<TeachingStats>('/me/teaching/stats/')).data,
   })
 
 type Values = Record<string, string | boolean | File | undefined>

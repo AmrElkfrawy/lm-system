@@ -65,6 +65,9 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
     async def chat_message_deleted(self, event):
         await self.send_json({"event": "message.deleted", **event["payload"]})
 
+    async def notification_new(self, event):
+        await self.send_json({"event": "notification.new"})
+
 
 class TypingConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):

@@ -4,6 +4,8 @@ WORKDIR /app
 COPY --from=frontend package.json package-lock.json ./
 RUN npm ci
 COPY --from=frontend . .
+# Shows "Continue with Google" when set, see docker-compose.prod.yml
+ARG VITE_GOOGLE_CLIENT_ID
 RUN npm run build
 
 FROM nginx:1.31-alpine
