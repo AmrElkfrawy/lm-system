@@ -14,6 +14,7 @@ from api.apis.auth.serializers import (
     ChangePasswordSerializer,
     DeactivateSerializer,
     ForgotPasswordSerializer,
+    GoogleLoginSerializer,
     LoginSerializer,
     RegisterSerializer,
     ResetPasswordSerializer,
@@ -24,12 +25,12 @@ from api.apis.auth.serializers import (
 from api.models import Interest, Role, Skill
 from api.selectors import get_profile_for_user
 from api.services import (
-    build_auth_response,
     change_password,
     deactivate_user,
+    get_google_user,
     get_refreshed_tokens,
     get_user_info,
-    reactivate_user,
+    log_in,
     remove_avatar,
     reset_password_with_token,
     send_password_reset_code,
@@ -81,12 +82,22 @@ class UserLoginView(APIView):
         logger.info("User login request from %s", request.data.get("email"))
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = serializer.validated_data["user"]
-        if not user.is_active:
-            reactivate_user(user)
-            logger.info("User %s reactivated their account", user.id)
-        auth_response = build_auth_response(user, request)
+        auth_response = log_in(serializer.validated_data["user"], request)
         logger.info("User logged in successfully: %s", request.data.get("email"))
+        return _login_response(auth_response, status.HTTP_200_OK)
+
+
+class GoogleLoginView(APIView):
+    """Log in, or with a role sign up, with the token Google's button gives the page."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        serializer = GoogleLoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = get_google_user(**serializer.validated_data)
+        auth_response = log_in(user, request)
+        logger.info("User %s logged in with Google", user.id)
         return _login_response(auth_response, status.HTTP_200_OK)
 
 

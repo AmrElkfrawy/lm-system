@@ -16,7 +16,7 @@ Import both files into Postman:
 
 | Variable | Set by |
 |----------|--------|
-| `access_token` | Login, Register, Refresh |
+| `access_token` | Login, Login with Google, Register, Refresh |
 | `reset_token` | Verify Reset Code |
 | `course_id` | Create Course |
 | `section_id` | Create Section |

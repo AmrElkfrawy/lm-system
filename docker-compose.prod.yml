@@ -8,6 +8,9 @@ services:
       # The image also builds the React app, which nginx serves
       additional_contexts:
         frontend: ./frontend
+      # Vite puts it into the app's files at build time
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     restart: unless-stopped
     ports:
       - "${HTTP_PORT:-8080}:80"
@@ -42,6 +45,7 @@ services:
       DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-no-reply@${DOMAIN}}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     volumes:
       - media:/backend/media
       - static:/backend/staticfiles

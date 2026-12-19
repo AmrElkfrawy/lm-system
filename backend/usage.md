@@ -297,6 +297,8 @@ sequenceDiagram
     API-->>C: {tokens}
 ```
 
+**Google sign-in:** `POST /google/ {credential, role?}` answers like `/login/`. See the example below.
+
 **Password reset (OTP):**
 
 1. `POST /password/forgot/` → email with 6-digit code (always 200)
@@ -406,6 +408,7 @@ Auth header (unless noted): `Authorization: Bearer <access_token>`
 |--------|------|------|-----|---------|
 | POST | `/register/` | Public | Anyone | Create account (student or teacher) |
 | POST | `/login/` | Public | Anyone | Get an access token + user info, and the `refresh_token` cookie |
+| POST | `/google/` | Public | Students, teachers | Like `/login/`, with the token from Google's button. With a `role`, creates a missing account |
 | POST | `/token/refresh/` | Public | Anyone | New access token, using the `refresh_token` cookie |
 | POST | `/logout/` | Public | Anyone | Delete the `refresh_token` cookie |
 | GET | `/me/` | Required | Any | Current user + profile |
@@ -451,6 +454,25 @@ Content-Type: application/json
   }
 }
 ```
+
+**Google sign-in example:**
+
+```http
+POST /api/auth/google/
+Content-Type: application/json
+
+{
+  "credential": "<the token Google's button gives the page>",
+  "role": "teacher"
+}
+```
+
+The answer is the same as from `/login/`. Rules:
+
+- `role` (`student` or `teacher`) is only used to create a missing account. Without it, an email with no account gets `400 {"error": "No account uses this Google email yet. Create one first."}`.
+- Only Gmail and Google Workspace addresses are accepted, and admin accounts are refused.
+- A new account has no password until its owner sets one with the password reset.
+- Blocked and self-deactivated accounts are handled as in `/login/`.
 
 ---
 

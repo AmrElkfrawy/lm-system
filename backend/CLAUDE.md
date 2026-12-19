@@ -49,6 +49,8 @@ The layering is the intent but not uniform: many course views query the ORM and 
 - Custom user model with email login and a `role` (student / teacher / admin). A `post_save` signal creates the matching `StudentProfile` or `TeacherProfile`.
 - `VersionedJWTAuthentication` rejects tokens issued before `user.password_changed_at`. The WebSocket middleware (`consumers/middleware.py`) reuses it, taking the token from `?token=` or `Sec-WebSocket-Protocol`.
 - The refresh token only travels in the HttpOnly `refresh_token` cookie, never in a response body. The frontend keeps the access token in memory.
+- Every login path ends in `log_in` (`services/user.py`), which keeps blocked accounts out and turns self-deactivated ones back on.
+- Google sign-in (`POST /api/auth/google/`) checks the ID token from Google's button with PyJWT and Google's published keys (`get_google_user`). It only creates an account when the sign-up page sends a role, accepts only Gmail and Workspace addresses, and refuses admins. Tests sign their own tokens and stub the key download.
 
 ### Uploaded files
 

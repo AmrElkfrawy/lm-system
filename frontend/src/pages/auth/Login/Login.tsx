@@ -6,6 +6,7 @@ import { showApiErrors } from '../../../api/formErrors'
 import TextField from '../../../components/TextField/TextField'
 import AuthCard from '../../../features/auth/AuthCard/AuthCard'
 import { sessionChanged } from '../../../features/auth/authSlice'
+import GoogleButton from '../../../features/auth/GoogleButton/GoogleButton'
 import { loginSchema } from '../../../features/auth/schemas'
 import { useAppDispatch } from '../../../store/store'
 import type { Session } from '../../../types/auth'
@@ -19,9 +20,10 @@ function Login() {
   })
   const { errors } = form.formState
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  // The email form and Google both end here
+  async function logIn(request: Promise<{ data: Session }>) {
     try {
-      const { data } = await api.post<Session>('/auth/login/', values)
+      const { data } = await request
       if (data.user.role === 'admin') {
         logOut()
         form.setError('root', {
@@ -31,7 +33,11 @@ function Login() {
     } catch (error) {
       showApiErrors(error, form)
     }
-  })
+  }
+
+  const onSubmit = form.handleSubmit((values) =>
+    logIn(api.post<Session>('/auth/login/', values)),
+  )
 
   return (
     <AuthCard
@@ -51,6 +57,11 @@ function Login() {
         </>
       }
     >
+      <GoogleButton
+        onCredential={(credential) =>
+          logIn(api.post<Session>('/auth/google/', { credential }))
+        }
+      />
       <TextField
         label="Email"
         type="email"

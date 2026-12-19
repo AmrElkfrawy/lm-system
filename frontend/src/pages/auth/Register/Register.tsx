@@ -6,6 +6,7 @@ import { showApiErrors } from '../../../api/formErrors'
 import TextField from '../../../components/TextField/TextField'
 import AuthCard from '../../../features/auth/AuthCard/AuthCard'
 import { sessionChanged } from '../../../features/auth/authSlice'
+import GoogleButton from '../../../features/auth/GoogleButton/GoogleButton'
 import { registerSchema } from '../../../features/auth/schemas'
 import { useAppDispatch } from '../../../store/store'
 import type { Session } from '../../../types/auth'
@@ -33,14 +34,19 @@ function Register() {
   })
   const { errors } = form.formState
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  // The form and Google both end here
+  async function signUp(request: Promise<{ data: Session }>) {
     try {
-      const { data } = await api.post<Session>('/auth/register/', values)
+      const { data } = await request
       dispatch(sessionChanged(data))
     } catch (error) {
       showApiErrors(error, form)
     }
-  })
+  }
+
+  const onSubmit = form.handleSubmit((values) =>
+    signUp(api.post<Session>('/auth/register/', values)),
+  )
 
   return (
     <AuthCard
@@ -69,6 +75,16 @@ function Register() {
           </label>
         ))}
       </fieldset>
+      <GoogleButton
+        onCredential={(credential) =>
+          signUp(
+            api.post<Session>('/auth/google/', {
+              credential,
+              role: form.getValues('role'),
+            }),
+          )
+        }
+      />
       <div className={styles.names}>
         <TextField
           label="First name"

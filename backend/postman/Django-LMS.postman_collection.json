@@ -140,6 +140,39 @@
           ]
         },
         {
+          "name": "Login with Google",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"credential\": \"<token from Google's button>\",\n  \"role\": \"student\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/google/",
+            "description": "Needs a real token from Google's button, which lasts an hour. On the site's log in page, click Continue with Google, then copy credential from the request to /api/auth/google/ in the browser's network tab. role is only used to create a missing account: leave it out to only log in."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "    if (body.tokens) {",
+                  "        pm.collectionVariables.set('access_token', body.tokens.access);",
+                  "        if (pm.environment.name) {",
+                  "            pm.environment.set('access_token', body.tokens.access);",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Refresh Token",
           "request": {
             "auth": { "type": "noauth" },

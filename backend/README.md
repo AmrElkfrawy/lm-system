@@ -4,7 +4,7 @@ A Django REST Framework backend for an online learning platform with role-based 
 
 ## Features
 
-- **Auth & profiles** — JWT login, student/teacher/admin roles, profiles, avatars, OTP password reset
+- **Auth & profiles** — JWT login, Google sign-in, student/teacher/admin roles, profiles, avatars, OTP password reset
 - **Courses** — Draft/publish workflow, sections & lessons (video/PDF), categories, thumbnails
 - **Enrollment & payments** — Free enroll or card payment with Stripe, progress tracking, lesson completion
 - **Social** — Course reviews and lesson comments, both with replies
@@ -29,7 +29,8 @@ A Django REST Framework backend for an online learning platform with role-based 
 ```bash
 # 1. Copy env and configure
 cp .env.example .env
-# Edit .env: DB_*, SECRET_KEY, optional EMAIL_* for password reset, and the Stripe keys to sell courses
+# Edit .env: DB_*, SECRET_KEY, optional EMAIL_* for password reset, the Stripe keys to sell courses,
+# and GOOGLE_CLIENT_ID for Google sign-in
 
 # 2. Start services (Postgres, Redis, Daphne, Celery)
 docker compose up --build
@@ -64,7 +65,7 @@ All protected REST endpoints require:
 Authorization: Bearer <access_token>
 ```
 
-Obtain tokens via `POST /api/auth/register/` or `POST /api/auth/login/`. Both return the access token and set the refresh token as an HttpOnly cookie. `POST /api/auth/token/refresh/` uses that cookie to give you a new access token, and `POST /api/auth/logout/` deletes it.
+Obtain tokens via `POST /api/auth/register/`, `POST /api/auth/login/` or [`POST /api/auth/google/`](#google-sign-in). All three return the access token and set the refresh token as an HttpOnly cookie. `POST /api/auth/token/refresh/` uses that cookie to give you a new access token, and `POST /api/auth/logout/` deletes it.
 
 WebSocket connections authenticate with JWT:
 
@@ -133,6 +134,24 @@ Without a tunnel, you can [send the callback yourself](postman/README.md#stripe-
 If the webhook doesn't answer, Stripe tries again for up to three days. You can also open the event in the Stripe dashboard and click **Resend**. Until it arrives, the student isn't enrolled, and can't pay again by mistake.
 
 Refunds are made in the Stripe dashboard. The student keeps the course until you delete their enrollment in Django admin.
+
+## Google sign-in
+
+The log in and sign up pages show Google's "Continue with Google" button. Google gives the page a signed token, the page sends it to `POST /api/auth/google/`, and the backend checks it with Google's public keys. The answer is the same as from `/api/auth/login/`.
+
+- Accounts are only created from the sign up page, with the role picked there. On the log in page, Google only logs in accounts that already exist.
+- Only Gmail and Google Workspace addresses are accepted. For other addresses, Google doesn't vouch that the person still owns them.
+- Admin accounts can't use it.
+- An account made this way has no password. Its owner can set one with "Forgot your password?", which they need before changing the password or deactivating the account.
+
+To set it up:
+
+1. In [Google Cloud Console](https://console.cloud.google.com), open **Google Auth Platform**. Fill in **Branding**, and under **Audience** add yourself as a test user.
+2. Under **Clients**, create a **Web application** client. Its **Authorized JavaScript origins** are the addresses the site runs at: `http://localhost` and `http://localhost:5173` for development, `http://localhost:8080` for the production setup, and later `https://<your domain>`. It needs no redirect URIs, and the site doesn't use its client secret.
+3. Put the client ID in `GOOGLE_CLIENT_ID` in `backend/.env`, and in `VITE_GOOGLE_CLIENT_ID` in `frontend/.env.local`. For the production setup, it goes in `GOOGLE_CLIENT_ID` in the `.env` next to `docker-compose.prod.yml`.
+4. Restart the backend and `npm run dev`.
+
+While the app is in testing, only its test users can sign in. To let everyone in, click **Publish app** under **Audience**. Google doesn't review apps that only ask for the name and email address.
 
 ## Common commands
 
@@ -246,6 +265,7 @@ docker compose run --rm backend sh -c "python manage.py collectstatic --noinput"
 | `DEFAULT_FROM_EMAIL` | From address for system emails |
 | `STRIPE_SECRET_KEY` | Stripe's secret key, `sk_test_...` or `sk_live_...` |
 | `WEBHOOK_SECRET` | Signing secret of the Stripe webhook, `whsec_...` |
+| `GOOGLE_CLIENT_ID` | Client ID for Google sign-in, `....apps.googleusercontent.com` |
 
 ## Roles
 
