@@ -54,6 +54,10 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# Behind HTTPS, nginx says so in this header. Then admin forms pass the CSRF check
+# and the links Django builds start with https://.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 
 # Application definition
 

@@ -127,7 +127,7 @@ Without a tunnel, you can [send the callback yourself](postman/README.md#stripe-
 
 ### On a real server
 
-1. Put the site behind HTTPS, and set Django's `SECURE_PROXY_SSL_HEADER` so the links it builds start with `https://`.
+1. Put the site behind HTTPS. Whatever sits in front of nginx must send `X-Forwarded-Proto: https` (ngrok does), so Django admin accepts logins and the links Django builds start with `https://`.
 2. Set `STRIPE_SECRET_KEY` to the live key.
 3. In the Stripe dashboard, add a webhook for the same two events. Its address is `https://<your domain>/api/payments/webhook/`. Set `WEBHOOK_SECRET` to its signing secret.
 
