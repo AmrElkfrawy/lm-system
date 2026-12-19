@@ -301,7 +301,7 @@ sequenceDiagram
 
 **Password reset (OTP):**
 
-1. `POST /password/forgot/` → email with 6-digit code (always 200)
+1. `POST /password/forgot/` → email with 6-digit code, sent by the Celery worker (always 200)
 2. `POST /password/verify-code/` → `{reset_token}`
 3. `POST /password/reset/` → password updated; old JWTs invalid
 

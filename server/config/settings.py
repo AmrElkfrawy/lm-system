@@ -110,6 +110,9 @@ if any("pytest" in arg for arg in __import__("sys").argv):
     CHANNEL_LAYERS = {
         "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"},
     }
+    # Tests run background jobs at once, without Redis
+    CELERY_TASK_ALWAYS_EAGER = True
+    CELERY_TASK_EAGER_PROPAGATES = True
 else:
     CHANNEL_LAYERS = {
         "default": {

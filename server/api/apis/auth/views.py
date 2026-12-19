@@ -33,7 +33,6 @@ from api.services import (
     log_in,
     remove_avatar,
     reset_password_with_token,
-    send_password_reset_code,
     set_avatar,
     update_student_profile,
     update_teacher_profile,
@@ -41,6 +40,7 @@ from api.services import (
     verify_password_reset_code,
 )
 from api.services.profile import get_avatar_url
+from api.tasks import send_password_reset_email
 
 logger = logging.getLogger(__name__)
 
@@ -237,7 +237,7 @@ class ForgotPasswordView(APIView):
     def post(self, request, *args, **kwargs):
         serializer = ForgotPasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        send_password_reset_code(serializer.validated_data["email"])
+        send_password_reset_email.delay(serializer.validated_data["email"])
         return Response(
             {"detail": "If an account exists, a reset code has been sent."},
             status=status.HTTP_200_OK,
