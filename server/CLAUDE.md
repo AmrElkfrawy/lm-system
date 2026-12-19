@@ -69,11 +69,11 @@ The layering is the intent but not uniform: many course views query the ORM and 
 
 ### Background jobs
 
-Celery tasks live in `api/tasks.py`, and `CELERY_BEAT_SCHEDULE` in the settings says when they run. The `worker` and `beat` services don't reload, so restart them after a change. `app.log` uses a `WatchedFileHandler` because `rotate_logs` renames it from another container.
+Celery tasks live in `api/tasks.py`, and `CELERY_BEAT_SCHEDULE` in the settings says when they run. The password reset email is also sent there (`send_password_reset_email`), so the forgot endpoint answers equally fast for unknown emails. The `worker` and `beat` services don't reload, so restart them after a change. `app.log` uses a `WatchedFileHandler` because `rotate_logs` renames it from another container.
 
 ### Test-mode switching
 
-`config/settings.py` and `services/presence.py` check for `"pytest"` in `sys.argv` and swap Redis for an in-memory channel layer and presence store. `api/tests/conftest.py` resets that store and the throttle cache between tests. Test data comes from `api/tests/factories.py`. The consumer tests have their own `conftest.py` that closes DB connections opened by `database_sync_to_async` threads, so the test database can be dropped.
+`config/settings.py` and `services/presence.py` check for `"pytest"` in `sys.argv` and swap Redis for an in-memory channel layer and presence store, and run Celery tasks at once (`CELERY_TASK_ALWAYS_EAGER`). `api/tests/conftest.py` resets that store and the throttle cache between tests. Test data comes from `api/tests/factories.py`. The consumer tests have their own `conftest.py` that closes DB connections opened by `database_sync_to_async` threads, so the test database can be dropped.
 
 ### Payments
 
