@@ -1,9 +1,9 @@
-# "frontend" is the frontend/ folder, see additional_contexts in docker-compose.prod.yml
+# "client" is the client/ folder, see additional_contexts in docker-compose.prod.yml
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY --from=frontend package.json package-lock.json ./
+COPY --from=client package.json package-lock.json ./
 RUN npm ci
-COPY --from=frontend . .
+COPY --from=client . .
 # Shows "Continue with Google" when set, see docker-compose.prod.yml
 ARG VITE_GOOGLE_CLIENT_ID
 RUN npm run build

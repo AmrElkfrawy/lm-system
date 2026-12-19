@@ -1,4 +1,4 @@
-# Rules for the whole repo. backend/ and frontend/ add their own.
+# Rules for the whole repo. server/ and client/ add their own.
 
 # Secrets
 .env
@@ -26,5 +26,5 @@ Thumbs.db
 .claude/settings.local.json
 CLAUDE.local.md
 
-frontend/steps
+client/steps
 sandbox/

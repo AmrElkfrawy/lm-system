@@ -148,7 +148,7 @@ To set it up:
 
 1. In [Google Cloud Console](https://console.cloud.google.com), open **Google Auth Platform**. Fill in **Branding**, and under **Audience** add yourself as a test user.
 2. Under **Clients**, create a **Web application** client. Its **Authorized JavaScript origins** are the addresses the site runs at: `http://localhost` and `http://localhost:5173` for development, `http://localhost:8080` for the production setup, and later `https://<your domain>`. It needs no redirect URIs, and the site doesn't use its client secret.
-3. Put the client ID in `GOOGLE_CLIENT_ID` in `backend/.env`, and in `VITE_GOOGLE_CLIENT_ID` in `frontend/.env.local`. For the production setup, it goes in `GOOGLE_CLIENT_ID` in the `.env` next to `docker-compose.prod.yml`.
+3. Put the client ID in `GOOGLE_CLIENT_ID` in `server/.env`, and in `VITE_GOOGLE_CLIENT_ID` in `client/.env.local`. For the production setup, it goes in `GOOGLE_CLIENT_ID` in the `.env` next to `docker-compose.prod.yml`.
 4. Restart the backend and `npm run dev`.
 
 While the app is in testing, only its test users can sign in. To let everyone in, click **Publish app** under **Audience**. Google doesn't review apps that only ask for the name and email address.
