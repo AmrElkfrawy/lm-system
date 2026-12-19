@@ -5,6 +5,7 @@ import { api } from '../../api/client'
 import { sessionChanged } from '../../features/auth/authSlice'
 import { store } from '../../store/store'
 import { openApp } from '../../testApp'
+import type { Role } from '../../types/auth'
 
 let replies: Record<string, [status: number, data: unknown]>
 let requests: { url: string; body: Record<string, string> }[]
@@ -51,7 +52,7 @@ const click = (name: string) =>
   fireEvent.click(within(screen.getByRole('main')).getByRole('button', { name }))
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
 const alertText = async () => (await screen.findByRole('alert')).textContent
-const session = (role: string) => ({
+const session = (role: Role) => ({
   tokens: { access: 'a' },
   user: { id: 1, email: 'sam@x.co', first_name: 'S', last_name: 'T', role },
 })
@@ -112,6 +113,16 @@ test('Google shows why it could not log in', async () => {
   await clickGoogle()
   expect(await alertText()).toBe(message)
   expect(store.getState().auth.session).toBeNull()
+})
+
+test('after logging out on a members-only page, the next login starts at home', async () => {
+  store.dispatch(sessionChanged(session('teacher')))
+  openApp('/teach/profile/password')
+  fireEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+  await heading('Log in')
+  replies['/auth/google/'] = [200, session('teacher')]
+  await clickGoogle()
+  await heading('Teach something new today.')
 })
 
 test('admins are pointed to Django admin and not logged in', async () => {

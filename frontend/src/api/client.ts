@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios'
-import { sessionChanged, tokensRefreshed } from '../features/auth/authSlice'
+import { loggedOut, sessionChanged, tokensRefreshed } from '../features/auth/authSlice'
 import { store } from '../store/store'
 
 export const api = axios.create({ baseURL: '/api' })
@@ -33,7 +33,7 @@ function refresh() {
 }
 
 export function logOut() {
-  store.dispatch(sessionChanged(null))
+  store.dispatch(loggedOut())
   // If this fails, the cookie stays until it expires, but the app won't use it
   axios.post('/api/auth/logout/').catch(() => {})
 }
