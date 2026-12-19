@@ -627,6 +627,13 @@
               }
             },
             {
+              "name": "My Teaching Stats (Teacher)",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/me/teaching/stats/"
+              }
+            },
+            {
               "name": "Get Course Detail",
               "request": {
                 "method": "GET",

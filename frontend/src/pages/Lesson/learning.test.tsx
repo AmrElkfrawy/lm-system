@@ -38,6 +38,7 @@ const getCourse = () => ({
   status: isPublished ? 'published' : 'draft',
   average_rating: null,
   reviews_count: 0,
+  students_count: 1,
   is_enrolled: isEnrolled,
   total_lessons: 2,
   completed_lessons: done.length,

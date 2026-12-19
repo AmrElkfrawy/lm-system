@@ -57,6 +57,7 @@ from api.selectors import (
     get_enrolled_courses,
     get_published_courses,
     get_teaching_courses,
+    get_teaching_stats,
     is_course_owner,
     is_enrolled,
 )
@@ -422,6 +423,13 @@ class TeachingCoursesView(RequestLoggingMixin, APIView):
             courses, many=True, context={"request": request}
         ).data
         return Response({"results": data})
+
+
+class TeachingStatsView(RequestLoggingMixin, APIView):
+    permission_classes = [IsTeacher]
+
+    def get(self, request):
+        return Response(get_teaching_stats(request.user))
 
 
 class PublicProfileView(RequestLoggingMixin, APIView):

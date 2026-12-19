@@ -95,7 +95,9 @@ def test_both_events_together_enroll_once(
     events = _events(checkouts.opened[0])
     assert _send_event(*events[first]).status_code == 200
     assert student.enrollments.get().course == course
-    assert Payment.objects.get().status == PaymentStatus.COMPLETED
+    payment = Payment.objects.get()
+    assert payment.status == PaymentStatus.COMPLETED
+    assert payment.paid_at
 
     assert _send_event(*events[second]).status_code == 200
     assert student.enrollments.count() == 1

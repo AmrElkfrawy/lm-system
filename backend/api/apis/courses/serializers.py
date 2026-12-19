@@ -175,6 +175,7 @@ class CourseListSerializer(serializers.ModelSerializer):
     is_free = serializers.BooleanField(read_only=True)
     average_rating = serializers.SerializerMethodField()
     reviews_count = serializers.IntegerField(read_only=True)
+    students_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Course
@@ -190,6 +191,7 @@ class CourseListSerializer(serializers.ModelSerializer):
             "status",
             "average_rating",
             "reviews_count",
+            "students_count",
             "created_at",
             "updated_at",
         ]

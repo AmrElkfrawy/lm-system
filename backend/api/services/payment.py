@@ -9,6 +9,7 @@ import logging
 import stripe
 from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 
 from api.models import Payment, PaymentStatus, User
 from api.selectors import is_enrolled
@@ -127,7 +128,7 @@ def confirm_payment(payment):
     This can run several times for one payment, even at once. Only the first one counts.
     """
     pending = Payment.objects.filter(pk=payment.pk, status=PaymentStatus.PENDING)
-    if not pending.update(status=PaymentStatus.COMPLETED):
+    if not pending.update(status=PaymentStatus.COMPLETED, paid_at=timezone.now()):
         return
     logger.info("Payment %s completed", payment.reference)
     try:

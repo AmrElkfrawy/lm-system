@@ -213,7 +213,7 @@ Links `student` + `course`. Unique together.
 **Why:** Single source of truth for "can this student access paid content?"
 
 #### `Payment`
-Record of a course purchase (amount, status, provider, UUID reference, and the Stripe checkout where it can be paid).
+Record of a course purchase (amount, status, provider, UUID reference, the Stripe checkout where it can be paid, and `paid_at`).
 
 **Why:** It stays `pending` until Stripe's webhook says it was paid. Only then is the student enrolled, and only once, however often Stripe calls.
 
@@ -493,11 +493,16 @@ GET /api/admin/users/?role=teacher&is_active=true&search=tara
 | DELETE | `/courses/{id}/` | Required | Owner/Admin | Delete course |
 | GET | `/me/courses/` | Required | Student | Enrolled courses, with `total_lessons` and `completed_lessons` |
 | GET | `/me/teaching/` | Required | Teacher | Own courses, drafts included |
+| GET | `/me/teaching/stats/` | Required | Teacher | `students` and `earnings` from own courses, in all and for each of the last 12 `months` |
 | GET | `/users/{id}/` | Public† | Anyone | Someone's name, role, avatar, bio and published `courses`: taught by a teacher, enrolled in by a student |
 
 \*Draft courses return 404 unless requester is owner or admin.
 
 †Only teacher profiles are public. Other profiles return 401 unless you are logged in. Deactivated users return 404.
+
+Every course these return carries `average_rating`, `reviews_count` and `students_count`, the number of students enrolled.
+
+Teaching stats return `{"students": 3, "earnings": 35.0, "months": [{"month": "2026-12-01", "students": 2, "earnings": 20.0}, ...]}`, oldest month first. `students` counts enrollments, so a student in two courses counts twice. `earnings` adds up completed payments, before Stripe's fee, by the date they were paid.
 
 **Catalog query params:**
 
@@ -830,7 +835,7 @@ On 401, call `POST /api/auth/token/refresh/` (the browser sends the cookie), the
 ### 3. Teacher journey
 
 1. Register as `teacher`
-2. `/me/teaching/` for own courses and drafts
+2. `/me/teaching/` for own courses and drafts, `/me/teaching/stats/` for students and earnings
 3. Create course → add sections → upload lessons
 4. Publish (`status: published`)
 5. Monitor reviews; moderate comments on own courses

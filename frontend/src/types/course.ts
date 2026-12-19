@@ -14,6 +14,14 @@ export type Course = {
   status: 'draft' | 'published'
   average_rating: number | null
   reviews_count: number
+  students_count: number
+}
+
+export type TeachingStats = {
+  students: number
+  earnings: number
+  // The last 12 months, oldest first. A month is its first day, such as 2026-12-01
+  months: { month: string; students: number; earnings: number }[]
 }
 
 export type Lesson = {

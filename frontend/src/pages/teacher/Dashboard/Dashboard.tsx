@@ -2,9 +2,10 @@ import { Link } from 'react-router'
 import Button from '../../../components/Button/Button'
 import ButtonLink from '../../../components/ButtonLink/ButtonLink'
 import Message from '../../../components/Message/Message'
-import { formatPrice } from '../../../features/courses/format'
+import { formatCount, formatPrice } from '../../../features/courses/format'
 import Rating from '../../../features/courses/Rating'
 import { useTeachingCourses } from '../../../features/teaching/api'
+import Stats from '../../../features/teaching/Stats/Stats'
 import StatusBadge from '../../../features/teaching/StatusBadge/StatusBadge'
 import styles from './Dashboard.module.css'
 
@@ -17,6 +18,8 @@ function Dashboard() {
         <h1>Your courses</h1>
         <ButtonLink to="/teach/courses/new">New course</ButtonLink>
       </div>
+
+      {courses?.length ? <Stats /> : null}
 
       {isError ? (
         <Message role="alert" title="We couldn’t load your courses">
@@ -41,6 +44,7 @@ function Dashboard() {
               </div>
               <p className={styles.meta}>
                 <span>{formatPrice(course)}</span>
+                <span>{formatCount(course.students_count, 'student')}</span>
                 <Rating {...course} />
               </p>
             </li>
