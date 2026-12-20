@@ -172,6 +172,17 @@ def test_logout_forgets_the_refresh_token(api_client, student):
 
 
 @pytest.mark.django_db
+def test_logout_stops_copies_of_the_refresh_token(api_client, student):
+    credentials = {"email": student.email, "password": "securepass"}
+    api_client.post("/api/auth/login/", credentials, format="json")
+    copy = api_client.cookies["refresh_token"].value
+
+    assert api_client.post("/api/auth/logout/").status_code == 204
+    api_client.cookies["refresh_token"] = copy
+    assert api_client.post("/api/auth/token/refresh/").status_code == 400
+
+
+@pytest.mark.django_db
 def test_token_refresh_invalid_token(api_client):
     api_client.cookies["refresh_token"] = "invalid-token"
     response = api_client.post("/api/auth/token/refresh/")

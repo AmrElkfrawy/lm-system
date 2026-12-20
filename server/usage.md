@@ -215,7 +215,7 @@ Links `student` + `course`. Unique together.
 #### `Payment`
 Record of a course purchase (amount, status, provider, UUID reference, the Stripe checkout where it can be paid, and `paid_at`).
 
-**Why:** It stays `pending` until Stripe's webhook says it was paid. Only then is the student enrolled, and only once, however often Stripe calls.
+**Why:** It stays `pending` until Stripe's webhook says it was paid. Only then is the student enrolled, and only once, however often Stripe calls. Payments are kept for refunds and earnings, so a course or student with payments can't be deleted.
 
 #### `LessonProgress`
 Per-student, per-lesson completion flag and `completed_at`.
@@ -410,7 +410,7 @@ Auth header (unless noted): `Authorization: Bearer <access_token>`
 | POST | `/login/` | Public | Anyone | Get an access token + user info, and the `refresh_token` cookie |
 | POST | `/google/` | Public | Students, teachers | Like `/login/`, with the token from Google's button. With a `role`, creates a missing account |
 | POST | `/token/refresh/` | Public | Anyone | New access token, using the `refresh_token` cookie |
-| POST | `/logout/` | Public | Anyone | Delete the `refresh_token` cookie |
+| POST | `/logout/` | Public | Anyone | Stop the refresh token from working, copies included, and delete the `refresh_token` cookie |
 | GET | `/me/` | Required | Any | Current user + profile |
 | PATCH | `/me/` | Required | Student/Teacher | Update profile fields |
 | POST | `/me/avatar/` | Required | Student/Teacher | Upload avatar (multipart, max 5 MB) |
@@ -512,7 +512,7 @@ GET /api/admin/users/?role=teacher&is_active=true&search=tara
 | POST | `/courses/` | Required | Teacher/Admin | Create course (starts as draft) |
 | GET | `/courses/{id}/` | Public* | Anyone | Course detail + sections preview |
 | PATCH | `/courses/{id}/` | Required | Owner/Admin | Update course |
-| DELETE | `/courses/{id}/` | Required | Owner/Admin | Delete course |
+| DELETE | `/courses/{id}/` | Required | Owner/Admin | Delete course. 409 once anyone has paid or started paying for it: make it a draft instead |
 | GET | `/me/courses/` | Required | Student | Enrolled courses, with `total_lessons` and `completed_lessons` |
 | GET | `/me/teaching/` | Required | Teacher | Own courses, drafts included |
 | GET | `/me/teaching/stats/` | Required | Teacher | `students` and `earnings` from own courses, in all and for each of the last 12 `months` |

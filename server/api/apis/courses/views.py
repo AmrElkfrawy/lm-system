@@ -2,6 +2,7 @@ import logging
 
 import stripe
 from django.db import IntegrityError
+from django.db.models import ProtectedError
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
@@ -214,7 +215,17 @@ class CourseDetailView(RequestLoggingMixin, APIView):
     def delete(self, request, pk):
         course = get_object_or_404(Course, pk=pk)
         _check_object_permission(self, request, IsCourseOwner, course)
-        course.delete()
+        try:
+            course.delete()
+        except ProtectedError:
+            # Its payments must be kept, and an open checkout could still be paid
+            return Response(
+                {
+                    "detail": "Students have paid or started paying for this course, "
+                    "so it can't be deleted. Make it a draft instead."
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
         logger.info("Course %s deleted by user %s", pk, request.user.id)
         return Response(status=status.HTTP_204_NO_CONTENT)
 

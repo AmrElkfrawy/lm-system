@@ -65,7 +65,7 @@ All protected REST endpoints require:
 Authorization: Bearer <access_token>
 ```
 
-Obtain tokens via `POST /api/auth/register/`, `POST /api/auth/login/` or [`POST /api/auth/google/`](#google-sign-in). All three return the access token and set the refresh token as an HttpOnly cookie. `POST /api/auth/token/refresh/` uses that cookie to give you a new access token, and `POST /api/auth/logout/` deletes it.
+Obtain tokens via `POST /api/auth/register/`, `POST /api/auth/login/` or [`POST /api/auth/google/`](#google-sign-in). All three return the access token and set the refresh token as an HttpOnly cookie. `POST /api/auth/token/refresh/` uses that cookie to give you a new access token, and `POST /api/auth/logout/` stops it from working and deletes it.
 
 WebSocket connections authenticate with JWT:
 
@@ -229,6 +229,7 @@ only go out while `worker` is running.
 | `send_password_reset_email` | Someone asks for a reset code | Creates the code and emails it, trying again up to 3 times if the mail server fails |
 | `rotate_logs` | Sunday 03:00 UTC | Renames `logs/app.log` with the date and keeps the newest 8 |
 | `delete_old_notifications` | Sunday 04:00 UTC | Deletes the notifications stored for more than 7 days |
+| `delete_expired_tokens` | Sunday 05:00 UTC | Deletes the stored refresh tokens that have expired |
 
 ```bash
 # Run a job now
