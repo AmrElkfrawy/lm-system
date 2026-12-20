@@ -129,6 +129,14 @@ def get_google_user(credential, role=None):
     return user
 
 
+def log_out(refresh_token):
+    """Stop a refresh token from working, on every device it was copied to."""
+    try:
+        RefreshToken(refresh_token).blacklist()
+    except TokenError:
+        pass  # Missing, expired or already logged out: nothing left to stop
+
+
 def get_refreshed_tokens(refresh_token):
     try:
         refresh = RefreshToken(refresh_token)

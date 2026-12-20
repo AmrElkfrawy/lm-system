@@ -31,6 +31,7 @@ from api.services import (
     get_refreshed_tokens,
     get_user_info,
     log_in,
+    log_out,
     remove_avatar,
     reset_password_with_token,
     set_avatar,
@@ -113,12 +114,13 @@ class TokenRefreshView(APIView):
 
 
 class LogoutView(APIView):
-    """Forget the login on this device. Works with an expired access token too."""
+    """End the login. Works with an expired access token too."""
 
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request, *args, **kwargs):
+        log_out(request.COOKIES.get(REFRESH_COOKIE, ""))
         response = Response(status=status.HTTP_204_NO_CONTENT)
         response.delete_cookie(
             REFRESH_COOKIE, path=REFRESH_COOKIE_PATH, samesite="Strict"

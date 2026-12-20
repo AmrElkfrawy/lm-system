@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from celery import shared_task
 from django.conf import settings
+from django.core.management import call_command
 from django.utils import timezone
 
 from api.models import Notification
@@ -47,3 +48,9 @@ def delete_old_notifications():
     week_ago = timezone.now() - timedelta(days=7)
     deleted, _ = Notification.objects.filter(created_at__lt=week_ago).delete()
     logger.info("Deleted %s old notifications", deleted)
+
+
+@shared_task
+def delete_expired_tokens():
+    """Every login stores its refresh token, so remove the ones that have expired."""
+    call_command("flushexpiredtokens")

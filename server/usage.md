@@ -410,7 +410,7 @@ Auth header (unless noted): `Authorization: Bearer <access_token>`
 | POST | `/login/` | Public | Anyone | Get an access token + user info, and the `refresh_token` cookie |
 | POST | `/google/` | Public | Students, teachers | Like `/login/`, with the token from Google's button. With a `role`, creates a missing account |
 | POST | `/token/refresh/` | Public | Anyone | New access token, using the `refresh_token` cookie |
-| POST | `/logout/` | Public | Anyone | Delete the `refresh_token` cookie |
+| POST | `/logout/` | Public | Anyone | Stop the refresh token from working, copies included, and delete the `refresh_token` cookie |
 | GET | `/me/` | Required | Any | Current user + profile |
 | PATCH | `/me/` | Required | Student/Teacher | Update profile fields |
 | POST | `/me/avatar/` | Required | Student/Teacher | Upload avatar (multipart, max 5 MB) |

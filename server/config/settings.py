@@ -71,6 +71,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "channels",
     "rest_framework",
+    # Lets logging out stop the refresh token, copies of it included
+    "rest_framework_simplejwt.token_blacklist",
     "django_filters",
     "api",
 ]
@@ -139,6 +141,10 @@ CELERY_BEAT_SCHEDULE = {
     "delete-old-notifications": {
         "task": "api.tasks.delete_old_notifications",
         "schedule": crontab(day_of_week="sunday", hour=4, minute=0),
+    },
+    "delete-expired-tokens": {
+        "task": "api.tasks.delete_expired_tokens",
+        "schedule": crontab(day_of_week="sunday", hour=5, minute=0),
     },
 }
 LOG_FILES_KEPT = 8
