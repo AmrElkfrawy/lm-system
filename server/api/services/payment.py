@@ -117,7 +117,7 @@ def handle_stripe_event(event):
     if payment:
         confirm_payment(payment)
     else:
-        # Deleted along with its course or student, or not from this site
+        # Not from this site, for example another site using the same Stripe account
         logger.warning("Stripe was paid for an unknown payment: %s", reference)
 
 

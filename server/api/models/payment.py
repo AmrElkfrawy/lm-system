@@ -16,14 +16,16 @@ class Payment(models.Model):
     The oldest ones have the provider ``mock``: nobody was charged for those.
     """
 
+    # PROTECT: payments are kept for refunds and earnings, so a paid course or a
+    # student who paid can't be deleted
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="payments",
     )
     course = models.ForeignKey(
         "api.Course",
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="payments",
     )
     amount = models.DecimalField(max_digits=8, decimal_places=2)

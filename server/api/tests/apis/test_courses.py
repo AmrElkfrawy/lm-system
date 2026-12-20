@@ -231,6 +231,18 @@ def test_owner_can_update_and_delete_course(api_client, teacher):
 
 
 @pytest.mark.django_db
+def test_a_course_with_payments_is_kept(api_client, teacher, student):
+    course = CourseFactory(teacher=teacher, price=20)
+    # Not paid yet, but its checkout could still be paid
+    Payment.objects.create(course=course, student=student, amount=20)
+    _auth(api_client, teacher)
+
+    delete = api_client.delete(f"/api/courses/{course.id}/")
+    assert delete.status_code == status.HTTP_409_CONFLICT
+    assert Course.objects.filter(id=course.id).exists()
+
+
+@pytest.mark.django_db
 def test_draft_course_detail_hidden_from_public(api_client, teacher):
     course = CourseFactory(teacher=teacher, status=CourseStatus.DRAFT)
     resp = api_client.get(f"/api/courses/{course.id}/")
