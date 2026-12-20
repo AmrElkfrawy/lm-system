@@ -57,31 +57,9 @@ What nginx does with each address:
 | `/static/`                 | nginx, from the files Django collected at startup                 |
 | Everything else            | nginx, with the React app                                         |
 
-### Development
 
-There is no nginx. The Vite dev server runs on your computer and passes requests on to Django in Docker.
-The services are in [server/docker-compose.yml](server/docker-compose.yml).
 
-```mermaid
-flowchart LR
-    browser([Browser]) -->|"port 5173"| vite["<b>Vite</b><br/>React app"]
-    browser -->|"/admin, port 8000"| backend
-
-    subgraph docker [Docker]
-        backend["<b>backend</b><br/>Django runserver"]
-        worker["<b>worker</b> and <b>beat</b><br/>Celery"]
-        redis[("<b>redis</b>")]
-        db[("<b>db</b><br/>PostgreSQL")]
-    end
-
-    vite -->|"/api /media /ws"| backend
-    backend --> db
-    backend --> redis
-    worker <--> redis
-    worker --> db
-```
-
-## Run it locally
+## Run it locally in development mode
 
 Backend, at `http://localhost:8000/api/`:
 
@@ -115,3 +93,9 @@ docker compose -f docker-compose.prod.yml exec backend \
 ```
 
 The site is at `http://localhost:8080`, with Django admin at `/admin/`. Its database is separate from the development one.
+
+## To do
+
+- [ ] Get an AWS EC2 server to host the site
+- [ ] HTTPS with an SSL certificate for the site's domain. _After step 1_
+- [ ] Store uploaded files in AWS S3 instead of the server's disk. _After step 1_
