@@ -5,7 +5,10 @@ from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from django.contrib.auth.models import AnonymousUser
 
-from api.selectors.messaging import is_conversation_participant
+from api.selectors.messaging import (
+    get_conversation_partner_ids,
+    is_conversation_participant,
+)
 from api.services.messaging import (
     get_conversation_ids_for_user,
     mark_message_delivered,
@@ -129,21 +132,11 @@ class PresenceConsumer(AsyncJsonWebsocketConsumer):
         self.user = user
         self.presence_groups = []
 
-        from api.models import Conversation
-
-        conversation_ids = await database_sync_to_async(get_conversation_ids_for_user)(
-            user
-        )
-
-        partner_ids = set()
-        for conv_id in conversation_ids:
-            conv = await database_sync_to_async(Conversation.objects.get)(pk=conv_id)
-            other = await database_sync_to_async(conv.get_other_user)(user)
-            partner_ids.add(other.id)
-            group = f"presence_{other.id}"
-            if group not in self.presence_groups:
-                await self.channel_layer.group_add(group, self.channel_name)
-                self.presence_groups.append(group)
+        partner_ids = await database_sync_to_async(get_conversation_partner_ids)(user)
+        for partner_id in partner_ids:
+            group = f"presence_{partner_id}"
+            await self.channel_layer.group_add(group, self.channel_name)
+            self.presence_groups.append(group)
 
         partners_group = f"presence_{user.id}"
         await self.channel_layer.group_add(partners_group, self.channel_name)

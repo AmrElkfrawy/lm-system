@@ -1,4 +1,4 @@
-from django.db.models import OuterRef, Prefetch, Subquery
+from django.db.models import OuterRef, Prefetch, Q, Subquery
 
 from api.models import (
     ChatRequest,
@@ -142,10 +142,19 @@ def get_unread_conversation_count(user):
     return count
 
 
+def get_conversation_partner_ids(user):
+    """Everyone this user has a conversation with, in one query."""
+    pairs = Conversation.objects.filter(Q(user_a=user) | Q(user_b=user)).values_list(
+        "user_a_id", "user_b_id"
+    )
+    return {a if b == user.id else b for a, b in pairs}
+
+
 def get_online_conversation_partners(user):
     partner_ids = set()
     partners = {}
-    for conv in Conversation.objects.filter(participants__user=user).distinct():
+    conversations = Conversation.objects.filter(participants__user=user).distinct()
+    for conv in conversations.select_related("user_a", "user_b"):
         other = conv.get_other_user(user)
         partner_ids.add(other.id)
         partners[other.id] = other

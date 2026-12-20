@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import sys
+from functools import cache
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -47,6 +48,8 @@ def _connections_key(user_id: int) -> str:
     return f"{_prefix()}:connections:{user_id}"
 
 
+# One client for the process: it keeps a pool of connections and is safe across threads
+@cache
 def _redis_client():
     return redis.from_url(settings.REDIS_URL, decode_responses=True)
 
