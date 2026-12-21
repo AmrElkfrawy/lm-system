@@ -1,6 +1,7 @@
 import logging
 
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 
 from rest_framework import generics, status
 from rest_framework.pagination import PageNumberPagination
@@ -83,7 +84,9 @@ def _check_object_permission(view, request, permission_class, obj):
 def _service_error_response(exc):
     message = getattr(exc, "message", str(exc))
     if isinstance(exc, User.DoesNotExist):
-        return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            {"detail": _("User not found.")}, status=status.HTTP_404_NOT_FOUND
+        )
     if isinstance(
         exc,
         (
@@ -115,9 +118,9 @@ def _service_error_response(exc):
     ):
         return Response({"detail": message}, status=status.HTTP_403_FORBIDDEN)
     if isinstance(exc, ChatRequest.DoesNotExist):
-        return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"detail": _("Not found.")}, status=status.HTTP_404_NOT_FOUND)
     if isinstance(exc, Message.DoesNotExist):
-        return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"detail": _("Not found.")}, status=status.HTTP_404_NOT_FOUND)
     return Response({"detail": message}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -209,7 +212,9 @@ class ConversationDetailView(RequestLoggingMixin, APIView):
     def get(self, request, pk):
         conversation = get_conversation_for_user(request.user, pk)
         if conversation is None:
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": _("Not found.")}, status=status.HTTP_404_NOT_FOUND
+            )
         data = ConversationDetailSerializer(
             conversation, context={"request": request}
         ).data
@@ -225,7 +230,7 @@ class ConversationMarkReadView(RequestLoggingMixin, APIView):
             mark_conversation_read(request.user, pk)
         except NotConversationParticipantError as exc:
             return _service_error_response(exc)
-        return Response({"detail": "Conversation marked as read."})
+        return Response({"detail": _("Conversation marked as read.")})
 
 
 # --- Messages ---------------------------------------------------------------
@@ -247,13 +252,17 @@ class ConversationMessagesView(RequestLoggingMixin, generics.ListAPIView):
     def list(self, request, *args, **kwargs):
         conversation = get_conversation_for_user(request.user, kwargs["pk"])
         if conversation is None:
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": _("Not found.")}, status=status.HTTP_404_NOT_FOUND
+            )
         return super().list(request, *args, **kwargs)
 
     def post(self, request, pk):
         conversation = get_conversation_for_user(request.user, pk)
         if conversation is None:
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": _("Not found.")}, status=status.HTTP_404_NOT_FOUND
+            )
 
         serializer = MessageCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -285,7 +294,9 @@ class MessageMarkSeenView(RequestLoggingMixin, APIView):
         try:
             message = mark_message_seen(request.user, pk)
         except Message.DoesNotExist:
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": _("Not found.")}, status=status.HTTP_404_NOT_FOUND
+            )
         data = MessageSerializer(message, context={"request": request}).data
         return Response(data)
 
@@ -347,6 +358,8 @@ class UserLastSeenView(RequestLoggingMixin, APIView):
     def get(self, request, pk):
         presence = get_user_last_seen(request.user, pk)
         if presence is None:
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": _("Not found.")}, status=status.HTTP_404_NOT_FOUND
+            )
         data = UserPresenceSerializer(presence).data
         return Response(data)
