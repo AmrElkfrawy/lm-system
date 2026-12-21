@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { apiMessage } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
@@ -44,6 +45,7 @@ type LessonPageProps = {
 }
 
 function LessonPage({ course, lesson, next }: LessonPageProps) {
+  const { t } = useTranslation()
   const { data: progress } = useProgress(course)
   const marking = useMutation({
     mutationFn: (isDone: boolean) => setLessonDone(course.id, lesson.id, isDone),
@@ -61,10 +63,12 @@ function LessonPage({ course, lesson, next }: LessonPageProps) {
 
         {lesson.is_locked ? (
           <Message
-            title="This lesson is locked"
-            text="Enroll in the course to open it."
+            title={t('lesson.locked')}
+            text={t('lesson.lockedText')}
           >
-            <ButtonLink to={`/courses/${course.id}`}>Go to the course</ButtonLink>
+            <ButtonLink to={`/courses/${course.id}`}>
+              {t('lesson.goToCourse')}
+            </ButtonLink>
           </Message>
         ) : (
           <>
@@ -81,7 +85,7 @@ function LessonPage({ course, lesson, next }: LessonPageProps) {
                   disabled={marking.isPending}
                   onClick={() => marking.mutate(!isDone)}
                 >
-                  {isDone ? 'Mark as not completed' : 'Mark as completed'}
+                  {isDone ? t('lesson.markNotDone') : t('lesson.markDone')}
                 </Button>
               )}
               {next && (
@@ -89,16 +93,16 @@ function LessonPage({ course, lesson, next }: LessonPageProps) {
                   to={`/courses/${course.id}/lessons/${next.id}`}
                   variant={progress && !isDone ? 'secondary' : 'primary'}
                 >
-                  Next lesson
+                  {t('lesson.next')}
                 </ButtonLink>
               )}
             </div>
             {isFinished && (
               <p role="status" className={styles.notes}>
-                You’ve completed every lesson.{' '}
-                <Link to={`/courses/${course.id}`}>
-                  Go to the course to leave a review
-                </Link>
+                <Trans
+                  i18nKey="lesson.finished"
+                  components={{ review: <Link to={`/courses/${course.id}`} /> }}
+                />
               </p>
             )}
             {lesson.caption && <p className={styles.notes}>{lesson.caption}</p>}
@@ -107,11 +111,14 @@ function LessonPage({ course, lesson, next }: LessonPageProps) {
         )}
       </div>
 
-      <aside className={styles.side} aria-label="Course lessons">
-        <h2>Lessons</h2>
+      <aside className={styles.side} aria-label={t('lesson.side')}>
+        <h2>{t('common.lessons')}</h2>
         {progress && (
           <ProgressBar
-            label={`${progress.completed_lessons} of ${progress.total_lessons} completed`}
+            label={t('common.progress', {
+              done: progress.completed_lessons,
+              total: progress.total_lessons,
+            })}
             value={progress.completed_lessons}
             max={progress.total_lessons}
           />

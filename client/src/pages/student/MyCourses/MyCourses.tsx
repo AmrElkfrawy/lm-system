@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Button from '../../../components/Button/Button'
 import ButtonLink from '../../../components/ButtonLink/ButtonLink'
 import Message from '../../../components/Message/Message'
@@ -7,26 +8,27 @@ import { useMyCourses } from '../../../features/learning/api'
 import styles from './MyCourses.module.css'
 
 function MyCourses() {
+  const { t } = useTranslation()
   const { data: courses, isError, refetch } = useMyCourses()
 
   return (
     <section className={styles.page}>
-      <h1>My courses</h1>
+      <h1>{t('common.myCourses')}</h1>
 
       {isError && !courses ? (
-        <Message role="alert" title="We couldn’t load your courses">
+        <Message role="alert" title={t('myCourses.loadError')}>
           <Button variant="secondary" onClick={() => refetch()}>
-            Try again
+            {t('common.tryAgain')}
           </Button>
         </Message>
       ) : !courses ? (
-        <p role="status">Loading your courses…</p>
+        <p role="status">{t('myCourses.loading')}</p>
       ) : courses.length === 0 ? (
         <Message
-          title="You haven’t enrolled in a course yet"
-          text="Courses you enroll in will appear here."
+          title={t('myCourses.none')}
+          text={t('myCourses.noneText')}
         >
-          <ButtonLink to="/courses">Browse courses</ButtonLink>
+          <ButtonLink to="/courses">{t('common.browseCourses')}</ButtonLink>
         </Message>
       ) : (
         <ul className={styles.grid}>
@@ -35,14 +37,15 @@ function MyCourses() {
               <CourseCard course={course}>
                 {course.status === 'published' ? (
                   <ProgressBar
-                    label={`${course.completed_lessons} of ${course.total_lessons} completed`}
+                    label={t('common.progress', {
+                      done: course.completed_lessons,
+                      total: course.total_lessons,
+                    })}
                     value={course.completed_lessons}
                     max={course.total_lessons}
                   />
                 ) : (
-                  <p className={styles.note}>
-                    The teacher has unpublished this course for now.
-                  </p>
+                  <p className={styles.note}>{t('myCourses.unpublished')}</p>
                 )}
               </CourseCard>
             </li>

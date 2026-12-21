@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { api, logOut } from '../../../api/client'
 import { showApiErrors } from '../../../api/formErrors'
@@ -12,6 +13,7 @@ import { useAppDispatch } from '../../../store/store'
 import type { Session } from '../../../types/auth'
 
 function Login() {
+  const { t } = useTranslation()
   const dispatch = useAppDispatch()
   const { state } = useLocation()
   const form = useForm({
@@ -26,9 +28,7 @@ function Login() {
       const { data } = await request
       if (data.user.role === 'admin') {
         logOut()
-        form.setError('root', {
-          message: 'Admin accounts log in on the Django admin site.',
-        })
+        form.setError('root', { message: t('auth.adminLogIn') })
       } else dispatch(sessionChanged(data))
     } catch (error) {
       showApiErrors(error, form)
@@ -41,18 +41,18 @@ function Login() {
 
   return (
     <AuthCard
-      title="Log in"
+      title={t('auth.logInTitle')}
       formState={form.formState}
       onSubmit={onSubmit}
-      submitLabel="Log in"
+      submitLabel={t('common.logIn')}
       footer={
         <>
-          <Link to="/forgot-password">Forgot your password?</Link>
+          <Link to="/forgot-password">{t('auth.forgot')}</Link>
           <p>
-            New to Learnloom?{' '}
-            <Link to="/register" state={state}>
-              Create an account
-            </Link>
+            <Trans
+              i18nKey="auth.newHere"
+              components={{ register: <Link to="/register" state={state} /> }}
+            />
           </p>
         </>
       }
@@ -63,14 +63,14 @@ function Login() {
         }
       />
       <TextField
-        label="Email"
+        label={t('common.email')}
         type="email"
         autoComplete="username"
         error={errors.email?.message}
         {...form.register('email')}
       />
       <TextField
-        label="Password"
+        label={t('common.password')}
         type="password"
         autoComplete="current-password"
         error={errors.password?.message}

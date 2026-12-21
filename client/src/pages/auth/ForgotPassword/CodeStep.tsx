@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { api } from '../../../api/client'
 import { showApiErrors } from '../../../api/formErrors'
 import Button from '../../../components/Button/Button'
@@ -14,6 +15,7 @@ type CodeStepProps = {
 }
 
 function CodeStep({ email, onBack, onVerified }: CodeStepProps) {
+  const { t } = useTranslation()
   const form = useForm({
     resolver: zodResolver(codeSchema),
     defaultValues: { code: '' },
@@ -33,19 +35,19 @@ function CodeStep({ email, onBack, onVerified }: CodeStepProps) {
 
   return (
     <AuthCard
-      title="Check your email"
-      intro={`If ${email} has an account, we sent it a code. It works for 10 minutes.`}
+      title={t('auth.checkEmail')}
+      intro={t('auth.codeSent', { email })}
       formState={form.formState}
       onSubmit={onSubmit}
-      submitLabel="Continue"
+      submitLabel={t('auth.continue')}
       footer={
         <Button variant="secondary" onClick={onBack}>
-          Send a new code
+          {t('auth.newCode')}
         </Button>
       }
     >
       <TextField
-        label="6-digit code"
+        label={t('auth.codeLabel')}
         inputMode="numeric"
         autoComplete="one-time-code"
         autoFocus

@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { apiMessage } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
 import TextAreaField from '../../components/TextAreaField/TextAreaField'
@@ -11,6 +12,7 @@ type Fields = { text: HTMLTextAreaElement; file: HTMLInputElement }
 type Draft = { text: string; file?: File; putBack: () => void }
 
 function Compose({ chatId }: { chatId: number }) {
+  const { t } = useTranslation()
   const form = useRef<HTMLFormElement>(null)
   const [error, setError] = useState<string>()
   const sending = useMutation({
@@ -34,7 +36,7 @@ function Compose({ chatId }: { chatId: number }) {
       ? checkAttachment(file)
       : text
         ? undefined
-        : 'Write a message or choose a file.'
+        : t('validation.messageEmpty')
     setError(problem)
     if (problem) return
 
@@ -58,15 +60,20 @@ function Compose({ chatId }: { chatId: number }) {
   return (
     <form ref={form} className={styles.compose} noValidate onSubmit={onSubmit}>
       <TextAreaField
-        label="Your message"
+        label={t('messages.yourMessage')}
         name="text"
         rows={2}
         error={error}
         onKeyDown={onKeyDown}
       />
       <div className={styles.send}>
-        <input type="file" name="file" aria-label="Attach a file" accept={ATTACHMENTS} />
-        <Button type="submit">{sending.isPending ? 'Sending…' : 'Send'}</Button>
+        <input
+          type="file"
+          name="file"
+          aria-label={t('messages.attach')}
+          accept={ATTACHMENTS}
+        />
+        <Button type="submit">{sending.isPending ? t('messages.sending') : t('messages.send')}</Button>
       </div>
     </form>
   )

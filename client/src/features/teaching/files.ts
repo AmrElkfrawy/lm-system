@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { say } from '../../i18n'
 
 const MB = 1024 * 1024
 
@@ -18,17 +19,17 @@ const chosenFile = z
 
 export const thumbnailFile = chosenFile.refine(
   (file) => !file || file.size <= MAX_THUMBNAIL,
-  'Choose an image of 5 MB or less.',
+  say('validation.imageSize'),
 )
 
 export const lessonFile = chosenFile
   .refine(
     (file) => !file || isPdf(file) || VIDEO.pattern.test(file.name),
-    'Choose a PDF, or an MP4, MOV, WebM, MKV or AVI video.',
+    say('validation.lessonType'),
   )
   .refine(
     (file) => !file || file.size <= (isPdf(file) ? PDF.max : VIDEO.max),
-    'This file is too big. Videos can be up to 500 MB, and PDFs up to 25 MB.',
+    say('validation.lessonSize'),
   )
 
 // Returns undefined for videos the browser can't read, such as most AVI files

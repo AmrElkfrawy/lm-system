@@ -1,6 +1,7 @@
 import logging
 
 from django.conf import settings
+from django.utils.translation import get_language, gettext as _
 from rest_framework import generics, status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -149,7 +150,7 @@ class UserMeView(APIView):
             update_teacher_profile(user, serializer.validated_data)
         else:
             return Response(
-                {"detail": "This account type has no editable profile."},
+                {"detail": _("This account type has no editable profile.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -167,7 +168,7 @@ class AvatarView(APIView):
         profile = get_profile_for_user(request.user)
         if profile is None:
             return Response(
-                {"detail": "This account type has no avatar."},
+                {"detail": _("This account type has no avatar.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         serializer = AvatarSerializer(data=request.data)
@@ -181,7 +182,7 @@ class AvatarView(APIView):
         profile = get_profile_for_user(request.user)
         if profile is None:
             return Response(
-                {"detail": "This account type has no avatar."},
+                {"detail": _("This account type has no avatar.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         remove_avatar(profile)
@@ -214,7 +215,7 @@ class ChangePasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         change_password(request.user, serializer.validated_data["new_password"])
         return Response(
-            {"detail": "Password changed successfully. Please log in again."},
+            {"detail": _("Password changed successfully. Please log in again.")},
             status=status.HTTP_200_OK,
         )
 
@@ -228,7 +229,9 @@ class DeactivateView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         deactivate_user(request.user, by_self=True)
-        return Response({"detail": "Account deactivated."}, status=status.HTTP_200_OK)
+        return Response(
+            {"detail": _("Account deactivated.")}, status=status.HTTP_200_OK
+        )
 
 
 class ForgotPasswordView(APIView):
@@ -239,9 +242,12 @@ class ForgotPasswordView(APIView):
     def post(self, request, *args, **kwargs):
         serializer = ForgotPasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        send_password_reset_email.delay(serializer.validated_data["email"])
+        # The email is written in the language of this request
+        send_password_reset_email.delay(
+            serializer.validated_data["email"], get_language()
+        )
         return Response(
-            {"detail": "If an account exists, a reset code has been sent."},
+            {"detail": _("If an account exists, a reset code has been sent.")},
             status=status.HTTP_200_OK,
         )
 
@@ -271,6 +277,6 @@ class ResetPasswordView(APIView):
             serializer.validated_data["new_password"],
         )
         return Response(
-            {"detail": "Password has been reset. Please log in."},
+            {"detail": _("Password has been reset. Please log in.")},
             status=status.HTTP_200_OK,
         )

@@ -1,4 +1,6 @@
+import { Globe } from 'lucide-react'
 import { Suspense, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Link,
   NavLink,
@@ -15,6 +17,7 @@ import {
   useLiveMessages,
   useMessagesLink,
 } from '../../features/messaging/useLiveMessages'
+import { LANGUAGES, saveLanguage, type Language } from '../../i18n'
 import { useAppSelector } from '../../store/store'
 import AccountMenu from './AccountMenu'
 import styles from './AppShell.module.css'
@@ -30,19 +33,24 @@ function AppShell() {
   const { pathname } = useLocation()
   const page = useSearchParams()[0].get('page')
   const navigationType = useNavigationType()
+  const { t, i18n } = useTranslation()
   useLiveMessages()
 
   const messages = useMessagesLink(
     user?.role === 'teacher' ? '/teach/messages' : '/messages',
   )
-  let links: NavItem[] = [{ to: '/courses', label: 'Courses' }]
+  let links: NavItem[] = [{ to: '/courses', label: t('common.courses') }]
   if (user?.role === 'student')
-    links = [...links, { to: homePath.student, label: 'My courses' }, messages]
+    links = [
+      ...links,
+      { to: homePath.student, label: t('common.myCourses') },
+      messages,
+    ]
   if (user?.role === 'teacher')
     links = [
-      { to: homePath.teacher, label: 'Dashboard' },
+      { to: homePath.teacher, label: t('common.dashboard') },
       messages,
-      { to: '/courses', label: 'Browse courses' },
+      { to: '/courses', label: t('common.browseCourses') },
     ]
 
   // New pages open at the top. Back and forward keep the browser's own position.
@@ -57,7 +65,7 @@ function AppShell() {
           <img src="/favicon.svg" width="28" height="28" alt="" />
           Learnloom
         </Link>
-        <nav aria-label="Main" className={styles.nav}>
+        <nav aria-label={t('shell.main')} className={styles.nav}>
           {links.map(({ to, label, end = true }) => (
             <NavLink key={to} to={to} end={end} className={styles.navLink}>
               {label}
@@ -65,24 +73,38 @@ function AppShell() {
           ))}
         </nav>
         <div className={styles.actions}>
+          <label className={styles.language}>
+            <Globe size={20} aria-hidden />
+            <select
+              aria-label={t('shell.language')}
+              value={i18n.resolvedLanguage}
+              onChange={(event) => saveLanguage(event.target.value as Language)}
+            >
+              {Object.entries(LANGUAGES).map(([code, name]) => (
+                <option key={code} value={code} lang={code}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
           {user ? (
             <>
               {/* Admins have no pages of their own here */}
               {user.role !== 'admin' && <NotificationBell user={user} />}
               <AccountMenu user={user} />
               <Button variant="secondary" onClick={logOut}>
-                Log out
+                {t('common.logOut')}
               </Button>
             </>
           ) : (
             <ButtonLink to="/login" variant="secondary">
-              Log in
+              {t('common.logIn')}
             </ButtonLink>
           )}
         </div>
       </header>
       <main className={styles.main}>
-        <Suspense fallback={<p role="status">Loading…</p>}>
+        <Suspense fallback={<p role="status">{t('common.loading')}</p>}>
           <Outlet />
         </Suspense>
       </main>

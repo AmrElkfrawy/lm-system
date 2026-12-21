@@ -1,3 +1,5 @@
+from django.utils.translation import gettext as _
+
 from rest_framework import serializers
 
 from api.models import ChatRequest, Conversation, Message, MessageAttachmentType
@@ -17,8 +19,9 @@ def _user_mini(user):
 
 def _validate_size(value, max_bytes, label):
     if value.size > max_bytes:
+        mb = max_bytes // (1024 * 1024)
         raise serializers.ValidationError(
-            f"{label} file too large (max {max_bytes // (1024 * 1024)} MB)."
+            _("%(label)s file too large (max %(mb)s MB).") % {"label": label, "mb": mb}
         )
     return value
 
@@ -191,12 +194,12 @@ class MessageCreateSerializer(serializers.Serializer):
             return value
         ext = value.name.rsplit(".", 1)[-1].lower()
         if ext in ("jpg", "jpeg", "png", "gif", "webp"):
-            return _validate_size(value, MAX_IMAGE_SIZE, "Image")
+            return _validate_size(value, MAX_IMAGE_SIZE, _("Image"))
         if ext == "pdf":
-            return _validate_size(value, MAX_PDF_SIZE, "PDF")
+            return _validate_size(value, MAX_PDF_SIZE, _("PDF"))
         if ext in ("doc", "docx"):
-            return _validate_size(value, MAX_WORD_SIZE, "Word document")
-        raise serializers.ValidationError("Unsupported attachment type.")
+            return _validate_size(value, MAX_WORD_SIZE, _("Word document"))
+        raise serializers.ValidationError(_("Unsupported attachment type."))
 
     def validate(self, attrs):
         text = attrs.get("text", "")
@@ -204,7 +207,7 @@ class MessageCreateSerializer(serializers.Serializer):
         has_text = bool(text and text.strip())
         if not has_text and not attachment:
             raise serializers.ValidationError(
-                "Message must contain text or an attachment."
+                _("Message must contain text or an attachment.")
             )
         return attrs
 
@@ -214,7 +217,7 @@ class MessageEditSerializer(serializers.Serializer):
 
     def validate_text(self, value):
         if not value or not value.strip():
-            raise serializers.ValidationError("Text cannot be empty.")
+            raise serializers.ValidationError(_("Text cannot be empty."))
         return value.strip()
 
 

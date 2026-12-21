@@ -11,6 +11,7 @@ A Django REST Framework backend for an online learning platform with role-based 
 - **Notifications** — Teachers hear about enrollments, reviews and comments; students about replies
 - **Messaging** — Chat requests, 1:1 conversations, attachments, read receipts, typing & presence (WebSocket)
 - **Admin** — User management, categories, interests, skills, teacher verification
+- **Languages** — Error messages and the password reset email in English or Arabic, chosen by `Accept-Language`
 
 ## Tech stack
 
@@ -237,6 +238,15 @@ docker compose exec worker celery -A config call api.tasks.rotate_logs
 ```
 
 Restart `worker` and `beat` after changing a job. They don't reload by themselves.
+
+### Translations
+
+The Arabic texts are in `api/locale/ar/LC_MESSAGES/`. After adding or changing a message wrapped in `gettext`, update `django.po`, fill in the new `msgstr` lines, then compile it. Commit both `django.po` and `django.mo`.
+
+```bash
+docker compose run --rm backend sh -c "python manage.py makemessages -l ar --ignore='sandbox/*' --ignore='data seed/*' --ignore='api/tests/*' --no-obsolete"
+docker compose run --rm backend sh -c "python manage.py compilemessages -l ar"
+```
 
 ### Other useful commands
 

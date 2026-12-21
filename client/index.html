@@ -7,14 +7,18 @@
     <title>Learnloom</title>
     <meta name="description" content="Take courses, teach your own, and talk directly with teachers and students." />
     <script>
-      // Runs before first paint so a saved theme doesn't flash
+      // Runs before first paint so a saved theme and language don't flash
       try {
+        if (localStorage.getItem('language') === 'ar') {
+          document.documentElement.lang = 'ar'
+          document.documentElement.dir = 'rtl'
+        }
         const user = JSON.parse(localStorage.getItem('session'))?.user
         const theme = user && localStorage.getItem(`theme-${user.id}`)
         if (theme && theme !== 'system')
           document.documentElement.dataset.theme = theme
       } catch {
-        // Storage is blocked: follow the system theme
+        // Storage is blocked: follow the system theme, in English
       }
     </script>
   </head>

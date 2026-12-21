@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import styles from './GoogleButton.module.css'
 
 // The part of Google's sign-in script used here
@@ -7,7 +8,10 @@ type GoogleId = {
     client_id: string
     callback: (response: { credential: string }) => void
   }): void
-  renderButton(parent: HTMLElement, options: { text: string; width: number }): void
+  renderButton(
+    parent: HTMLElement,
+    options: { text: string; width: number; locale?: string },
+  ): void
 }
 
 declare global {
@@ -40,6 +44,8 @@ function GoogleButton({ onCredential }: GoogleButtonProps) {
   const ref = useRef<HTMLDivElement>(null)
   const [isBlocked, setBlocked] = useState(false)
   const signIn = useEffectEvent(onCredential)
+  const { t, i18n } = useTranslation()
+  const language = i18n.resolvedLanguage
 
   useEffect(() => {
     if (!clientId) return
@@ -56,6 +62,7 @@ function GoogleButton({ onCredential }: GoogleButtonProps) {
         google.renderButton(parent, {
           text: 'continue_with',
           width: Math.min(400, parent.offsetWidth),
+          locale: language,
         })
       },
       // An ad blocker or no connection: the email form still works
@@ -64,13 +71,13 @@ function GoogleButton({ onCredential }: GoogleButtonProps) {
     return () => {
       isShown = false
     }
-  }, [clientId])
+  }, [clientId, language])
 
   if (!clientId || isBlocked) return null
   return (
     <div className={styles.google}>
       <div ref={ref} className={styles.button} />
-      <p className={styles.or}>or</p>
+      <p className={styles.or}>{t('auth.or')}</p>
     </div>
   )
 }
