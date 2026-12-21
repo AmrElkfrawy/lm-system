@@ -37,8 +37,6 @@
 }
 
 .actions {
-  /* The usual button border fades into the glow behind it */
-  --border: var(--border-strong);
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -187,6 +185,8 @@
   margin-top: 24px;
   color: var(--bg);
   background: var(--text);
+  /* With the colors swapped, the softer border is the one that shows */
+  --border-strong: var(--border);
 }
 
 .teach .lead {

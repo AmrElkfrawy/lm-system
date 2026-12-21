@@ -42,7 +42,7 @@
 }
 
 .secondary {
-  border-color: var(--border);
+  border-color: var(--border-strong);
 }
 
 .secondary:hover {

@@ -115,12 +115,8 @@ function LessonPage({ course, lesson, next }: LessonPageProps) {
         <h2>{t('common.lessons')}</h2>
         {progress && (
           <ProgressBar
-            label={t('common.progress', {
-              done: progress.completed_lessons,
-              total: progress.total_lessons,
-            })}
-            value={progress.completed_lessons}
-            max={progress.total_lessons}
+            done={progress.completed_lessons}
+            total={progress.total_lessons}
           />
         )}
         <Outline course={course} completedIds={progress?.completed_lesson_ids} />

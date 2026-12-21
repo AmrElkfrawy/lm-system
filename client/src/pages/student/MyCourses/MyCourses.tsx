@@ -37,12 +37,8 @@ function MyCourses() {
               <CourseCard course={course}>
                 {course.status === 'published' ? (
                   <ProgressBar
-                    label={t('common.progress', {
-                      done: course.completed_lessons,
-                      total: course.total_lessons,
-                    })}
-                    value={course.completed_lessons}
-                    max={course.total_lessons}
+                    done={course.completed_lessons}
+                    total={course.total_lessons}
                   />
                 ) : (
                   <p className={styles.note}>{t('myCourses.unpublished')}</p>

@@ -41,11 +41,7 @@ function CoursePreview() {
       <div>
         <p className={styles.course}>{t('welcome.preview.course')}</p>
         <p className={styles.teacher}>{t('welcome.preview.teacher')}</p>
-        <ProgressBar
-          label={t('common.progress', { done: completed, total: lessons.length })}
-          value={completed}
-          max={lessons.length}
-        />
+        <ProgressBar done={completed} total={lessons.length} />
         <ol className={styles.lessons}>
           {lessons.map(({ minutes, Icon }, index) => (
             <li

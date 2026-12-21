@@ -4,8 +4,12 @@
   color: var(--text-muted);
 }
 
-.progress progress {
-  display: block;
-  width: 100%;
-  accent-color: var(--accent);
+.finished {
+  composes: progress;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.finished svg {
+  vertical-align: -4px;
 }
