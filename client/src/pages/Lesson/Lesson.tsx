@@ -38,6 +38,12 @@ function Lesson() {
   )
 }
 
+// Opens a long list at this lesson. scrollIntoView would move the page too, on phones.
+function showCurrent(side: HTMLElement | null) {
+  const current = side?.querySelector<HTMLElement>('[aria-current]')
+  if (side && current) side.scrollTop = current.offsetTop - side.clientHeight / 2
+}
+
 type LessonPageProps = {
   course: CourseDetail
   lesson: LessonType
@@ -111,7 +117,11 @@ function LessonPage({ course, lesson, next }: LessonPageProps) {
         )}
       </div>
 
-      <aside className={styles.side} aria-label={t('lesson.side')}>
+      <aside
+        ref={showCurrent}
+        className={styles.side}
+        aria-label={t('lesson.side')}
+      >
         <h2>{t('common.lessons')}</h2>
         {progress && (
           <ProgressBar
