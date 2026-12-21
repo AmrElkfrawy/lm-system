@@ -81,7 +81,7 @@
 .rowActions {
   display: flex;
   flex-shrink: 0;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .details {

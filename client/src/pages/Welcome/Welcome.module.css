@@ -107,6 +107,17 @@
   }
 }
 
+/* Right to left, the copy waits on the left, so slide the other way */
+.topicList:dir(rtl) {
+  animation-name: slide-rtl;
+}
+
+@keyframes slide-rtl {
+  to {
+    transform: translateX(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .strip {
     mask-image: none;
