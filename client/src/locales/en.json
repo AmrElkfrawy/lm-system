@@ -342,7 +342,11 @@
     "loadError": "We couldn’t load your courses",
     "none": "You haven’t enrolled in a course yet",
     "noneText": "Courses you enroll in will appear here.",
-    "unpublished": "The teacher has unpublished this course for now."
+    "unpublished": "The teacher has unpublished this course for now.",
+    "start": "Start",
+    "startName": "Start {{title}}",
+    "continue": "Continue",
+    "continueName": "Continue {{title}}"
   },
   "teach": {
     "none": "You haven’t created a course yet",

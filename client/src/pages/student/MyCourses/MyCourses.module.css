@@ -12,6 +12,24 @@
   gap: 24px;
 }
 
+/* As tall as the button, so finished courses line up with the others */
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 44px;
+}
+
+.progress label {
+  flex: 1;
+}
+
+/* Above the link that covers the whole card */
+.progress a {
+  position: relative;
+}
+
 .note {
   font-size: 0.9375rem;
   color: var(--text-muted);

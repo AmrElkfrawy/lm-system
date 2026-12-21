@@ -5,6 +5,7 @@ import Message from '../../../components/Message/Message'
 import ProgressBar from '../../../components/ProgressBar/ProgressBar'
 import CourseCard from '../../../features/courses/CourseCard/CourseCard'
 import { useMyCourses } from '../../../features/learning/api'
+import type { EnrolledCourse } from '../../../types/course'
 import styles from './MyCourses.module.css'
 
 function MyCourses() {
@@ -36,10 +37,7 @@ function MyCourses() {
             <li key={course.id}>
               <CourseCard course={course}>
                 {course.status === 'published' ? (
-                  <ProgressBar
-                    done={course.completed_lessons}
-                    total={course.total_lessons}
-                  />
+                  <Progress course={course} />
                 ) : (
                   <p className={styles.note}>{t('myCourses.unpublished')}</p>
                 )}
@@ -49,6 +47,26 @@ function MyCourses() {
         </ul>
       )}
     </section>
+  )
+}
+
+function Progress({ course }: { course: EnrolledCourse }) {
+  const { t } = useTranslation()
+  const { id, title, completed_lessons, total_lessons, next_lesson_id } = course
+  const step = completed_lessons > 0 ? 'continue' : 'start'
+  return (
+    <div className={styles.progress}>
+      <ProgressBar done={completed_lessons} total={total_lessons} />
+      {next_lesson_id && (
+        <ButtonLink
+          to={`/courses/${id}/lessons/${next_lesson_id}`}
+          variant="secondary"
+          aria-label={t(`myCourses.${step}Name`, { title })}
+        >
+          {t(`myCourses.${step}`)}
+        </ButtonLink>
+      )}
+    </div>
   )
 }
 

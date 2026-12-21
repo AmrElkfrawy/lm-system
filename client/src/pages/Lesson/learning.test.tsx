@@ -42,6 +42,7 @@ const getCourse = () => ({
   is_enrolled: isEnrolled,
   total_lessons: 2,
   completed_lessons: done.length,
+  next_lesson_id: lessons.find(({ id }) => !done.includes(id))?.id ?? null,
   sections: [
     {
       id: 1,
@@ -393,14 +394,42 @@ test('the teacher can answer and remove comments', async () => {
   await waitFor(() => expect(writes).toEqual([['delete', '/comments/1/']]))
 })
 
-test('my courses shows progress, and doesn’t link an unpublished course', async () => {
-  done = [10]
+test('my courses opens the next lesson until every lesson is completed', async () => {
   openApp('/my-courses')
   expect(await href('Intro to Python')).toBe('/courses/7')
+  expect(await href('Start Intro to Python')).toBe('/courses/7/lessons/10')
+  cleanup()
+  queryClient.clear()
+
+  done = [10]
+  openApp('/my-courses')
+  expect(await href('Continue Intro to Python')).toBe('/courses/7/lessons/11')
   screen.getByText('1 of 2 completed')
   cleanup()
   queryClient.clear()
 
+  done = [10, 11]
+  openApp('/my-courses')
+  await screen.findByText('Completed')
+  expect(screen.queryByRole('link', { name: /^(Start|Continue)/ })).toBeNull()
+})
+
+test('my courses knows the next lesson as soon as one is marked', async () => {
+  openApp('/my-courses')
+  fireEvent.click(await screen.findByRole('link', { name: 'Start Intro to Python' }))
+  onWrite = () => {
+    done = [10]
+  }
+  await click('Mark as completed')
+  await screen.findByRole('button', { name: 'Mark as not completed' })
+
+  // Nothing the server says from now on arrives in time
+  vi.spyOn(api, 'get').mockReturnValue(new Promise(() => {}))
+  fireEvent.click(screen.getByRole('link', { name: 'My courses' }))
+  expect(await href('Continue Intro to Python')).toBe('/courses/7/lessons/11')
+})
+
+test('my courses doesn’t link an unpublished course', async () => {
   isPublished = false
   openApp('/my-courses')
   const main = within(screen.getByRole('main'))
