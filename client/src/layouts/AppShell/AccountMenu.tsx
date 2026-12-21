@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 import { formatName } from '../../features/courses/format'
 import { useMe } from '../../features/profile/api'
@@ -7,6 +8,7 @@ import type { User } from '../../types/auth'
 import styles from './AccountMenu.module.css'
 
 function AccountMenu({ user }: { user: User }) {
+  const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
   const menu = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -41,7 +43,7 @@ function AccountMenu({ user }: { user: User }) {
         ref={button}
         type="button"
         className={styles.button}
-        aria-label={`Account: ${formatName(me)}`}
+        aria-label={t('shell.account', { name: formatName(me) })}
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
       >
@@ -53,12 +55,12 @@ function AccountMenu({ user }: { user: User }) {
         <ul className={styles.list}>
           <li>
             <NavLink to={`${area}/profile`} onClick={close}>
-              Profile
+              {t('shell.profile')}
             </NavLink>
           </li>
           <li>
             <NavLink to={`${area}/settings`} onClick={close}>
-              Settings
+              {t('shell.settings')}
             </NavLink>
           </li>
         </ul>

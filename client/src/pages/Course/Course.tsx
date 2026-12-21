@@ -1,4 +1,5 @@
-import { formatCount, formatDuration } from '../../features/courses/format'
+import { Trans, useTranslation } from 'react-i18next'
+import { formatDuration } from '../../features/courses/format'
 import LoadCourse from '../../features/courses/LoadCourse'
 import Outline from '../../features/courses/Outline/Outline'
 import Rating from '../../features/courses/Rating'
@@ -16,6 +17,7 @@ function Course() {
 }
 
 function CoursePage({ course }: { course: CourseDetail }) {
+  const { t } = useTranslation()
   const { data: progress } = useProgress(course)
   const lessons = course.sections.flatMap((section) => section.lessons)
   const seconds = lessons.reduce(
@@ -32,38 +34,42 @@ function CoursePage({ course }: { course: CourseDetail }) {
           )}
           <h1 className={styles.title}>{course.title}</h1>
           <p className={styles.muted}>
-            By <PersonLink person={course.teacher} />
+            <Trans
+              i18nKey="course.by"
+              components={{ teacher: <PersonLink person={course.teacher} /> }}
+            />
           </p>
           <p className={styles.muted}>
-            <Rating {...course} /> · {formatCount(course.students_count, 'student')}
+            <Rating {...course} /> ·{' '}
+            {t('count.student', { count: course.students_count })}
           </p>
           <MessageTeacher teacher={course.teacher} />
         </div>
-        <aside aria-label="Course summary" className={styles.summary}>
+        <aside aria-label={t('course.summary')} className={styles.summary}>
           <Thumbnail src={course.thumbnail} />
           <Enroll course={course} lessons={lessons} progress={progress} />
           <p className={styles.muted}>
-            {formatCount(lessons.length, 'lesson')}
-            {seconds > 0 && `, ${formatDuration(seconds)}`}
+            {t('count.lesson', { count: lessons.length })}
+            {seconds > 0 && t('common.separator') + formatDuration(seconds)}
           </p>
         </aside>
       </header>
 
       {course.description && (
         <section className={styles.section}>
-          <h2>About this course</h2>
+          <h2>{t('course.about')}</h2>
           <p className={styles.description}>{course.description}</p>
         </section>
       )}
       <section className={styles.section}>
-        <h2>What’s inside</h2>
+        <h2>{t('course.inside')}</h2>
         <Outline
           course={course}
           completedIds={progress?.completed_lesson_ids}
         />
       </section>
       <section className={styles.section}>
-        <h2>Reviews</h2>
+        <h2>{t('course.reviews')}</h2>
         <Reviews course={course} />
       </section>
     </article>

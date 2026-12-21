@@ -6,6 +6,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import fieldStyles from '../../components/Field/Field.module.css'
 import { useCourseTitles } from '../../features/courses/queries'
 import styles from './CourseSearch.module.css'
@@ -20,6 +21,7 @@ type CourseSearchProps = {
 }
 
 function CourseSearch({ value, filters, onSearch }: CourseSearchProps) {
+  const { t } = useTranslation()
   const listId = useId()
   const [text, setText] = useState(value)
   const [term, setTerm] = useState('')
@@ -89,8 +91,8 @@ function CourseSearch({ value, filters, onSearch }: CourseSearchProps) {
         <input
           type="search"
           className={fieldStyles.input}
-          aria-label="Search"
-          placeholder="Search courses"
+          aria-label={t('catalog.search')}
+          placeholder={t('catalog.searchPlaceholder')}
           role="combobox"
           autoComplete="off"
           aria-autocomplete="list"
@@ -111,7 +113,7 @@ function CourseSearch({ value, filters, onSearch }: CourseSearchProps) {
         <ul
           id={listId}
           role="listbox"
-          aria-label="Matching courses"
+          aria-label={t('catalog.matching')}
           hidden={!titles.length}
           className={styles.list}
           // Keep the focus in the input, so the list stays open for the click
