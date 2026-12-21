@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import Button from '../../../components/Button/Button'
 import styles from './AuthCard.module.css'
 
@@ -22,6 +23,7 @@ function AuthCard({
   children,
   footer,
 }: AuthCardProps) {
+  const { t } = useTranslation()
   return (
     <section className={styles.card}>
       <h1 className={styles.title}>{title}</h1>
@@ -34,7 +36,7 @@ function AuthCard({
           </p>
         )}
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Please wait…' : submitLabel}
+          {isSubmitting ? t('common.pleaseWait') : submitLabel}
         </Button>
       </form>
       <div className={styles.footer}>{footer}</div>

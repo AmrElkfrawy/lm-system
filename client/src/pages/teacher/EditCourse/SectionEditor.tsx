@@ -1,9 +1,10 @@
 import { FileText, Video } from 'lucide-react'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 import { apiMessage } from '../../../api/formErrors'
 import Button from '../../../components/Button/Button'
-import { formatCount, formatDuration } from '../../../features/courses/format'
+import { formatDuration } from '../../../features/courses/format'
 import {
   deleteLesson,
   deleteSection,
@@ -28,6 +29,7 @@ async function confirmDelete(question: string, remove: () => Promise<unknown>) {
 type SectionEditorProps = { sections: Section[]; index: number }
 
 function SectionEditor({ sections, index }: SectionEditorProps) {
+  const { t } = useTranslation()
   const section = sections[index]
   // One form at a time: "rename", "add", or the id of the lesson being edited
   const [open, setOpen] = useState<'rename' | 'add' | number | null>(null)
@@ -35,20 +37,21 @@ function SectionEditor({ sections, index }: SectionEditorProps) {
   const { title, lessons } = section
 
   function onDelete() {
-    const contents = lessons.length
-      ? ` and its ${formatCount(lessons.length, 'lesson')}`
-      : ''
-    confirmDelete(`Delete “${title}”${contents}? This can’t be undone.`, () =>
-      deleteSection(section.id),
-    )
+    const question = lessons.length
+      ? t('teach.deleteSectionLessons', {
+          title,
+          lessons: t('count.lesson', { count: lessons.length }),
+        })
+      : t('common.cantUndo', { title })
+    confirmDelete(question, () => deleteSection(section.id))
   }
 
   return (
     <section className={styles.courseSection} aria-label={title}>
       {open === 'rename' ? (
         <TitleForm
-          label="Section title"
-          submitLabel="Save"
+          label={t('teach.sectionTitle')}
+          submitLabel={t('common.save')}
           title={title}
           onCancel={close}
           onSave={async (newTitle) => {
@@ -63,17 +66,17 @@ function SectionEditor({ sections, index }: SectionEditorProps) {
             <MoveButtons kind="sections" items={sections} index={index} />
             <Button
               variant="quiet"
-              aria-label={`Rename ${title}`}
+              aria-label={t('teach.renameName', { title })}
               onClick={() => setOpen('rename')}
             >
-              Rename
+              {t('teach.rename')}
             </Button>
             <Button
               variant="quiet"
-              aria-label={`Delete ${title}`}
+              aria-label={t('teach.deleteName', { title })}
               onClick={onDelete}
             >
-              Delete
+              {t('common.delete')}
             </Button>
           </div>
         </div>
@@ -104,10 +107,10 @@ function SectionEditor({ sections, index }: SectionEditorProps) {
       ) : (
         <Button
           variant="secondary"
-          aria-label={`Add lesson to ${title}`}
+          aria-label={t('teach.addLessonTo', { title })}
           onClick={() => setOpen('add')}
         >
-          Add lesson
+          {t('teach.addLesson')}
         </Button>
       )}
     </section>
@@ -117,43 +120,43 @@ function SectionEditor({ sections, index }: SectionEditorProps) {
 type LessonRowProps = { lessons: Lesson[]; index: number; onEdit: () => void }
 
 function LessonRow({ lessons, index, onEdit }: LessonRowProps) {
+  const { t } = useTranslation()
   const lesson = lessons[index]
   const isVideo = lesson.content_type === 'video'
   const Icon = isVideo ? Video : FileText
   const details = [
     lesson.duration_seconds && formatDuration(lesson.duration_seconds),
-    lesson.is_free && 'Free preview',
+    lesson.is_free && t('common.freePreview'),
   ].filter(Boolean)
 
   return (
     <div className={styles.row}>
-      <Icon size={20} aria-label={isVideo ? 'Video' : 'PDF'} />
+      <Icon size={20} aria-label={isVideo ? t('common.video') : t('common.pdf')} />
       <div className={styles.rowTitle}>
         {lesson.title}
         {details.length > 0 && (
-          <span className={styles.details}>{details.join(', ')}</span>
+          <span className={styles.details}>{details.join(t('common.separator'))}</span>
         )}
       </div>
       <div className={styles.rowActions}>
         <MoveButtons kind="lessons" items={lessons} index={index} />
         <Button
           variant="quiet"
-          aria-label={`Edit ${lesson.title}`}
+          aria-label={t('teach.editName', { title: lesson.title })}
           onClick={onEdit}
         >
-          Edit
+          {t('common.edit')}
         </Button>
         <Button
           variant="quiet"
-          aria-label={`Delete ${lesson.title}`}
+          aria-label={t('teach.deleteName', { title: lesson.title })}
           onClick={() =>
-            confirmDelete(
-              `Delete “${lesson.title}”? This can’t be undone.`,
-              () => deleteLesson(lesson.id),
+            confirmDelete(t('common.cantUndo', { title: lesson.title }), () =>
+              deleteLesson(lesson.id),
             )
           }
         >
-          Delete
+          {t('common.delete')}
         </Button>
       </div>
     </div>

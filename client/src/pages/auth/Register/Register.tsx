@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { api } from '../../../api/client'
 import { showApiErrors } from '../../../api/formErrors'
@@ -13,11 +14,12 @@ import type { Session } from '../../../types/auth'
 import styles from './Register.module.css'
 
 const roles = [
-  { value: 'student', title: 'Learn', text: 'Take courses as a student' },
-  { value: 'teacher', title: 'Teach', text: 'Create courses as a teacher' },
-]
+  { value: 'student', title: 'auth.learn', text: 'auth.learnText' },
+  { value: 'teacher', title: 'auth.teach', text: 'auth.teachText' },
+] as const
 
 function Register() {
+  const { t } = useTranslation()
   const dispatch = useAppDispatch()
   const { state } = useLocation()
   const form = useForm({
@@ -50,27 +52,27 @@ function Register() {
 
   return (
     <AuthCard
-      title="Create your account"
+      title={t('auth.registerTitle')}
       formState={form.formState}
       onSubmit={onSubmit}
-      submitLabel="Create account"
+      submitLabel={t('common.createAccount')}
       footer={
         <p>
-          Already have an account?{' '}
-          <Link to="/login" state={state}>
-            Log in
-          </Link>
+          <Trans
+            i18nKey="auth.haveAccount"
+            components={{ login: <Link to="/login" state={state} /> }}
+          />
         </p>
       }
     >
       <fieldset className={styles.roles}>
-        <legend>I want to</legend>
+        <legend>{t('auth.iWantTo')}</legend>
         {roles.map(({ value, title, text }) => (
           <label key={value} className={styles.role}>
             <input type="radio" value={value} {...form.register('role')} />
             <span>
-              <strong>{title}</strong>
-              <span className={styles.roleText}>{text}</span>
+              <strong>{t(title)}</strong>
+              <span className={styles.roleText}>{t(text)}</span>
             </span>
           </label>
         ))}
@@ -87,35 +89,35 @@ function Register() {
       />
       <div className={styles.names}>
         <TextField
-          label="First name"
+          label={t('common.firstName')}
           autoComplete="given-name"
           error={errors.first_name?.message}
           {...form.register('first_name')}
         />
         <TextField
-          label="Last name"
+          label={t('common.lastName')}
           autoComplete="family-name"
           error={errors.last_name?.message}
           {...form.register('last_name')}
         />
       </div>
       <TextField
-        label="Email"
+        label={t('common.email')}
         type="email"
         autoComplete="username"
         error={errors.email?.message}
         {...form.register('email')}
       />
       <TextField
-        label="Password"
+        label={t('common.password')}
         type="password"
         autoComplete="new-password"
-        hint="At least 8 characters, and not a common password."
+        hint={t('common.passwordHint')}
         error={errors.password?.message}
         {...form.register('password')}
       />
       <TextField
-        label="Confirm password"
+        label={t('common.confirmPassword')}
         type="password"
         autoComplete="new-password"
         error={errors.confirm_password?.message}

@@ -1,28 +1,29 @@
 import { z } from 'zod'
+import { say } from '../../i18n'
 
 // The API treats Sam@x.com and sam@x.com as different people, so always send lowercase
 const email = z
   .string()
   .trim()
   .toLowerCase()
-  .pipe(z.email('Enter a valid email address.'))
+  .pipe(z.email(say('validation.email')))
 
 export const nameSchema = z
   .string()
   .trim()
-  .min(1, 'This field is required.')
-  .max(150, 'Use 150 characters or fewer.')
+  .min(1, say('validation.required'))
+  .max(150, say('validation.maxLength', { max: 150 }))
 
-const newPassword = z.string().min(8, 'Use at least 8 characters.')
+const newPassword = z.string().min(8, say('validation.passwordLength'))
 
 const mismatch = {
   path: ['confirm_password'],
-  message: 'Passwords do not match.',
+  ...say('validation.passwordMismatch'),
 }
 
 export const loginSchema = z.object({
   email,
-  password: z.string().min(1, 'Enter your password.'),
+  password: z.string().min(1, say('validation.enterPassword')),
 })
 
 export const registerSchema = z
@@ -42,7 +43,7 @@ export const codeSchema = z.object({
   code: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, 'Enter the 6-digit code.'),
+    .regex(/^\d{6}$/, say('validation.code')),
 })
 
 export const newPasswordSchema = z
@@ -50,7 +51,7 @@ export const newPasswordSchema = z
   .refine((data) => data.new_password === data.confirm_password, mismatch)
 
 export const changePasswordSchema = newPasswordSchema.and(
-  z.object({ old_password: z.string().min(1, 'Enter your current password.') }),
+  z.object({ old_password: z.string().min(1, say('validation.enterCurrentPassword')) }),
 )
 
 export const deactivateSchema = loginSchema.pick({ password: true })

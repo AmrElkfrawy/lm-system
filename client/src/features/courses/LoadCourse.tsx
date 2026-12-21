@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios'
 import { Fragment, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import Button from '../../components/Button/Button'
 import Message from '../../components/Message/Message'
@@ -23,16 +24,17 @@ function LoadCourse({ children }: LoadCourseProps) {
 
 function Load({ id, children }: LoadCourseProps & { id: string }) {
   const { data: course, error, refetch } = useCourse(id)
+  const { t } = useTranslation()
 
   if (isAxiosError(error) && error.response?.status === 404) return <NotFound />
   // Keep the page if only a background reload failed
   if (error && !course)
     return (
-      <Message role="alert" title="We couldn’t load this course">
-        <Button onClick={() => refetch()}>Try again</Button>
+      <Message role="alert" title={t('course.loadError')}>
+        <Button onClick={() => refetch()}>{t('common.tryAgain')}</Button>
       </Message>
     )
-  if (!course) return <p role="status">Loading course…</p>
+  if (!course) return <p role="status">{t('course.loading')}</p>
   return <Fragment>{children(course)}</Fragment>
 }
 

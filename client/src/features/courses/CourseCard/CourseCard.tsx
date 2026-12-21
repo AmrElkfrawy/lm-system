@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { Course } from '../../../types/course'
-import { formatCount, formatName, formatPrice } from '../format'
+import { formatName, formatPrice } from '../format'
 import Rating from '../Rating'
 import Thumbnail from '../Thumbnail'
 import styles from './CourseCard.module.css'
@@ -16,6 +17,7 @@ function CourseCard({
   glow?: boolean
   children?: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <article className={glow ? styles.glow : styles.card}>
       <Thumbnail src={course.thumbnail} />
@@ -30,7 +32,7 @@ function CourseCard({
       <p className={styles.meta}>{formatName(course.teacher)}</p>
       <div className={styles.end}>
         <p className={styles.meta}>
-          <Rating {...course} /> · {formatCount(course.students_count, 'student')}
+          <Rating {...course} /> · {t('count.student', { count: course.students_count })}
         </p>
         {children ?? <p className={styles.price}>{formatPrice(course)}</p>}
       </div>

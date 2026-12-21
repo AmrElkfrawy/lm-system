@@ -1,29 +1,37 @@
 import { CircleCheck, FileText, Pause, Video } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import still from '../../assets/lesson.webp'
 import ProgressBar from '../../components/ProgressBar/ProgressBar'
 import styles from './CoursePreview.module.css'
 
+// Titles are in the translations, in the same order. No minutes means a PDF.
 const lessons = [
-  { title: 'What AI can and can’t do', length: '8 min', Icon: Video },
-  { title: 'Words you’ll hear a lot', length: '6 min', Icon: Video },
-  { title: 'How a model learns', length: '12 min', Icon: Video },
-  { title: 'Write your first prompt', length: '15 min', Icon: Video },
-  { title: 'Practice sheet', length: 'PDF', Icon: FileText },
+  { minutes: 8, Icon: Video },
+  { minutes: 6, Icon: Video },
+  { minutes: 12, Icon: Video },
+  { minutes: 15, Icon: Video },
+  { minutes: 0, Icon: FileText },
 ]
 // The lesson after these is the one on the screen
 const completed = 2
 
 // A picture of the lesson page, so it has one description and no real controls
 function CoursePreview() {
+  const { t } = useTranslation()
+  const titles = t('welcome.preview.lessons', { returnObjects: true })
   return (
     <div
       role="img"
-      aria-label={`A course on Learnloom: a video lesson, a list with ${completed} of ${lessons.length} lessons completed, and a question answered by the teacher`}
+      aria-label={t('welcome.preview.label', {
+        done: completed,
+        total: lessons.length,
+      })}
       className={styles.preview}
     >
       <div className={styles.screen}>
         <img src={still} alt="" width={1200} height={675} />
-        <div className={styles.controls}>
+        {/* Media controls read left to right in every language */}
+        <div className={styles.controls} dir="ltr">
           <Pause size={18} fill="currentColor" />
           <span className={styles.track} />
           4:52 / 12:00
@@ -31,17 +39,17 @@ function CoursePreview() {
       </div>
 
       <div>
-        <p className={styles.course}>Intro to AI</p>
-        <p className={styles.teacher}>By Layla Hassan</p>
+        <p className={styles.course}>{t('welcome.preview.course')}</p>
+        <p className={styles.teacher}>{t('welcome.preview.teacher')}</p>
         <ProgressBar
-          label={`${completed} of ${lessons.length} completed`}
+          label={t('common.progress', { done: completed, total: lessons.length })}
           value={completed}
           max={lessons.length}
         />
         <ol className={styles.lessons}>
-          {lessons.map(({ title, length, Icon }, index) => (
+          {lessons.map(({ minutes, Icon }, index) => (
             <li
-              key={title}
+              key={index}
               className={index === completed ? styles.current : undefined}
             >
               {index < completed ? (
@@ -49,8 +57,12 @@ function CoursePreview() {
               ) : (
                 <Icon size={20} />
               )}
-              <span className={styles.lesson}>{title}</span>
-              <span className={styles.length}>{length}</span>
+              <span className={styles.lesson}>{titles[index]}</span>
+              <span className={styles.length}>
+                {minutes
+                  ? t('duration.minutes', { minutes })
+                  : t('common.pdf')}
+              </span>
             </li>
           ))}
         </ol>
@@ -59,18 +71,17 @@ function CoursePreview() {
       <div className={styles.comments}>
         <div>
           <p className={styles.author}>
-            Nour Adel <span>asked</span>
+            {t('welcome.preview.student')}{' '}
+            <span>{t('welcome.preview.asked')}</span>
           </p>
-          <p>Layla, does it keep learning while I use it?</p>
+          <p>{t('welcome.preview.question')}</p>
         </div>
         <div className={styles.reply}>
           <p className={styles.author}>
-            Layla Hassan <span>replied</span>
+            {t('welcome.preview.teacherName')}{' '}
+            <span>{t('welcome.preview.replied')}</span>
           </p>
-          <p>
-            Usually not. Most models are trained first, then stay the same while
-            you use them.
-          </p>
+          <p>{t('welcome.preview.answer')}</p>
         </div>
       </div>
     </div>
