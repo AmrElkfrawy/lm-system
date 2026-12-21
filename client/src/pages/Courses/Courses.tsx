@@ -1,9 +1,9 @@
-import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import Button from '../../components/Button/Button'
 import ButtonLink from '../../components/ButtonLink/ButtonLink'
 import Message from '../../components/Message/Message'
 import CourseCard from '../../features/courses/CourseCard/CourseCard'
+import { formatCount } from '../../features/courses/format'
 import { PAGE_SIZE, useCourses } from '../../features/courses/queries'
 import CourseSearch from './CourseSearch'
 import styles from './Courses.module.css'
@@ -14,26 +14,25 @@ const FILTERS = ['search', 'is_free', 'ordering', 'page']
 const choices = [
   {
     name: 'is_free',
-    label: 'catalog.price',
+    label: 'Price',
     options: [
-      ['', 'catalog.anyPrice'],
-      ['true', 'common.free'],
-      ['false', 'catalog.paid'],
+      ['', 'Any price'],
+      ['true', 'Free'],
+      ['false', 'Paid'],
     ],
   },
   {
     name: 'ordering',
-    label: 'catalog.sortBy',
+    label: 'Sort by',
     options: [
-      ['', 'catalog.newest'],
-      ['price', 'catalog.priceLow'],
-      ['-price', 'catalog.priceHigh'],
+      ['', 'Newest'],
+      ['price', 'Price: low to high'],
+      ['-price', 'Price: high to low'],
     ],
   },
-] as const
+]
 
 function Courses() {
-  const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
   const filters = Object.fromEntries(
     FILTERS.flatMap((name) => {
@@ -62,7 +61,7 @@ function Courses() {
 
   return (
     <section className={styles.page}>
-      <h1>{t('common.courses')}</h1>
+      <h1>Courses</h1>
 
       <CourseSearch
         value={filters.search ?? ''}
@@ -74,7 +73,7 @@ function Courses() {
         <div className={styles.filters}>
           {choices.map(({ name, label, options }) => (
             <fieldset key={name} className={styles.filter}>
-              <legend>{t(label)}</legend>
+              <legend>{label}</legend>
               {options.map(([value, text]) => (
                 <label key={value}>
                   <input
@@ -83,7 +82,7 @@ function Courses() {
                     checked={(params.get(name) ?? '') === value}
                     onChange={() => setFilter(name, value)}
                   />
-                  {t(text)}
+                  {text}
                 </label>
               ))}
             </fieldset>
@@ -91,16 +90,14 @@ function Courses() {
         </div>
 
         <div>
-          {courses.isPending && <p role="status">{t('catalog.loading')}</p>}
+          {courses.isPending && <p role="status">Loading courses…</p>}
 
           {courses.isError && (
-            <Message role="alert" title={t('catalog.loadError')}>
+            <Message role="alert" title="We couldn’t load the courses">
               <div className={styles.actions}>
-                <Button onClick={() => courses.refetch()}>
-                  {t('common.tryAgain')}
-                </Button>
+                <Button onClick={() => courses.refetch()}>Try again</Button>
                 <ButtonLink to="/courses" variant="secondary">
-                  {t('catalog.showAll')}
+                  Show all courses
                 </ButtonLink>
               </div>
             </Message>
@@ -109,16 +106,16 @@ function Courses() {
           {courses.isSuccess && courses.data.count === 0 && (
             <Message
               role="status"
-              title={t('catalog.none')}
+              title="No courses found"
               text={
                 Object.keys(filters).length
-                  ? t('catalog.noneFiltered')
-                  : t('catalog.noneYet')
+                  ? 'Try a different search or remove a filter.'
+                  : 'Courses will appear here once teachers publish them.'
               }
             >
               {Object.keys(filters).length > 0 && (
                 <ButtonLink to="/courses" variant="secondary">
-                  {t('catalog.clearFilters')}
+                  Clear filters
                 </ButtonLink>
               )}
             </Message>
@@ -127,7 +124,7 @@ function Courses() {
           {courses.isSuccess && courses.data.count > 0 && (
             <div aria-busy={courses.isPlaceholderData}>
               <p role="status" className={styles.count}>
-                {t('count.course', { count: courses.data.count })}
+                {formatCount(courses.data.count, 'course')}
               </p>
               <ul className={styles.grid}>
                 {courses.data.results.map((course) => (
@@ -137,16 +134,18 @@ function Courses() {
                 ))}
               </ul>
               {pageCount > 1 && (
-                <nav aria-label={t('catalog.pages')} className={styles.pages}>
+                <nav aria-label="Pages" className={styles.pages}>
                   {page > 1 && (
                     <ButtonLink to={pageLink(page - 1)} variant="secondary">
-                      {t('catalog.previous')}
+                      Previous
                     </ButtonLink>
                   )}
-                  <span>{t('catalog.page', { page, count: pageCount })}</span>
+                  <span>
+                    Page {page} of {pageCount}
+                  </span>
                   {page < pageCount && (
                     <ButtonLink to={pageLink(page + 1)} variant="secondary">
-                      {t('catalog.next')}
+                      Next
                     </ButtonLink>
                   )}
                 </nav>

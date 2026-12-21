@@ -85,14 +85,13 @@
 
 .table th,
 .table td {
-  padding-block: 6px;
-  padding-inline: 0 12px;
+  padding: 6px 12px 6px 0;
   border-bottom: 1px solid var(--border);
-  text-align: end;
+  text-align: right;
 }
 
 .table th:first-child {
-  text-align: start;
+  text-align: left;
 }
 
 .table thead th {

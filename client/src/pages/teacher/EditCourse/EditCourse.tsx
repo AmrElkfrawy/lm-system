@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { apiMessage } from '../../../api/formErrors'
 import Button from '../../../components/Button/Button'
@@ -34,7 +33,6 @@ function EditCourse() {
 }
 
 function Editor({ course }: { course: CourseDetail }) {
-  const { t } = useTranslation()
   const navigate = useNavigate()
   const [isBusy, setIsBusy] = useState(false)
   const isPublished = course.status === 'published'
@@ -56,23 +54,26 @@ function Editor({ course }: { course: CourseDetail }) {
 
   function onToggleStatus() {
     // The API hides drafts from everyone but the owner
-    if (isPublished && !window.confirm(t('teach.unpublishWarning'))) return
+    const warning =
+      'Unpublish this course? Nobody can open it until you publish again, including students who are already enrolled.'
+    if (isPublished && !window.confirm(warning)) return
     run(
       () =>
         updateCourse(course.id, { status: isPublished ? 'draft' : 'published' }),
-      isPublished ? t('teach.draftAgain') : t('teach.publishedToast'),
+      isPublished ? 'Course is a draft again' : 'Course published',
     )
   }
 
   async function onDelete() {
-    if (!window.confirm(t('teach.deleteQuestion', { title: course.title }))) return
-    if (await run(() => deleteCourse(course.id), t('teach.deleted')))
+    const question = `Delete “${course.title}” with all its lessons, reviews and enrollments? Students will lose access. This can’t be undone.`
+    if (!window.confirm(question)) return
+    if (await run(() => deleteCourse(course.id), 'Course deleted'))
       navigate('/teach', { replace: true })
   }
 
   return (
     <div className={styles.page}>
-      <Link to="/teach">{t('common.yourCourses')}</Link>
+      <Link to="/teach">Your courses</Link>
       <header className={styles.header}>
         <div className={styles.name}>
           <h1>{course.title}</h1>
@@ -80,7 +81,7 @@ function Editor({ course }: { course: CourseDetail }) {
         </div>
         <div className={styles.actions}>
           <ButtonLink to={`/courses/${course.id}`} variant="secondary">
-            {t('teach.viewAsStudent')}
+            View as student
           </ButtonLink>
           <Button
             variant={isPublished ? 'secondary' : 'primary'}
@@ -88,20 +89,22 @@ function Editor({ course }: { course: CourseDetail }) {
             aria-describedby={hasLessons ? undefined : 'publish-hint'}
             onClick={onToggleStatus}
           >
-            {isPublished ? t('teach.unpublish') : t('teach.publish')}
+            {isPublished ? 'Unpublish' : 'Publish'}
           </Button>
         </div>
       </header>
       {!isPublished && !hasLessons && (
         <p id="publish-hint" className={styles.hint}>
-          {t('teach.publishHint')}
+          Add at least one lesson before you publish.
         </p>
       )}
 
       <section className={styles.section}>
-        <h2>{t('common.lessons')}</h2>
+        <h2>Lessons</h2>
         {course.sections.length === 0 && (
-          <p className={styles.hint}>{t('teach.sectionsHint')}</p>
+          <p className={styles.hint}>
+            Lessons live in sections. Add your first section to start.
+          </p>
         )}
         {course.sections.map((section, index) => (
           <SectionEditor
@@ -111,8 +114,8 @@ function Editor({ course }: { course: CourseDetail }) {
           />
         ))}
         <TitleForm
-          label={t('teach.newSectionTitle')}
-          submitLabel={t('teach.addSection')}
+          label="New section title"
+          submitLabel="Add section"
           onSave={(title) =>
             createSection(course.id, title, nextOrder(course.sections))
           }
@@ -120,22 +123,24 @@ function Editor({ course }: { course: CourseDetail }) {
       </section>
 
       <section className={styles.section}>
-        <h2>{t('teach.details')}</h2>
+        <h2>Details</h2>
         <CourseForm
           course={course}
-          submitLabel={t('teach.saveDetails')}
+          submitLabel="Save details"
           onSave={async (values) => {
             await updateCourse(course.id, values)
-            toast.success(t('teach.detailsSaved'))
+            toast.success('Details saved')
           }}
         />
       </section>
 
       <section className={styles.section}>
-        <h2>{t('teach.deleteCourse')}</h2>
-        <p className={styles.hint}>{t('teach.deleteHint')}</p>
+        <h2>Delete course</h2>
+        <p className={styles.hint}>
+          Removes the course for everyone, including enrolled students.
+        </p>
         <Button variant="secondary" disabled={isBusy} onClick={onDelete}>
-          {t('teach.deleteCourse')}
+          Delete course
         </Button>
       </section>
     </div>

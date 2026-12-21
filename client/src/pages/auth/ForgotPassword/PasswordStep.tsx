@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import toast from 'react-hot-toast'
-import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../../../api/client'
 import { showApiErrors } from '../../../api/formErrors'
@@ -10,7 +9,6 @@ import AuthCard from '../../../features/auth/AuthCard/AuthCard'
 import { newPasswordSchema } from '../../../features/auth/schemas'
 
 function PasswordStep({ resetToken }: { resetToken: string }) {
-  const { t } = useTranslation()
   const navigate = useNavigate()
   const form = useForm({
     resolver: zodResolver(newPasswordSchema),
@@ -24,7 +22,7 @@ function PasswordStep({ resetToken }: { resetToken: string }) {
         reset_token: resetToken,
         ...values,
       })
-      toast.success(t('auth.passwordReset'))
+      toast.success('Password changed. You can log in now.')
       navigate('/login')
     } catch (error) {
       showApiErrors(error, form)
@@ -33,23 +31,23 @@ function PasswordStep({ resetToken }: { resetToken: string }) {
 
   return (
     <AuthCard
-      title={t('auth.choosePassword')}
+      title="Choose a new password"
       formState={form.formState}
       onSubmit={onSubmit}
-      submitLabel={t('auth.savePassword')}
-      footer={<Link to="/login">{t('common.backToLogIn')}</Link>}
+      submitLabel="Save password"
+      footer={<Link to="/login">Back to log in</Link>}
     >
       <TextField
-        label={t('common.newPassword')}
+        label="New password"
         type="password"
         autoComplete="new-password"
         autoFocus
-        hint={t('common.passwordHint')}
+        hint="At least 8 characters, and not a common password."
         error={errors.new_password?.message}
         {...form.register('new_password')}
       />
       <TextField
-        label={t('common.confirmPassword')}
+        label="Confirm password"
         type="password"
         autoComplete="new-password"
         error={errors.confirm_password?.message}

@@ -6,7 +6,7 @@ from datetime import timedelta
 from celery import shared_task
 from django.conf import settings
 from django.core.management import call_command
-from django.utils import timezone, translation
+from django.utils import timezone
 
 from api.models import Notification
 from api.services import send_password_reset_code
@@ -16,10 +16,9 @@ logger = logging.getLogger(__name__)
 
 # SMTP errors are OSErrors too. Each retry sends a new code and cancels the old one.
 @shared_task(autoretry_for=(OSError,), retry_backoff=True, max_retries=3)
-def send_password_reset_email(email, language=settings.LANGUAGE_CODE):
+def send_password_reset_email(email):
     """Run apart from the request, so the answer takes as long whether or not the account exists."""
-    with translation.override(language):
-        send_password_reset_code(email)
+    send_password_reset_code(email)
 
 
 @shared_task

@@ -1,5 +1,4 @@
 import { CircleCheck, FileText, Video } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 import type { CourseDetail, Lesson } from '../../../types/course'
 import { formatDuration } from '../format'
@@ -8,27 +7,19 @@ import styles from './Outline.module.css'
 type OutlineProps = { course: CourseDetail; completedIds?: number[] }
 
 function LessonIcon({ lesson, isDone }: { lesson: Lesson; isDone: boolean }) {
-  const { t } = useTranslation()
   if (isDone)
-    return (
-      <CircleCheck
-        size={20}
-        aria-label={t('common.completed')}
-        className={styles.done}
-      />
-    )
+    return <CircleCheck size={20} aria-label="Completed" className={styles.done} />
   return lesson.content_type === 'video' ? (
-    <Video size={20} aria-label={t('common.video')} />
+    <Video size={20} aria-label="Video" />
   ) : (
-    <FileText size={20} aria-label={t('common.pdf')} />
+    <FileText size={20} aria-label="PDF" />
   )
 }
 
 // Links only the lessons this person can open
 function Outline({ course, completedIds = [] }: OutlineProps) {
-  const { t } = useTranslation()
   if (course.sections.length === 0)
-    return <p className={styles.empty}>{t('course.noLessons')}</p>
+    return <p className={styles.empty}>No lessons have been added yet.</p>
 
   return (
     <ol className={styles.outline}>
@@ -52,7 +43,7 @@ function Outline({ course, completedIds = [] }: OutlineProps) {
                   )}
                 </span>
                 {lesson.is_free && !course.is_enrolled && (
-                  <span className={styles.preview}>{t('common.freePreview')}</span>
+                  <span className={styles.preview}>Free preview</span>
                 )}
                 {lesson.duration_seconds ? (
                   <span className={styles.duration}>

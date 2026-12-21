@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useSyncExternalStore } from 'react'
 import toast from 'react-hot-toast'
-import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { apiMessage } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
@@ -21,7 +20,6 @@ function onVisibilityChange(callback: () => void) {
 type ConversationProps = { chat: Chat; base: string; isOnline: boolean }
 
 function Conversation({ chat, base, isOnline }: ConversationProps) {
-  const { t } = useTranslation()
   const messages = useMessages(chat.id)
   const isVisible = useSyncExternalStore(
     onVisibilityChange,
@@ -41,24 +39,24 @@ function Conversation({ chat, base, isOnline }: ConversationProps) {
     <section className={styles.conversation} aria-labelledby="chat-name">
       <header className={styles.header}>
         <Link to={base} className={styles.back}>
-          {t('messages.all')}
+          All messages
         </Link>
         <h2 id="chat-name">
           <PersonLink person={other} />
         </h2>
-        {isOnline && <span className={styles.muted}>{t('common.online')}</span>}
+        {isOnline && <span className={styles.muted}>Online</span>}
       </header>
 
       <div className={styles.scroll}>
         <div className={styles.content}>
           {messages.isError && !messages.data ? (
-            <MessageBox role="alert" title={t('messages.chatLoadError')}>
+            <MessageBox role="alert" title="We couldn’t load this conversation">
               <Button variant="secondary" onClick={() => messages.refetch()}>
-                {t('common.tryAgain')}
+                Try again
               </Button>
             </MessageBox>
           ) : !messages.data ? (
-            <p role="status">{t('messages.chatLoading')}</p>
+            <p role="status">Loading messages…</p>
           ) : (
             <>
               {messages.hasNextPage && (
@@ -67,20 +65,14 @@ function Conversation({ chat, base, isOnline }: ConversationProps) {
                   disabled={messages.isFetchingNextPage}
                   onClick={() => messages.fetchNextPage()}
                 >
-                  {t('messages.older')}
+                  Show older messages
                 </Button>
               )}
               {messages.data.length === 0 && (
-                <p className={styles.muted}>
-                  {t('messages.sayHello', { name: other.first_name })}
-                </p>
+                <p className={styles.muted}>Say hello to {other.first_name}.</p>
               )}
               {/* Screen readers announce messages as they arrive */}
-              <ul
-                className={styles.messages}
-                role="log"
-                aria-label={t('common.messages')}
-              >
+              <ul className={styles.messages} role="log" aria-label="Messages">
                 {messages.data.map((message) => (
                   <MessageItem
                     key={message.id}
@@ -99,14 +91,9 @@ function Conversation({ chat, base, isOnline }: ConversationProps) {
   )
 }
 
-const fileLabels = {
-  image: 'messages.openImage',
-  pdf: 'messages.openPdf',
-  word: 'messages.openWord',
-} as const
+const fileLabels = { image: 'Open image', pdf: 'Open PDF', word: 'Open Word document' }
 
 function MessageItem({ message, isOwn }: { message: Message; isOwn: boolean }) {
-  const { t } = useTranslation()
   const { text, attachment, attachment_type: type, is_deleted } = message
   const deleting = useMutation({
     mutationFn: () => deleteMessage(message.id),
@@ -121,13 +108,13 @@ function MessageItem({ message, isOwn }: { message: Message; isOwn: boolean }) {
   return (
     <li className={className.filter(Boolean).join(' ')}>
       <div className={styles.bubble}>
-        {is_deleted && t('common.messageDeleted')}
+        {is_deleted && 'Message deleted'}
         {attachment && type && (
           <a href={attachment} target="_blank" rel="noreferrer">
             {type === 'image' ? (
-              <img src={attachment} alt={t(fileLabels.image)} />
+              <img src={attachment} alt={fileLabels.image} />
             ) : (
-              t(fileLabels[type])
+              fileLabels[type]
             )}
           </a>
         )}
@@ -135,19 +122,18 @@ function MessageItem({ message, isOwn }: { message: Message; isOwn: boolean }) {
       </div>
       <div className={styles.meta}>
         {formatTime(message.created_at)}
-        {message.is_edited && !is_deleted && t('messages.edited')}
+        {message.is_edited && !is_deleted && ', edited'}
         {isOwn && !is_deleted && (
           <Button
             variant="quiet"
-            aria-label={t('messages.deleteLabel', {
-              text: text || t('messages.file'),
-            })}
+            aria-label={`Delete message: ${text || 'file'}`}
             disabled={deleting.isPending}
             onClick={() => {
-              if (window.confirm(t('messages.confirmDelete'))) deleting.mutate()
+              if (window.confirm('Delete this message for both of you?'))
+                deleting.mutate()
             }}
           >
-            {t('common.delete')}
+            Delete
           </Button>
         )}
       </div>

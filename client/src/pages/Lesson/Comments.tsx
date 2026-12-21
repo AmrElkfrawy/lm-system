@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { useTranslation } from 'react-i18next'
 import { apiMessage } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
 import Message from '../../components/Message/Message'
@@ -25,29 +24,28 @@ function Comments({ course, lessonId }: CommentsProps) {
   const userId = useAppSelector((state) => state.auth.session?.user.id)
   const isTeacher = course.teacher.id === userId
   const canComment = course.is_enrolled || isTeacher
-  const { t } = useTranslation()
 
   return (
     <section className={styles.comments}>
-      <h2>{t('comments.title')}</h2>
+      <h2>Comments</h2>
       {canComment ? (
         <CommentForm
-          label={t('comments.add')}
-          submitLabel={t('comments.post')}
+          label="Add a comment"
+          submitLabel="Post comment"
           onSave={(body) => addComment(lessonId, body)}
         />
       ) : (
-        <p className={styles.muted}>{t('comments.enrollToJoin')}</p>
+        <p className={styles.muted}>Enroll in the course to join in.</p>
       )}
 
       {isError && !comments ? (
-        <Message role="alert" title={t('comments.loadError')}>
+        <Message role="alert" title="We couldn’t load the comments">
           <Button variant="secondary" onClick={() => refetch()}>
-            {t('common.tryAgain')}
+            Try again
           </Button>
         </Message>
       ) : !comments ? (
-        <p role="status">{t('comments.loading')}</p>
+        <p role="status">Loading comments…</p>
       ) : (
         <ul>
           {comments.map((comment) => (
@@ -74,7 +72,6 @@ type CommentItemProps = {
 }
 
 function CommentItem({ comment, userId, isTeacher, canReply }: CommentItemProps) {
-  const { t } = useTranslation()
   const [open, setOpen] = useState<'edit' | 'reply' | null>(null)
   const deleting = useMutation({
     mutationFn: () => deleteComment(comment),
@@ -86,8 +83,8 @@ function CommentItem({ comment, userId, isTeacher, canReply }: CommentItemProps)
 
   function onDelete() {
     const question = comment.replies.length
-      ? t('comments.confirmDeleteAll')
-      : t('comments.confirmDelete')
+      ? 'Delete this comment and all its replies?'
+      : 'Delete this comment?'
     if (window.confirm(question)) deleting.mutate()
   }
 
@@ -99,8 +96,8 @@ function CommentItem({ comment, userId, isTeacher, canReply }: CommentItemProps)
       </p>
       {open === 'edit' ? (
         <CommentForm
-          label={t('comments.editOwn')}
-          submitLabel={t('comments.save')}
+          label="Edit your comment"
+          submitLabel="Save comment"
           body={comment.body}
           onSave={async (body) => {
             await editComment(comment, body)
@@ -115,29 +112,29 @@ function CommentItem({ comment, userId, isTeacher, canReply }: CommentItemProps)
             {canReply && (
               <Button
                 variant="quiet"
-                aria-label={t('common.replyTo', { name })}
+                aria-label={`Reply to ${name}`}
                 onClick={() => setOpen('reply')}
               >
-                {t('common.reply')}
+                Reply
               </Button>
             )}
             {isOwn && (
               <Button
                 variant="quiet"
-                aria-label={t('comments.editOwn')}
+                aria-label="Edit your comment"
                 onClick={() => setOpen('edit')}
               >
-                {t('common.edit')}
+                Edit
               </Button>
             )}
             {(isOwn || isTeacher) && (
               <Button
                 variant="quiet"
-                aria-label={t('comments.deleteBy', { name })}
+                aria-label={`Delete comment by ${name}`}
                 disabled={deleting.isPending}
                 onClick={onDelete}
               >
-                {t('common.delete')}
+                Delete
               </Button>
             )}
           </div>
@@ -145,8 +142,8 @@ function CommentItem({ comment, userId, isTeacher, canReply }: CommentItemProps)
       )}
       {open === 'reply' && (
         <CommentForm
-          label={t('common.replyTo', { name })}
-          submitLabel={t('common.postReply')}
+          label={`Reply to ${name}`}
+          submitLabel="Post reply"
           onSave={async (body) => {
             await addComment(comment.lesson, body, comment.id)
             close()

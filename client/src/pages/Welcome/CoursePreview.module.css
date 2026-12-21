@@ -110,15 +110,15 @@
 }
 
 .author span {
-  margin-inline-start: 4px;
+  margin-left: 4px;
   font-size: 0.875rem;
   font-weight: 400;
   color: var(--text-muted);
 }
 
 .reply {
-  padding-inline-start: 20px;
-  border-inline-start: 2px solid var(--accent);
+  padding-left: 20px;
+  border-left: 2px solid var(--accent);
 }
 
 @media (max-width: 800px) {

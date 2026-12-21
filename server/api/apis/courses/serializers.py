@@ -1,5 +1,3 @@
-from django.utils.translation import gettext as _
-
 from decimal import Decimal
 
 from rest_framework import serializers
@@ -27,9 +25,7 @@ MIN_PRICE = Decimal("0.50")  # Stripe refuses smaller payments
 def _validate_size(value, max_bytes, label):
     if value and value.size > max_bytes:
         mb = max_bytes // (1024 * 1024)
-        raise serializers.ValidationError(
-            _("%(label)s file too large (max %(mb)s MB).") % {"label": label, "mb": mb}
-        )
+        raise serializers.ValidationError(f"{label} file too large (max {mb} MB).")
     return value
 
 
@@ -122,10 +118,10 @@ class LessonWriteSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "section"]
 
     def validate_video(self, value):
-        return _validate_size(value, MAX_VIDEO_SIZE, _("Video"))
+        return _validate_size(value, MAX_VIDEO_SIZE, "Video")
 
     def validate_pdf(self, value):
-        return _validate_size(value, MAX_PDF_SIZE, _("PDF"))
+        return _validate_size(value, MAX_PDF_SIZE, "PDF")
 
     def validate(self, data):
         content_type = data.get("content_type") or getattr(
@@ -136,11 +132,11 @@ class LessonWriteSerializer(serializers.ModelSerializer):
 
         if content_type == LessonContentType.VIDEO and not video:
             raise serializers.ValidationError(
-                {"video": _("A video file is required for video lessons.")}
+                {"video": "A video file is required for video lessons."}
             )
         if content_type == LessonContentType.PDF and not pdf:
             raise serializers.ValidationError(
-                {"pdf": _("A PDF file is required for PDF lessons.")}
+                {"pdf": "A PDF file is required for PDF lessons."}
             )
         return data
 
@@ -265,15 +261,15 @@ class CourseWriteSerializer(serializers.ModelSerializer):
 
     def validate_price(self, value):
         if value < 0:
-            raise serializers.ValidationError(_("Price cannot be negative."))
+            raise serializers.ValidationError("Price cannot be negative.")
         if 0 < value < MIN_PRICE:
             raise serializers.ValidationError(
-                _("A paid course costs at least $%(price)s.") % {"price": MIN_PRICE}
+                f"A paid course costs at least ${MIN_PRICE}."
             )
         return value
 
     def validate_thumbnail(self, value):
-        return _validate_size(value, MAX_THUMBNAIL_SIZE, _("Thumbnail"))
+        return _validate_size(value, MAX_THUMBNAIL_SIZE, "Thumbnail")
 
 
 class ReviewReplySerializer(serializers.ModelSerializer):

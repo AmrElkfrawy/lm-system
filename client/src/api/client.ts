@@ -1,6 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios'
 import { loggedOut, sessionChanged, tokensRefreshed } from '../features/auth/authSlice'
-import i18n from '../i18n'
 import { store } from '../store/store'
 
 export const api = axios.create({ baseURL: '/api' })
@@ -44,8 +43,6 @@ api.interceptors.request.use(async (config) => {
   // as if nobody was logged in.
   while (getSession() && !getSession()?.tokens) await refresh()
 
-  // The API writes its messages in this language
-  config.headers.set('Accept-Language', i18n.resolvedLanguage)
   const tokens = getSession()?.tokens
   if (tokens) config.headers.set('Authorization', `Bearer ${tokens.access}`)
   else config.headers.delete('Authorization')

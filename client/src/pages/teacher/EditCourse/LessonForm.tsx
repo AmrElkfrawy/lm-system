@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { isCancel } from 'axios'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { showApiErrors } from '../../../api/formErrors'
 import Button from '../../../components/Button/Button'
@@ -15,7 +14,6 @@ import {
   lessonFile,
   readDuration,
 } from '../../../features/teaching/files'
-import { say } from '../../../i18n'
 import type { Lesson } from '../../../types/course'
 import styles from './EditCourse.module.css'
 
@@ -23,8 +21,8 @@ const schema = z.object({
   title: z
     .string()
     .trim()
-    .min(1, say('validation.title'))
-    .max(255, say('validation.maxLength', { max: 255 })),
+    .min(1, 'Enter a title.')
+    .max(255, 'Use 255 characters or fewer.'),
   caption: z.string(),
   file: lessonFile,
   is_free: z.boolean(),
@@ -37,7 +35,6 @@ type LessonFormProps = { onClose: () => void } & (
 
 function LessonForm(props: LessonFormProps) {
   const { lesson, onClose } = props
-  const { t } = useTranslation()
   const [progress, setProgress] = useState<number | null>(null)
   const [upload, setUpload] = useState<AbortController | null>(null)
   const form = useForm({
@@ -46,7 +43,7 @@ function LessonForm(props: LessonFormProps) {
         ? schema
         : schema.refine(({ file }) => file, {
             path: ['file'],
-            ...say('validation.lessonFile'),
+            message: 'Choose a video or PDF file.',
           }),
     ),
     defaultValues: {
@@ -98,38 +95,38 @@ function LessonForm(props: LessonFormProps) {
   return (
     <form className={styles.lessonForm} noValidate onSubmit={onSubmit}>
       <TextField
-        label={t('teach.lessonTitle')}
+        label="Lesson title"
         autoFocus
         error={errors.title?.message}
         {...form.register('title')}
       />
       <TextField
-        label={t('teach.lessonFile')}
+        label="Video or PDF"
         type="file"
         accept={LESSON_FILES}
         hint={
           lesson
-            ? t('teach.fileReplace')
-            : t('teach.fileHint')
+            ? 'Choose a file only to replace the current one.'
+            : 'Videos up to 500 MB, PDFs up to 25 MB. MP4 works best.'
         }
         error={errors.file?.message}
         {...form.register('file')}
       />
       <TextAreaField
-        label={t('teach.notes')}
+        label="Notes (optional)"
         rows={3}
         error={errors.caption?.message}
         {...form.register('caption')}
       />
       <label className={styles.checkbox}>
         <input type="checkbox" {...form.register('is_free')} />
-        {t('teach.freeCheckbox')}
+        Free preview: anyone can open this lesson
       </label>
       {progress !== null && (
         <label className={styles.progress}>
           {progress < 1
-            ? t('teach.uploading', { percent: Math.floor(progress * 100) })
-            : t('teach.savingFile')}
+            ? `Uploading ${Math.floor(progress * 100)}%`
+            : 'Saving the file…'}
           <progress value={progress} />
         </label>
       )}
@@ -140,14 +137,10 @@ function LessonForm(props: LessonFormProps) {
       )}
       <div className={styles.actions}>
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting
-            ? t('common.saving')
-            : lesson
-              ? t('teach.saveLesson')
-              : t('teach.addLesson')}
+          {isSubmitting ? 'Saving…' : lesson ? 'Save lesson' : 'Add lesson'}
         </Button>
         <Button variant="quiet" onClick={onClose}>
-          {t('common.cancel')}
+          Cancel
         </Button>
       </div>
     </form>

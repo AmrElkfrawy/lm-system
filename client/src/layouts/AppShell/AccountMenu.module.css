@@ -47,7 +47,7 @@
   position: absolute;
   z-index: 1;
   top: calc(100% + 4px);
-  inset-inline-end: 0;
+  right: 0;
   min-width: 200px;
   padding: 6px;
   border: 1px solid var(--border);

@@ -2,7 +2,6 @@ import { useIsMutating, useMutation } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import toast from 'react-hot-toast'
-import { useTranslation } from 'react-i18next'
 import { apiMessage } from '../../../api/formErrors'
 import Button from '../../../components/Button/Button'
 import { saveOrder } from '../../../features/teaching/api'
@@ -15,7 +14,6 @@ type MoveButtonsProps = {
 }
 
 function MoveButtons({ kind, items, index }: MoveButtonsProps) {
-  const { t } = useTranslation()
   const up = useRef<HTMLButtonElement>(null)
   const down = useRef<HTMLButtonElement>(null)
   const pressed = useRef<HTMLButtonElement>(null)
@@ -46,8 +44,8 @@ function MoveButtons({ kind, items, index }: MoveButtonsProps) {
       <Button
         ref={up}
         variant="quiet"
-        aria-label={t('teach.moveUpName', { title })}
-        title={t('teach.moveUp')}
+        aria-label={`Move ${title} up`}
+        title="Move up"
         disabled={isMoving || index === 0}
         onClick={(event) => {
           pressed.current = event.currentTarget
@@ -59,8 +57,8 @@ function MoveButtons({ kind, items, index }: MoveButtonsProps) {
       <Button
         ref={down}
         variant="quiet"
-        aria-label={t('teach.moveDownName', { title })}
-        title={t('teach.moveDown')}
+        aria-label={`Move ${title} down`}
+        title="Move down"
         disabled={isMoving || index === items.length - 1}
         onClick={(event) => {
           pressed.current = event.currentTarget

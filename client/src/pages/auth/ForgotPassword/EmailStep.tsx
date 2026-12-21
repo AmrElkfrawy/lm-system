@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { api } from '../../../api/client'
 import { showApiErrors } from '../../../api/formErrors'
@@ -11,7 +10,6 @@ import { emailSchema } from '../../../features/auth/schemas'
 type EmailStepProps = { email: string; onSent: (email: string) => void }
 
 function EmailStep({ email, onSent }: EmailStepProps) {
-  const { t } = useTranslation()
   const form = useForm({
     resolver: zodResolver(emailSchema),
     defaultValues: { email },
@@ -28,15 +26,15 @@ function EmailStep({ email, onSent }: EmailStepProps) {
 
   return (
     <AuthCard
-      title={t('auth.resetTitle')}
-      intro={t('auth.resetIntro')}
+      title="Reset your password"
+      intro="Enter your email and we’ll send you a 6-digit code."
       formState={form.formState}
       onSubmit={onSubmit}
-      submitLabel={t('auth.sendCode')}
-      footer={<Link to="/login">{t('common.backToLogIn')}</Link>}
+      submitLabel="Send code"
+      footer={<Link to="/login">Back to log in</Link>}
     >
       <TextField
-        label={t('common.email')}
+        label="Email"
         type="email"
         autoComplete="username"
         autoFocus

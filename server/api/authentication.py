@@ -1,5 +1,3 @@
-from django.utils.translation import gettext as _
-
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken
 
@@ -18,6 +16,6 @@ class VersionedJWTAuthentication(JWTAuthentication):
         changed_at = getattr(user, "password_changed_at", None)
         iat = validated_token.get("iat")
         if changed_at and iat is not None and int(changed_at.timestamp()) > int(iat):
-            raise InvalidToken(_("Token is no longer valid, please log in again."))
+            raise InvalidToken("Token is no longer valid, please log in again.")
 
         return user

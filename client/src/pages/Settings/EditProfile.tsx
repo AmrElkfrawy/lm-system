@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next'
 import Button from '../../components/Button/Button'
 import Message from '../../components/Message/Message'
 import { useMe } from '../../features/profile/api'
@@ -7,25 +6,22 @@ import ProfileForm from './ProfileForm'
 import styles from './Settings.module.css'
 
 function EditProfile() {
-  const { t } = useTranslation()
   const { data: me, isError, refetch } = useMe()
 
   return (
     <div className={styles.page}>
-      <h1>{t('settings.editProfile')}</h1>
+      <h1>Edit profile</h1>
       {isError && !me ? (
-        <Message role="alert" title={t('settings.loadError')}>
+        <Message role="alert" title="We couldn’t load your profile">
           <Button variant="secondary" onClick={() => refetch()}>
-            {t('common.tryAgain')}
+            Try again
           </Button>
         </Message>
       ) : !me ? (
-        <p role="status">{t('settings.loading')}</p>
+        <p role="status">Loading your profile…</p>
       ) : (
         <>
-          <p className={styles.muted}>
-            {t('settings.logsInWith', { email: me.email })}
-          </p>
+          <p className={styles.muted}>You log in with {me.email}.</p>
           <Photo avatar={me.profile.avatar} />
           <ProfileForm me={me} />
         </>
