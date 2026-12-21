@@ -16,8 +16,6 @@ RUN apt-get update && apt-get install -y \
     build-essential \
     libpq-dev \
     gcc \
-    # makemessages and compilemessages, for the translations in api/locale
-    gettext \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python -m venv /py && \

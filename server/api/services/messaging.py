@@ -6,7 +6,6 @@ from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.db import transaction
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
 from rest_framework.utils.encoders import JSONEncoder
 
 from api.models import (
@@ -47,51 +46,51 @@ WORD_EXTENSIONS = {".doc", ".docx"}
 
 
 class SelfChatRequestError(Exception):
-    message = _("You cannot send a chat request to yourself.")
+    message = "You cannot send a chat request to yourself."
 
 
 class DuplicatePendingRequestError(Exception):
-    message = _("A pending chat request already exists.")
+    message = "A pending chat request already exists."
 
 
 class ConversationExistsError(Exception):
-    message = _("A conversation already exists with this user.")
+    message = "A conversation already exists with this user."
 
 
 class ResendNotAllowedError(Exception):
-    message = _("You can only re-send after the previous request was rejected.")
+    message = "You can only re-send after the previous request was rejected."
 
 
 class NotRequestRecipientError(Exception):
-    message = _("Only the receiver can respond to this chat request.")
+    message = "Only the receiver can respond to this chat request."
 
 
 class InvalidChatRequestError(Exception):
-    message = _("This chat request cannot be processed.")
+    message = "This chat request cannot be processed."
 
 
 class EmptyMessageError(Exception):
-    message = _("Message must contain text or an attachment.")
+    message = "Message must contain text or an attachment."
 
 
 class NotConversationParticipantError(Exception):
-    message = _("You are not a participant in this conversation.")
+    message = "You are not a participant in this conversation."
 
 
 class InvalidAttachmentError(Exception):
-    message = _("Invalid attachment type or size.")
+    message = "Invalid attachment type or size."
 
 
 class InvalidReplyError(Exception):
-    message = _("Invalid reply target.")
+    message = "Invalid reply target."
 
 
 class NotMessageSenderError(Exception):
-    message = _("You can only modify your own messages.")
+    message = "You can only modify your own messages."
 
 
 class MessageDeletedError(Exception):
-    message = _("This message has been deleted and cannot be modified.")
+    message = "This message has been deleted and cannot be modified."
 
 
 def _detect_attachment_type(filename):

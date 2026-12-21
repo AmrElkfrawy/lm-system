@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import Button from '../../components/Button/Button'
 import Message from '../../components/Message/Message'
@@ -9,8 +8,16 @@ import { useAppSelector } from '../../store/store'
 import type { Notification } from '../../types/notification'
 import styles from './Notifications.module.css'
 
+// "Sam Student <did this> Intro to Python"
+const actions: Record<Notification['kind'], string> = {
+  enrollment: 'enrolled in',
+  review: 'reviewed',
+  review_reply: 'replied to your review of',
+  comment: 'commented on',
+  comment_reply: 'replied to your comment on',
+}
+
 function Notifications() {
-  const { t } = useTranslation()
   const isTeacher = useAppSelector(
     (state) => state.auth.session?.user.role === 'teacher',
   )
@@ -26,23 +33,23 @@ function Notifications() {
 
   return (
     <section className={styles.page}>
-      <h1>{t('shell.notifications')}</h1>
+      <h1>Notifications</h1>
 
       {isError && !notifications ? (
-        <Message role="alert" title={t('notifications.loadError')}>
+        <Message role="alert" title="We couldn’t load your notifications">
           <Button variant="secondary" onClick={() => refetch()}>
-            {t('common.tryAgain')}
+            Try again
           </Button>
         </Message>
       ) : !notifications ? (
-        <p role="status">{t('notifications.loading')}</p>
+        <p role="status">Loading your notifications…</p>
       ) : notifications.length === 0 ? (
         <Message
-          title={t('notifications.none')}
+          title="Nothing new"
           text={
             isTeacher
-              ? t('notifications.noneTeacher')
-              : t('notifications.noneStudent')
+              ? 'Enrollments, reviews and comments on your courses will appear here.'
+              : 'Replies to your reviews and comments will appear here.'
           }
         />
       ) : (
@@ -62,15 +69,8 @@ function NotificationLink({ item }: { item: Notification }) {
   const course = `/courses/${item.course}`
   return (
     <Link to={item.lesson ? `${course}/lessons/${item.lesson}` : course}>
-      {/* "Sam Student <did this> Intro to Python" */}
-      <Trans
-        i18nKey={`notifications.${item.kind}`}
-        values={{
-          actor: formatName(item.actor),
-          target: item.lesson_title ?? item.course_title,
-        }}
-        components={{ b: <strong /> }}
-      />
+      <strong>{formatName(item.actor)}</strong> {actions[item.kind]}{' '}
+      <strong>{item.lesson_title ?? item.course_title}</strong>
       <span className={styles.time}>{formatTime(item.created_at)}</span>
     </Link>
   )

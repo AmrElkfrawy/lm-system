@@ -1,15 +1,14 @@
 import axios from 'axios'
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
-import i18n from '../i18n'
 
 function readErrors(error: unknown): Record<string, unknown> {
   const response = axios.isAxiosError(error) ? error.response : undefined
   if (!response)
-    return { form: i18n.t('api.offline') }
+    return { form: 'Can’t reach the server. Check your connection and try again.' }
   if (response.status === 429)
-    return { form: i18n.t('api.tooMany') }
+    return { form: 'Too many attempts. Please try again later.' }
   if (response.status >= 500 || !response.data || typeof response.data !== 'object')
-    return { form: i18n.t('api.server') }
+    return { form: 'Something went wrong on the server. Please try again.' }
   return response.data
 }
 

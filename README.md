@@ -1,6 +1,6 @@
 # Learnloom
 
-A learning platform built with Django and React. Students take courses, teachers build them, and both can message each other in real time. The site works in English and Arabic, with a right-to-left layout for Arabic.
+A learning platform built with Django and React. Students take courses, teachers build them, and both can message each other in real time.
 
 | Folder    | What it is                                                                 | Docs                                                          |
 | --------- | -------------------------------------------------------------------------- | ------------------------------------------------------------- |

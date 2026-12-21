@@ -20,11 +20,6 @@ docker compose run --rm backend sh -c "black --check ."  # what CI runs
 
 docker compose run --rm backend sh -c "python manage.py makemigrations"
 docker compose run --rm backend sh -c "python manage.py seed_admin --email admin@example.com --password YourSecurePass1"
-
-# After adding or changing a translated message: update api/locale/ar/LC_MESSAGES/django.po, fill in the
-# new msgstr lines, then compile. Commit both django.po and django.mo (CI has no gettext tools).
-docker compose run --rm backend sh -c "python manage.py makemessages -l ar --ignore='sandbox/*' --ignore='data seed/*' --ignore='api/tests/*' --no-obsolete"
-docker compose run --rm backend sh -c "python manage.py compilemessages -l ar"
 ```
 
 To run without Docker, `pip install -r requirements.txt` and drop the `docker compose ... sh -c` wrapper. Tests still need a reachable PostgreSQL (`DB_*` in `.env`, see `.env.example`) but not Redis. `REDIS_URL` defaults to host `redis`, so set it when running the server locally.
@@ -48,10 +43,6 @@ The layering is the intent but not uniform: many course views query the ORM and 
 - The DRF default permission is `IsAuthenticated`, so public endpoints must opt into `AllowAny`, usually per method via `get_permissions()`.
 - Most views are `APIView`s, so object-level permissions from `permissions.py` do not run automatically. Call the local `_check_object_permission(self, request, PermissionClass, obj)` helper.
 - Draft courses must stay hidden from everyone but the owning teacher and admins. Each read path checks this itself (`is_course_owner` / `get_course_for_view`).
-
-### Languages
-
-The website sends its language in `Accept-Language`, and `LocaleMiddleware` turns on English or Arabic for the request. Wrap every message a user can read in `gettext` as `_`. Use `gettext_lazy` for class attributes (permission and exception `message`s), which are created at import. Lazy texts are looked up when the response is rendered, so tests check `response.json()`, not `response.data`. Celery tasks run outside the request, so pass them `get_language()` and use `translation.override` (see `send_password_reset_email`).
 
 ### Auth
 

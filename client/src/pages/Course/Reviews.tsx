@@ -2,7 +2,6 @@ import { useMutation } from '@tanstack/react-query'
 import { Star } from 'lucide-react'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { useTranslation } from 'react-i18next'
 import { apiMessage } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
 import Message from '../../components/Message/Message'
@@ -23,17 +22,16 @@ import ReviewForm from './ReviewForm'
 function Reviews({ course }: { course: CourseDetail }) {
   const { data: reviews, isError, refetch } = useReviews(String(course.id))
   const userId = useAppSelector((state) => state.auth.session?.user.id)
-  const { t } = useTranslation()
 
   if (isError && !reviews)
     return (
-      <Message role="alert" title={t('reviews.loadError')}>
+      <Message role="alert" title="We couldn’t load the reviews">
         <Button variant="secondary" onClick={() => refetch()}>
-          {t('common.tryAgain')}
+          Try again
         </Button>
       </Message>
     )
-  if (!reviews) return <p role="status">{t('reviews.loading')}</p>
+  if (!reviews) return <p role="status">Loading reviews…</p>
 
   // The API takes one review per student
   const canReview =
@@ -42,7 +40,7 @@ function Reviews({ course }: { course: CourseDetail }) {
   return (
     <>
       {canReview && <ReviewForm courseId={course.id} />}
-      {reviews.length === 0 && <p className={styles.muted}>{t('reviews.none')}</p>}
+      {reviews.length === 0 && <p className={styles.muted}>No reviews yet.</p>}
       <ul className={styles.reviews}>
         {reviews.map((review) => (
           <li key={review.id}>
@@ -57,7 +55,6 @@ function Reviews({ course }: { course: CourseDetail }) {
 type ReviewItemProps = { course: CourseDetail; review: Review; userId?: number }
 
 function ReviewItem({ course, review, userId }: ReviewItemProps) {
-  const { t } = useTranslation()
   const [open, setOpen] = useState<'edit' | 'reply' | null>(null)
   const deleting = useMutation({
     mutationFn: () => deleteReview(review.id),
@@ -81,7 +78,7 @@ function ReviewItem({ course, review, userId }: ReviewItemProps) {
         <p className={styles.muted}>
           <span
             role="img"
-            aria-label={t('reviews.outOf5', { rating: review.rating })}
+            aria-label={`${review.rating} out of 5`}
             className={styles.rating}
           >
             {Array.from({ length: review.rating }, (_, star) => (
@@ -95,38 +92,38 @@ function ReviewItem({ course, review, userId }: ReviewItemProps) {
           {(course.is_enrolled || isTeacher) && (
             <Button
               variant="quiet"
-              aria-label={t('common.replyTo', { name })}
+              aria-label={`Reply to ${name}`}
               onClick={() => setOpen('reply')}
             >
-              {t('common.reply')}
+              Reply
             </Button>
           )}
           {isOwn && (
             <>
               <Button
                 variant="quiet"
-                aria-label={t('reviews.editOwn')}
+                aria-label="Edit your review"
                 onClick={() => setOpen('edit')}
               >
-                {t('common.edit')}
+                Edit
               </Button>
               <Button
                 variant="quiet"
-                aria-label={t('reviews.deleteOwn')}
+                aria-label="Delete your review"
                 disabled={deleting.isPending}
                 onClick={() => {
-                  if (window.confirm(t('reviews.confirmDelete'))) deleting.mutate()
+                  if (window.confirm('Delete your review?')) deleting.mutate()
                 }}
               >
-                {t('common.delete')}
+                Delete
               </Button>
             </>
           )}
         </div>
         {open === 'reply' && (
           <CommentForm
-            label={t('common.replyTo', { name })}
-            submitLabel={t('common.postReply')}
+            label={`Reply to ${name}`}
+            submitLabel="Post reply"
             onSave={async (body) => {
               await addReviewReply(review.id, body)
               close()
@@ -154,7 +151,6 @@ function ReviewItem({ course, review, userId }: ReviewItemProps) {
 type ReplyItemProps = { reply: ReviewReply; canDelete: boolean }
 
 function ReplyItem({ reply, canDelete }: ReplyItemProps) {
-  const { t } = useTranslation()
   const deleting = useMutation({
     mutationFn: () => deleteReviewReply(reply.id),
     onError: (error) => toast.error(apiMessage(error)),
@@ -171,13 +167,13 @@ function ReplyItem({ reply, canDelete }: ReplyItemProps) {
         <div className={styles.actions}>
           <Button
             variant="quiet"
-            aria-label={t('reviews.deleteReplyBy', { name: formatName(reply.author) })}
+            aria-label={`Delete reply by ${formatName(reply.author)}`}
             disabled={deleting.isPending}
             onClick={() => {
-              if (window.confirm(t('reviews.confirmDeleteReply'))) deleting.mutate()
+              if (window.confirm('Delete this reply?')) deleting.mutate()
             }}
           >
-            {t('common.delete')}
+            Delete
           </Button>
         </div>
       )}

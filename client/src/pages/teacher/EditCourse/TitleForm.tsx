@@ -1,19 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { showApiErrors } from '../../../api/formErrors'
 import Button from '../../../components/Button/Button'
 import TextField from '../../../components/TextField/TextField'
-import { say } from '../../../i18n'
 import styles from './EditCourse.module.css'
 
 const schema = z.object({
   title: z
     .string()
     .trim()
-    .min(1, say('validation.title'))
-    .max(255, say('validation.maxLength', { max: 255 })),
+    .min(1, 'Enter a title.')
+    .max(255, 'Use 255 characters or fewer.'),
 })
 
 type TitleFormProps = {
@@ -32,7 +30,6 @@ function TitleForm({
   onSave,
   onCancel,
 }: TitleFormProps) {
-  const { t } = useTranslation()
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: { title },
@@ -62,7 +59,7 @@ function TitleForm({
         </Button>
         {onCancel && (
           <Button variant="quiet" onClick={onCancel}>
-            {t('common.cancel')}
+            Cancel
           </Button>
         )}
       </div>

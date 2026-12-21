@@ -70,24 +70,3 @@ test('a teacher keeps the same menu while browsing courses', async () => {
   await screen.findByRole('heading', { level: 1, name: 'Courses' })
   expect(menu()).toEqual(['Dashboard', 'Messages', 'Browse courses'])
 })
-
-test('the language list switches to Arabic, right to left, and back', async () => {
-  store.dispatch(sessionChanged(null))
-  openApp('/')
-  fireEvent.change(await screen.findByRole('combobox', { name: 'Language' }), {
-    target: { value: 'ar' },
-  })
-
-  expect(
-    await screen.findByRole('heading', { level: 1, name: 'تعلّم شيئًا. علّم شيئًا.' }),
-  ).toBeTruthy()
-  expect(document.documentElement.dir).toBe('rtl')
-  expect(localStorage.getItem('language')).toBe('ar')
-
-  fireEvent.change(screen.getByRole('combobox', { name: 'اللغة' }), {
-    target: { value: 'en' },
-  })
-  expect(await screen.findByRole('heading', { level: 1, name: welcome })).toBeTruthy()
-  expect(document.documentElement.dir).toBe('ltr')
-  localStorage.removeItem('language')
-})

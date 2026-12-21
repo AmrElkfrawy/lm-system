@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import toast from 'react-hot-toast'
-import { useTranslation } from 'react-i18next'
 import { useLocation, useSearchParams } from 'react-router'
 import { apiMessage } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
@@ -24,18 +23,19 @@ type EnrollProps = {
 function ConfirmingPayment({ courseId }: { courseId: number }) {
   // shortcut: asks every 2 seconds without a limit. Add one if the webhook is often late.
   useCourse(String(courseId), 2000)
-  const { t } = useTranslation()
   return (
     <div role="status" className={styles.enroll}>
-      <strong>{t('course.confirming')}</strong>
-      <p className={styles.muted}>{t('course.confirmingText')}</p>
+      <strong>Confirming your payment…</strong>
+      <p className={styles.muted}>
+        This usually takes a few seconds, and then the course opens here. You
+        don’t need to pay again.
+      </p>
     </div>
   )
 }
 
 // The one next step for this person: continue, enroll, log in or edit
 function Enroll({ course, lessons, progress }: EnrollProps) {
-  const { t } = useTranslation()
   const user = useAppSelector((state) => state.auth.session?.user)
   const location = useLocation()
   const [params, setParams] = useSearchParams()
@@ -45,16 +45,16 @@ function Enroll({ course, lessons, progress }: EnrollProps) {
     mutationFn: () => enroll(course),
     onSuccess: () => {
       // A paid course isn't theirs yet: the payment page is about to open
-      if (course.is_free) toast.success(t('course.enrolled'))
+      if (course.is_free) toast.success('You’re enrolled')
     },
     onError: (error) => toast.error(apiMessage(error)),
   })
 
   useEffect(() => {
     if (!hasPaid || !course.is_enrolled) return
-    toast.success(t('course.paid'), { id: 'paid' })
+    toast.success('Payment confirmed. You’re enrolled', { id: 'paid' })
     setParams({}, { replace: true })
-  }, [hasPaid, course.is_enrolled, setParams, t])
+  }, [hasPaid, course.is_enrolled, setParams])
 
   if (course.is_enrolled) {
     const done = progress?.completed_lesson_ids ?? []
@@ -63,10 +63,7 @@ function Enroll({ course, lessons, progress }: EnrollProps) {
       <div className={styles.enroll}>
         {progress && lessons.length > 0 && (
           <ProgressBar
-            label={t('common.progress', {
-              done: done.length,
-              total: lessons.length,
-            })}
+            label={`${done.length} of ${lessons.length} completed`}
             value={done.length}
             max={lessons.length}
           />
@@ -74,10 +71,10 @@ function Enroll({ course, lessons, progress }: EnrollProps) {
         {next && (
           <ButtonLink to={`/courses/${course.id}/lessons/${next.id}`}>
             {done.length === 0
-              ? t('course.start')
+              ? 'Start learning'
               : done.length < lessons.length
-                ? t('course.continue')
-                : t('course.again')}
+                ? 'Continue learning'
+                : 'Watch again'}
           </ButtonLink>
         )}
       </div>
@@ -92,22 +89,24 @@ function Enroll({ course, lessons, progress }: EnrollProps) {
       <p className={styles.price}>{formatPrice(course)}</p>
       {!user && (
         <ButtonLink to="/login" state={{ from: location }}>
-          {t('course.logInToEnroll')}
+          Log in to enroll
         </ButtonLink>
       )}
       {user?.role === 'student' && (
         <>
           <Button disabled={enrolling.isPending} onClick={() => enrolling.mutate()}>
-            {enrolling.isPending ? t('course.enrolling') : t('course.enroll')}
+            {enrolling.isPending ? 'Enrolling…' : 'Enroll'}
           </Button>
           {!course.is_free && (
-            <p className={styles.muted}>{t('course.stripe')}</p>
+            <p className={styles.muted}>
+              You’ll pay by card on Stripe’s secure page, then come back here.
+            </p>
           )}
         </>
       )}
       {user?.id === course.teacher.id && (
         <ButtonLink to={`/teach/courses/${course.id}`} variant="secondary">
-          {t('course.edit')}
+          Edit course
         </ButtonLink>
       )}
     </div>

@@ -1,6 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState, type ChangeEvent } from 'react'
-import { useTranslation } from 'react-i18next'
 import { apiMessage } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
 import TextField from '../../components/TextField/TextField'
@@ -10,7 +9,6 @@ import styles from './Settings.module.css'
 const MAX_SIZE = 5 * 1024 * 1024 // Same limit as the API
 
 function Photo({ avatar }: { avatar: string }) {
-  const { t } = useTranslation()
   const [error, setError] = useState<string>()
   const saving = useMutation({
     mutationFn: (file: File | null) => (file ? uploadPhoto(file) : removePhoto()),
@@ -23,7 +21,7 @@ function Photo({ avatar }: { avatar: string }) {
   function onChoose({ target }: ChangeEvent<HTMLInputElement>) {
     const file = target.files?.[0]
     if (!file) return
-    if (file.size > MAX_SIZE) setError(t('validation.imageSize'))
+    if (file.size > MAX_SIZE) setError('Choose an image of 5 MB or less.')
     else saving.mutate(file)
     // Lets the same file be chosen again after an error
     target.value = ''
@@ -31,13 +29,13 @@ function Photo({ avatar }: { avatar: string }) {
 
   return (
     <div className={styles.photo}>
-      <img src={avatar} alt={hasPhoto ? t('settings.yourPhoto') : t('settings.noPhoto')} />
+      <img src={avatar} alt={hasPhoto ? 'Your photo' : 'No photo yet'} />
       <div>
         <TextField
-          label={hasPhoto ? t('settings.replacePhoto') : t('settings.addPhoto')}
+          label={hasPhoto ? 'Replace your photo' : 'Add a photo'}
           type="file"
           accept="image/*"
-          hint={saving.isPending ? t('common.saving') : t('settings.photoHint')}
+          hint={saving.isPending ? 'Saving…' : 'Square images look best, up to 5 MB.'}
           error={error}
           disabled={saving.isPending}
           onChange={onChoose}
@@ -48,7 +46,7 @@ function Photo({ avatar }: { avatar: string }) {
             disabled={saving.isPending}
             onClick={() => saving.mutate(null)}
           >
-            {t('settings.removePhoto')}
+            Remove photo
           </Button>
         )}
       </div>

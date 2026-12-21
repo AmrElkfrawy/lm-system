@@ -1,34 +1,31 @@
-import { useTranslation } from 'react-i18next'
 import Button from '../../../components/Button/Button'
 import Message from '../../../components/Message/Message'
-import { locale } from '../../../i18n'
 import { formatMoney } from '../../courses/format'
 import { useTeachingStats } from '../api'
 import styles from './Stats.module.css'
 
 // A month comes as a date without a time, which JavaScript reads as UTC
-const formatMonth = (month: string) =>
-  new Intl.DateTimeFormat(locale(), {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(month))
-const formatNumber = (count: number) => count.toLocaleString(locale())
+const monthFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+const formatMonth = (month: string) => monthFormat.format(new Date(month))
+const formatNumber = (count: number) => count.toLocaleString('en-US')
 
 const tiles = [
-  { key: 'students', format: formatNumber },
-  { key: 'earnings', format: formatMoney },
+  { key: 'students', label: 'Students', format: formatNumber },
+  { key: 'earnings', label: 'Earnings', format: formatMoney },
 ] as const
 
 function Stats() {
-  const { t } = useTranslation()
   const { data: stats, isError, refetch } = useTeachingStats()
 
   if (isError)
     return (
-      <Message role="alert" title={t('teach.statsError')}>
+      <Message role="alert" title="We couldn’t load your stats">
         <Button variant="secondary" onClick={() => refetch()}>
-          {t('common.tryAgain')}
+          Try again
         </Button>
       </Message>
     )
@@ -37,17 +34,15 @@ function Stats() {
   const { months } = stats
   const thisMonth = months[months.length - 1]
   return (
-    <section className={styles.stats} aria-label={t('teach.statsLabel')}>
+    <section className={styles.stats} aria-label="Students and earnings">
       <div className={styles.tiles}>
-        {tiles.map(({ key, format }) => {
+        {tiles.map(({ key, label, format }) => {
           const highest = Math.max(...months.map((month) => month[key])) || 1
           return (
             <div key={key} className={styles.tile}>
-              <p className={styles.label}>{t(`teach.${key}`)}</p>
+              <p className={styles.label}>{label}</p>
               <p className={styles.value}>{format(stats[key])}</p>
-              <p className={styles.muted}>
-                {t('teach.thisMonth', { value: format(thisMonth[key]) })}
-              </p>
+              <p className={styles.muted}>+{format(thisMonth[key])} this month</p>
               {/* The table below gives the same numbers to screen readers */}
               <div className={styles.chart} aria-hidden="true">
                 {months.map((month) => (
@@ -78,13 +73,13 @@ function Stats() {
       </div>
 
       <details className={styles.details}>
-        <summary>{t('teach.monthByMonth')}</summary>
+        <summary>Month by month</summary>
         <table className={styles.table}>
           <thead>
             <tr>
-              <th scope="col">{t('teach.month')}</th>
-              <th scope="col">{t('teach.newStudents')}</th>
-              <th scope="col">{t('teach.earnings')}</th>
+              <th scope="col">Month</th>
+              <th scope="col">New students</th>
+              <th scope="col">Earnings</th>
             </tr>
           </thead>
           <tbody>

@@ -400,8 +400,7 @@ sequenceDiagram
 ## REST API reference
 
 Base URL: `/api/`  
-Auth header (unless noted): `Authorization: Bearer <access_token>`  
-Language: send `Accept-Language: ar` for messages in Arabic, including the password reset email. Anything else gets English.
+Auth header (unless noted): `Authorization: Bearer <access_token>`
 
 ### Auth — `/api/auth/`
 
@@ -419,7 +418,7 @@ Language: send `Accept-Language: ar` for messages in Arabic, including the passw
 | GET | `/interests/` | Required | Any | Interests a student can pick |
 | GET | `/skills/` | Required | Any | Skills a teacher can pick |
 | POST | `/password/change/` | Required | Any | Change password (revokes old tokens) |
-| POST | `/password/forgot/` | Public | Anyone | Send OTP email, in the request's language (rate limited 5/h) |
+| POST | `/password/forgot/` | Public | Anyone | Send OTP email (rate limited 5/h) |
 | POST | `/password/verify-code/` | Public | Anyone | Verify OTP → reset_token (10/h) |
 | POST | `/password/reset/` | Public | Anyone | Set new password with reset_token |
 | POST | `/deactivate/` | Required | Any | Deactivate own account. Logging in again turns it back on |

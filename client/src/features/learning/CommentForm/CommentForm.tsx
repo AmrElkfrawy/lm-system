@@ -1,14 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { showApiErrors } from '../../../api/formErrors'
 import Button from '../../../components/Button/Button'
 import TextAreaField from '../../../components/TextAreaField/TextAreaField'
-import { say } from '../../../i18n'
 import styles from './CommentForm.module.css'
 
-const schema = z.object({ body: z.string().trim().min(1, say('validation.comment')) })
+const schema = z.object({ body: z.string().trim().min(1, 'Write something first.') })
 
 type CommentFormProps = {
   label: string
@@ -26,7 +24,6 @@ function CommentForm({
   onSave,
   onCancel,
 }: CommentFormProps) {
-  const { t } = useTranslation()
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: { body },
@@ -57,7 +54,7 @@ function CommentForm({
         </Button>
         {onCancel && (
           <Button variant="quiet" onClick={onCancel}>
-            {t('common.cancel')}
+            Cancel
           </Button>
         )}
       </div>

@@ -9,7 +9,6 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.mail import send_mail
 from django.utils import timezone
-from django.utils.translation import gettext as _
 from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 
@@ -76,7 +75,7 @@ def log_in(user, request=None):
     """Every way of logging in ends here, after the user proved who they are."""
     if not user.is_active:
         if not user.self_deactivated:
-            raise ValidationError({"error": [_("This account is deactivated.")]})
+            raise ValidationError({"error": ["This account is deactivated."]})
         reactivate_user(user)
         logger.info("User %s reactivated their account", user.id)
     return build_auth_response(user, request)
@@ -96,7 +95,7 @@ def get_google_user(credential, role=None):
     except jwt.PyJWTError as exc:
         logger.warning("Google sign-in token refused: %s", exc)
         raise ValidationError(
-            {"error": _("Google sign-in failed. Please try again.")}
+            {"error": "Google sign-in failed. Please try again."}
         ) from exc
 
     email = claims.get("email", "")
@@ -106,10 +105,8 @@ def get_google_user(credential, role=None):
     ):
         raise ValidationError(
             {
-                "error": _(
-                    "Use a Gmail or Google Workspace account, "
-                    "or your email and a password."
-                )
+                "error": "Use a Gmail or Google Workspace account, "
+                "or your email and a password."
             }
         )
 
@@ -117,7 +114,7 @@ def get_google_user(credential, role=None):
     if user is None:
         if role is None:
             raise ValidationError(
-                {"error": _("No account uses this Google email yet. Create one first.")}
+                {"error": "No account uses this Google email yet. Create one first."}
             )
         user = User.objects.create_user(
             email=email,
@@ -127,7 +124,7 @@ def get_google_user(credential, role=None):
         )
     elif user.is_admin:
         raise ValidationError(
-            {"error": _("Admin accounts log in on the Django admin site.")}
+            {"error": "Admin accounts log in on the Django admin site."}
         )
     return user
 
@@ -150,10 +147,10 @@ def get_refreshed_tokens(refresh_token):
     iat = refresh.get("iat")
     user = User.objects.filter(id=user_id).first()
     if user is None or not user.is_active:
-        raise ValidationError({"refresh": _("Token is no longer valid.")})
+        raise ValidationError({"refresh": "Token is no longer valid."})
     if user.password_changed_at and iat is not None:
         if int(user.password_changed_at.timestamp()) > int(iat):
-            raise ValidationError({"refresh": _("Token is no longer valid.")})
+            raise ValidationError({"refresh": "Token is no longer valid."})
 
     return {
         "access": str(refresh.access_token),
@@ -207,11 +204,11 @@ def send_password_reset_code(email):
     )
 
     send_mail(
-        subject=_("Your password reset code"),
-        message=_(
-            "Your password reset code is %(code)s. It expires in %(minutes)s minutes."
-        )
-        % {"code": code, "minutes": CODE_TTL_MINUTES},
+        subject="Your password reset code",
+        message=(
+            f"Your password reset code is {code}. "
+            f"It expires in {CODE_TTL_MINUTES} minutes."
+        ),
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[user.email],
         fail_silently=False,
@@ -221,7 +218,7 @@ def send_password_reset_code(email):
 def verify_password_reset_code(email, code):
     from api.models import PasswordResetCode
 
-    generic_error = ValidationError({"code": _("Invalid or expired code.")})
+    generic_error = ValidationError({"code": "Invalid or expired code."})
 
     user = get_user_by_email(email)
     if user is None:
@@ -269,7 +266,7 @@ def reset_password_with_token(reset_token, new_password):
         .first()
     )
     if record is None or record.is_expired():
-        raise ValidationError({"reset_token": _("Invalid or expired reset token.")})
+        raise ValidationError({"reset_token": "Invalid or expired reset token."})
 
     user = record.user
     change_password(user, new_password)
