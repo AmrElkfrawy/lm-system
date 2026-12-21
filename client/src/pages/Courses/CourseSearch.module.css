@@ -7,7 +7,7 @@
 }
 
 .box input {
-  padding-left: 44px;
+  padding-inline-start: 44px;
 }
 
 .box input::placeholder {
@@ -18,7 +18,7 @@
 .icon {
   position: absolute;
   top: 12px;
-  left: 14px;
+  inset-inline-start: 14px;
   color: var(--text-muted);
   pointer-events: none;
 }

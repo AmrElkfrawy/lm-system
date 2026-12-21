@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { showApiErrors } from '../../../api/formErrors'
 import Button from '../../../components/Button/Button'
 import SelectField from '../../../components/SelectField/SelectField'
 import TextAreaField from '../../../components/TextAreaField/TextAreaField'
 import TextField from '../../../components/TextField/TextField'
+import { say } from '../../../i18n'
 import type { Course } from '../../../types/course'
 import { useCategories } from '../../courses/queries'
 import { thumbnailFile } from '../files'
@@ -15,14 +17,14 @@ const schema = z.object({
   title: z
     .string()
     .trim()
-    .min(1, 'Give your course a title.')
-    .max(255, 'Use 255 characters or fewer.'),
+    .min(1, say('validation.courseTitle'))
+    .max(255, say('validation.maxLength', { max: 255 })),
   description: z.string(),
   category: z.string(),
   price: z
     .string()
     .trim()
-    .regex(/^\d{1,6}(\.\d{1,2})?$/, 'Enter a price such as 0, 20 or 49.99.'),
+    .regex(/^\d{1,6}(\.\d{1,2})?$/, say('validation.price')),
   thumbnail: thumbnailFile,
 })
 
@@ -33,6 +35,7 @@ type CourseFormProps = {
 }
 
 function CourseForm({ course, submitLabel, onSave }: CourseFormProps) {
+  const { t } = useTranslation()
   const categories = useCategories()
   const form = useForm({
     resolver: zodResolver(schema),
@@ -55,31 +58,31 @@ function CourseForm({ course, submitLabel, onSave }: CourseFormProps) {
   })
 
   // A select can't show a saved category before the list has loaded
-  if (categories.isPending) return <p role="status">Loading…</p>
+  if (categories.isPending) return <p role="status">{t('common.loading')}</p>
 
   return (
     <form className={styles.form} noValidate onSubmit={onSubmit}>
       <TextField
-        label="Title"
+        label={t('teach.title')}
         error={errors.title?.message}
         {...form.register('title')}
       />
       <TextAreaField
-        label="Description"
+        label={t('teach.description')}
         rows={6}
         error={errors.description?.message}
         {...form.register('description')}
       />
       <div className={styles.row}>
         <SelectField
-          label="Category"
+          label={t('teach.category')}
           error={
             errors.category?.message ??
-            (categories.isError ? 'We couldn’t load the categories.' : undefined)
+            (categories.isError ? t('teach.categoriesError') : undefined)
           }
           {...form.register('category')}
         >
-          <option value="">No category</option>
+          <option value="">{t('teach.noCategory')}</option>
           {categories.data?.map(({ id, name }) => (
             <option key={id} value={id}>
               {name}
@@ -90,21 +93,21 @@ function CourseForm({ course, submitLabel, onSave }: CourseFormProps) {
           )}
         </SelectField>
         <TextField
-          label="Price (USD)"
+          label={t('teach.price')}
           inputMode="decimal"
-          hint="Use 0 for a free course."
+          hint={t('teach.priceHint')}
           error={errors.price?.message}
           {...form.register('price')}
         />
       </div>
       <TextField
-        label="Cover image"
+        label={t('teach.cover')}
         type="file"
         accept="image/*"
         hint={
           course?.thumbnail
-            ? 'Choose a file only to replace the current image.'
-            : 'Optional. Wide images look best, up to 5 MB.'
+            ? t('teach.coverReplace')
+            : t('teach.coverHint')
         }
         error={errors.thumbnail?.message}
         {...form.register('thumbnail')}
@@ -115,7 +118,7 @@ function CourseForm({ course, submitLabel, onSave }: CourseFormProps) {
         </p>
       )}
       <Button type="submit" disabled={isSubmitting}>
-        {isSubmitting ? 'Saving…' : submitLabel}
+        {isSubmitting ? t('common.saving') : submitLabel}
       </Button>
     </form>
   )

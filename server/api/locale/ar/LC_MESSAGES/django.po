@@ -1,0 +1,334 @@
+# Arabic texts for the API. The website sends the language in Accept-Language.
+# After changing a msgid in the code, run makemessages, then compilemessages (see CLAUDE.md).
+msgid ""
+msgstr ""
+"Project-Id-Version: Learnloom\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-21 01:30+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
+"&& n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+
+#: api/apis/admin/views.py:75
+msgid "User is not a teacher."
+msgstr "هذا المستخدم ليس معلمًا."
+
+#: api/apis/auth/serializers.py:36
+msgid "A user with this email already exists."
+msgstr "يوجد مستخدم بهذا البريد الإلكتروني بالفعل."
+
+#: api/apis/auth/serializers.py:45 api/apis/auth/serializers.py:122
+#: api/apis/auth/serializers.py:157
+msgid "Passwords do not match."
+msgstr "كلمتا المرور غير متطابقتين."
+
+#: api/apis/auth/serializers.py:58
+msgid "Invalid email or password."
+msgstr "البريد الإلكتروني أو كلمة المرور غير صحيحة."
+
+#: api/apis/auth/serializers.py:102
+msgid "Avatar file too large (max 5 MB)."
+msgstr "حجم الصورة كبير جدًا (الحد الأقصى 5 ميغابايت)."
+
+#: api/apis/auth/serializers.py:118
+msgid "Current password is incorrect."
+msgstr "كلمة المرور الحالية غير صحيحة."
+
+#: api/apis/auth/serializers.py:133
+msgid "Password is incorrect."
+msgstr "كلمة المرور غير صحيحة."
+
+#: api/apis/auth/views.py:153
+msgid "This account type has no editable profile."
+msgstr "لا يوجد لهذا النوع من الحسابات ملف شخصي قابل للتعديل."
+
+#: api/apis/auth/views.py:171 api/apis/auth/views.py:185
+msgid "This account type has no avatar."
+msgstr "لا توجد صورة شخصية لهذا النوع من الحسابات."
+
+#: api/apis/auth/views.py:218
+msgid "Password changed successfully. Please log in again."
+msgstr "تم تغيير كلمة المرور بنجاح. يرجى تسجيل الدخول مرة أخرى."
+
+#: api/apis/auth/views.py:232
+msgid "Account deactivated."
+msgstr "تم تعطيل الحساب."
+
+#: api/apis/auth/views.py:248
+msgid "If an account exists, a reset code has been sent."
+msgstr "إذا كان هناك حساب بهذا البريد، فقد أُرسل إليه رمز إعادة التعيين."
+
+#: api/apis/auth/views.py:278
+msgid "Password has been reset. Please log in."
+msgstr "تمت إعادة تعيين كلمة المرور. يرجى تسجيل الدخول."
+
+#: api/apis/courses/serializers.py:31 api/apis/messaging/serializers.py:24
+#, python-format
+msgid "%(label)s file too large (max %(mb)s MB)."
+msgstr "حجم ملف %(label)s كبير جدًا (الحد الأقصى %(mb)s ميغابايت)."
+
+#: api/apis/courses/serializers.py:125
+msgid "Video"
+msgstr "الفيديو"
+
+#: api/apis/courses/serializers.py:128 api/apis/messaging/serializers.py:199
+msgid "PDF"
+msgstr "PDF"
+
+#: api/apis/courses/serializers.py:139
+msgid "A video file is required for video lessons."
+msgstr "دروس الفيديو تحتاج إلى ملف فيديو."
+
+#: api/apis/courses/serializers.py:143
+msgid "A PDF file is required for PDF lessons."
+msgstr "دروس PDF تحتاج إلى ملف PDF."
+
+#: api/apis/courses/serializers.py:268
+msgid "Price cannot be negative."
+msgstr "لا يمكن أن يكون السعر سالبًا."
+
+#: api/apis/courses/serializers.py:271
+#, python-format
+msgid "A paid course costs at least $%(price)s."
+msgstr "سعر الدورة المدفوعة لا يقل عن %(price)s دولار."
+
+#: api/apis/courses/serializers.py:276
+msgid "Thumbnail"
+msgstr "صورة الغلاف"
+
+#: api/apis/courses/views.py:199 api/apis/courses/views.py:339
+#: api/apis/courses/views.py:483 api/apis/courses/views.py:526
+#: api/apis/messaging/views.py:119 api/apis/messaging/views.py:121
+#: api/apis/messaging/views.py:213 api/apis/messaging/views.py:251
+#: api/apis/messaging/views.py:257 api/apis/messaging/views.py:289
+#: api/apis/messaging/views.py:351
+msgid "Not found."
+msgstr "غير موجود."
+
+#: api/apis/courses/views.py:226
+msgid ""
+"Students have paid or started paying for this course, so it can't be "
+"deleted. Make it a draft instead."
+msgstr "دفع طلاب ثمن هذه الدورة أو بدؤوا الدفع، لذا لا يمكن حذفها. اجعلها مسودة بدلًا من ذلك."
+
+#: api/apis/courses/views.py:243 api/apis/courses/views.py:274
+msgid "Course is not available."
+msgstr "الدورة غير متاحة."
+
+#: api/apis/courses/views.py:248
+msgid "This course is paid; use purchase instead."
+msgstr "هذه الدورة مدفوعة؛ استخدم الشراء بدلًا من ذلك."
+
+#: api/apis/courses/views.py:255 api/apis/courses/views.py:288
+msgid "Already enrolled in this course."
+msgstr "أنت ملتحق بهذه الدورة بالفعل."
+
+#: api/apis/courses/views.py:279
+msgid "This course is free; use enroll instead."
+msgstr "هذه الدورة مجانية؛ استخدم الالتحاق بدلًا من ذلك."
+
+#: api/apis/courses/views.py:295
+msgid ""
+"You already paid for this course. It opens when Stripe confirms the payment."
+msgstr "لقد دفعت ثمن هذه الدورة بالفعل. ستُفتح عندما تؤكد Stripe الدفع."
+
+#: api/apis/courses/views.py:304
+msgid "Payments are not available right now. Try again later."
+msgstr "الدفع غير متاح حاليًا. حاول مرة أخرى لاحقًا."
+
+#: api/apis/courses/views.py:320
+msgid "You are not enrolled in this course."
+msgstr "أنت غير ملتحق بهذه الدورة."
+
+#: api/apis/courses/views.py:351 api/apis/courses/views.py:539
+#: api/permissions.py:62
+msgid "You do not have permission to modify this course."
+msgstr "ليست لديك صلاحية تعديل هذه الدورة."
+
+#: api/apis/courses/views.py:391
+msgid "Only students can review courses."
+msgstr "تقييم الدورات متاح للطلاب فقط."
+
+#: api/apis/courses/views.py:396
+msgid "You must be enrolled to review this course."
+msgstr "يجب أن تلتحق بالدورة لتقييمها."
+
+#: api/apis/courses/views.py:401 api/apis/courses/views.py:410
+msgid "You have already reviewed this course."
+msgstr "لقد قيّمت هذه الدورة بالفعل."
+
+#: api/apis/courses/views.py:607 api/apis/courses/views.py:629
+msgid "Enroll in this course to track progress."
+msgstr "التحق بهذه الدورة لتتابع تقدمك."
+
+#: api/apis/courses/views.py:677
+msgid "You must be enrolled to comment on this lesson."
+msgstr "يجب أن تلتحق بالدورة لتعلّق على هذا الدرس."
+
+#: api/apis/courses/views.py:686
+msgid "Parent comment belongs to a different lesson."
+msgstr "التعليق الأصلي يخص درسًا آخر."
+
+#: api/apis/courses/views.py:691
+msgid "Replies can only be one level deep."
+msgstr "لا يمكن الرد على رد."
+
+#: api/apis/courses/views.py:759
+msgid "You must be enrolled to reply to this review."
+msgstr "يجب أن تلتحق بالدورة لترد على هذا التقييم."
+
+#: api/apis/messaging/serializers.py:197
+msgid "Image"
+msgstr "الصورة"
+
+#: api/apis/messaging/serializers.py:201
+msgid "Word document"
+msgstr "مستند Word"
+
+#: api/apis/messaging/serializers.py:202
+msgid "Unsupported attachment type."
+msgstr "نوع المرفق غير مدعوم."
+
+#: api/apis/messaging/serializers.py:210 api/services/messaging.py:74
+msgid "Message must contain text or an attachment."
+msgstr "يجب أن تحتوي الرسالة على نص أو مرفق."
+
+#: api/apis/messaging/serializers.py:220
+msgid "Text cannot be empty."
+msgstr "لا يمكن أن يكون النص فارغًا."
+
+#: api/apis/messaging/views.py:87
+msgid "User not found."
+msgstr "المستخدم غير موجود."
+
+#: api/apis/messaging/views.py:229
+msgid "Conversation marked as read."
+msgstr "تم تحديد المحادثة كمقروءة."
+
+#: api/authentication.py:21
+msgid "Token is no longer valid, please log in again."
+msgstr "انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى."
+
+#: api/permissions.py:9
+msgid "Only students can perform this action."
+msgstr "هذا الإجراء متاح للطلاب فقط."
+
+#: api/permissions.py:18
+msgid "Only teachers can perform this action."
+msgstr "هذا الإجراء متاح للمعلمين فقط."
+
+#: api/permissions.py:27
+msgid "Only admins can perform this action."
+msgstr "هذا الإجراء متاح للمشرفين فقط."
+
+#: api/permissions.py:36
+msgid "Only teachers or admins can perform this action."
+msgstr "هذا الإجراء متاح للمعلمين والمشرفين فقط."
+
+#: api/permissions.py:82
+msgid "Enroll in this course to access this lesson."
+msgstr "التحق بهذه الدورة لتفتح هذا الدرس."
+
+#: api/permissions.py:105
+msgid "You can only modify your own review."
+msgstr "يمكنك تعديل تقييمك فقط."
+
+#: api/permissions.py:117
+msgid "You can only modify your own comment."
+msgstr "يمكنك تعديل تعليقك فقط."
+
+#: api/permissions.py:131
+msgid "You cannot delete this comment."
+msgstr "لا يمكنك حذف هذا التعليق."
+
+#: api/permissions.py:143 api/services/messaging.py:66
+msgid "Only the receiver can respond to this chat request."
+msgstr "يمكن لمستلم طلب المراسلة فقط الرد عليه."
+
+#: api/permissions.py:151 api/services/messaging.py:78
+msgid "You are not a participant in this conversation."
+msgstr "أنت لست طرفًا في هذه المحادثة."
+
+#: api/permissions.py:164 api/services/messaging.py:90
+msgid "You can only modify your own messages."
+msgstr "يمكنك تعديل رسائلك فقط."
+
+#: api/services/messaging.py:50
+msgid "You cannot send a chat request to yourself."
+msgstr "لا يمكنك إرسال طلب مراسلة إلى نفسك."
+
+#: api/services/messaging.py:54
+msgid "A pending chat request already exists."
+msgstr "يوجد طلب مراسلة قيد الانتظار بالفعل."
+
+#: api/services/messaging.py:58
+msgid "A conversation already exists with this user."
+msgstr "توجد محادثة مع هذا المستخدم بالفعل."
+
+#: api/services/messaging.py:62
+msgid "You can only re-send after the previous request was rejected."
+msgstr "لا يمكنك إعادة الإرسال إلا بعد رفض الطلب السابق."
+
+#: api/services/messaging.py:70
+msgid "This chat request cannot be processed."
+msgstr "لا يمكن معالجة طلب المراسلة هذا."
+
+#: api/services/messaging.py:82
+msgid "Invalid attachment type or size."
+msgstr "نوع المرفق أو حجمه غير صالح."
+
+#: api/services/messaging.py:86
+msgid "Invalid reply target."
+msgstr "الرسالة المردود عليها غير صالحة."
+
+#: api/services/messaging.py:94
+msgid "This message has been deleted and cannot be modified."
+msgstr "حُذفت هذه الرسالة ولا يمكن تعديلها."
+
+#: api/services/user.py:79
+msgid "This account is deactivated."
+msgstr "هذا الحساب معطّل."
+
+#: api/services/user.py:99
+msgid "Google sign-in failed. Please try again."
+msgstr "فشل تسجيل الدخول عبر Google. يرجى المحاولة مرة أخرى."
+
+#: api/services/user.py:110
+msgid "Use a Gmail or Google Workspace account, or your email and a password."
+msgstr "استخدم حساب Gmail أو Google Workspace، أو بريدك الإلكتروني وكلمة مرور."
+
+#: api/services/user.py:120
+msgid "No account uses this Google email yet. Create one first."
+msgstr "لا يوجد حساب بهذا البريد من Google بعد. أنشئ حسابًا أولًا."
+
+#: api/services/user.py:130
+msgid "Admin accounts log in on the Django admin site."
+msgstr "يسجّل المشرفون الدخول من موقع إدارة Django."
+
+#: api/services/user.py:153 api/services/user.py:156
+msgid "Token is no longer valid."
+msgstr "انتهت صلاحية الجلسة."
+
+#: api/services/user.py:210
+msgid "Your password reset code"
+msgstr "رمز إعادة تعيين كلمة المرور"
+
+#: api/services/user.py:212
+#, python-format
+msgid ""
+"Your password reset code is %(code)s. It expires in %(minutes)s minutes."
+msgstr "رمز إعادة تعيين كلمة المرور هو %(code)s. ينتهي بعد %(minutes)s دقائق."
+
+#: api/services/user.py:224
+msgid "Invalid or expired code."
+msgstr "الرمز غير صحيح أو منتهي الصلاحية."
+
+#: api/services/user.py:272
+msgid "Invalid or expired reset token."
+msgstr "رابط إعادة التعيين غير صالح أو منتهي الصلاحية."

@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { showApiErrors } from '../../api/formErrors'
 import Button from '../../components/Button/Button'
@@ -9,18 +10,16 @@ import TextAreaField from '../../components/TextAreaField/TextAreaField'
 import TextField from '../../components/TextField/TextField'
 import { nameSchema } from '../../features/auth/schemas'
 import { updateProfile, useTags } from '../../features/profile/api'
+import { say } from '../../i18n'
 import type { Me } from '../../types/profile'
 import styles from './Settings.module.css'
 import TagPicker from './TagPicker'
 
-const line = z.string().trim().max(255, 'Use 255 characters or fewer.')
+const line = z.string().trim().max(255, say('validation.maxLength', { max: 255 }))
 const link = z
   .string()
   .trim()
-  .regex(
-    /^(https?:\/\/\S+)?$/i,
-    'Enter the full address, such as https://example.com.',
-  )
+  .regex(/^(https?:\/\/\S+)?$/i, say('validation.link'))
 
 // Both roles share one form. The other role's fields stay empty and are not sent.
 const schema = z.object({
@@ -34,7 +33,7 @@ const schema = z.object({
   years_of_experience: z
     .string()
     .trim()
-    .regex(/^\d{1,2}$/, 'Enter a whole number, such as 5.'),
+    .regex(/^\d{1,2}$/, say('validation.wholeNumber')),
   website: link,
   linkedin: link,
 })
@@ -86,6 +85,7 @@ function toRequest(role: Me['role'], values: Values) {
 }
 
 function ProfileForm({ me }: { me: Me }) {
+  const { t } = useTranslation()
   const isStudent = me.role === 'student'
   const tags = useTags(isStudent ? 'interests' : 'skills')
   const form = useForm({
@@ -97,7 +97,7 @@ function ProfileForm({ me }: { me: Me }) {
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       await updateProfile(toRequest(me.role, values))
-      toast.success('Profile saved')
+      toast.success(t('settings.profileSaved'))
     } catch (error) {
       showApiErrors(error, form)
     }
@@ -107,13 +107,13 @@ function ProfileForm({ me }: { me: Me }) {
     <form className={styles.form} noValidate onSubmit={onSubmit}>
       <div className={styles.row}>
         <TextField
-          label="First name"
+          label={t('common.firstName')}
           autoComplete="given-name"
           error={errors.first_name?.message}
           {...form.register('first_name')}
         />
         <TextField
-          label="Last name"
+          label={t('common.lastName')}
           autoComplete="family-name"
           error={errors.last_name?.message}
           {...form.register('last_name')}
@@ -121,14 +121,14 @@ function ProfileForm({ me }: { me: Me }) {
       </div>
       {!isStudent && (
         <TextField
-          label="Headline"
-          hint="One line about what you teach."
+          label={t('settings.headline')}
+          hint={t('settings.headlineHint')}
           error={errors.headline?.message}
           {...form.register('headline')}
         />
       )}
       <TextAreaField
-        label="About you"
+        label={t('settings.aboutYou')}
         error={errors.bio?.message}
         {...form.register('bio')}
       />
@@ -136,19 +136,19 @@ function ProfileForm({ me }: { me: Me }) {
       {isStudent ? (
         <>
           <SelectField
-            label="Education"
+            label={t('settings.education')}
             error={errors.education_level?.message}
             {...form.register('education_level')}
           >
-            <option value="">Prefer not to say</option>
-            <option value="high_school">High school</option>
-            <option value="bachelor">Bachelor’s degree</option>
-            <option value="master">Master’s degree</option>
-            <option value="phd">PhD</option>
-            <option value="other">Other</option>
+            <option value="">{t('settings.educationNone')}</option>
+            <option value="high_school">{t('settings.highSchool')}</option>
+            <option value="bachelor">{t('settings.bachelor')}</option>
+            <option value="master">{t('settings.master')}</option>
+            <option value="phd">{t('settings.phd')}</option>
+            <option value="other">{t('settings.other')}</option>
           </SelectField>
           <TextField
-            label="Learning goal"
+            label={t('settings.learningGoal')}
             error={errors.learning_goal?.message}
             {...form.register('learning_goal')}
           />
@@ -156,19 +156,19 @@ function ProfileForm({ me }: { me: Me }) {
       ) : (
         <>
           <TextField
-            label="Years of experience"
+            label={t('settings.years')}
             inputMode="numeric"
             error={errors.years_of_experience?.message}
             {...form.register('years_of_experience')}
           />
           <TextField
-            label="Website"
+            label={t('settings.website')}
             type="url"
             error={errors.website?.message}
             {...form.register('website')}
           />
           <TextField
-            label="LinkedIn"
+            label={t('settings.linkedin')}
             type="url"
             error={errors.linkedin?.message}
             {...form.register('linkedin')}
@@ -179,7 +179,7 @@ function ProfileForm({ me }: { me: Me }) {
       {/* If the list fails to load, saving keeps the tags already chosen */}
       {tags.isError && (
         <p className={styles.muted}>
-          We couldn’t load the list of {isStudent ? 'interests' : 'skills'}.
+          {isStudent ? t('settings.interestsError') : t('settings.skillsError')}
         </p>
       )}
       {tags.data && tags.data.length > 0 && (
@@ -188,7 +188,7 @@ function ProfileForm({ me }: { me: Me }) {
           name="tags"
           render={({ field }) => (
             <TagPicker
-              label={isStudent ? 'Interests' : 'Skills'}
+              label={isStudent ? t('settings.interests') : t('settings.skills')}
               tags={tags.data}
               value={field.value}
               onChange={field.onChange}
@@ -203,7 +203,7 @@ function ProfileForm({ me }: { me: Me }) {
         </p>
       )}
       <Button type="submit" disabled={isSubmitting}>
-        {isSubmitting ? 'Saving…' : 'Save profile'}
+        {isSubmitting ? t('common.saving') : t('settings.saveProfile')}
       </Button>
     </form>
   )
