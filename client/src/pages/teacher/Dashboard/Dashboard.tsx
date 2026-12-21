@@ -5,6 +5,7 @@ import ButtonLink from '../../../components/ButtonLink/ButtonLink'
 import Message from '../../../components/Message/Message'
 import { formatPrice } from '../../../features/courses/format'
 import Rating from '../../../features/courses/Rating'
+import Thumbnail from '../../../features/courses/Thumbnail'
 import { useTeachingCourses } from '../../../features/teaching/api'
 import Stats from '../../../features/teaching/Stats/Stats'
 import StatusBadge from '../../../features/teaching/StatusBadge/StatusBadge'
@@ -40,15 +41,20 @@ function Dashboard() {
         <ul className={styles.list}>
           {courses.map((course) => (
             <li key={course.id} className={styles.course}>
-              <div className={styles.name}>
-                <Link to={`/teach/courses/${course.id}`}>{course.title}</Link>
-                <StatusBadge status={course.status} />
+              <Thumbnail src={course.thumbnail} />
+              <div>
+                <div className={styles.name}>
+                  <Link to={`/teach/courses/${course.id}`}>{course.title}</Link>
+                  <StatusBadge status={course.status} />
+                </div>
+                <p className={styles.meta}>
+                  <span>{formatPrice(course)}</span>
+                  <span>
+                    {t('count.student', { count: course.students_count })}
+                  </span>
+                  <Rating {...course} />
+                </p>
               </div>
-              <p className={styles.meta}>
-                <span>{formatPrice(course)}</span>
-                <span>{t('count.student', { count: course.students_count })}</span>
-                <Rating {...course} />
-              </p>
             </li>
           ))}
         </ul>
