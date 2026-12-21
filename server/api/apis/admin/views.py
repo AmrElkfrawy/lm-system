@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ObjectDoesNotExist
 
 from django_filters.rest_framework import DjangoFilterBackend
+from django.utils.translation import gettext as _
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
@@ -71,7 +72,7 @@ class AdminUserViewSet(
             profile = user.teacher_profile
         except ObjectDoesNotExist:
             return Response(
-                {"detail": "User is not a teacher."},
+                {"detail": _("User is not a teacher.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         verify_teacher(profile, True)

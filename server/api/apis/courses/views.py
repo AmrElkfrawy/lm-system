@@ -5,6 +5,7 @@ from django.db import IntegrityError
 from django.db.models import ProtectedError
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 
 from rest_framework import generics, status
 from rest_framework.exceptions import NotAuthenticated
@@ -195,7 +196,9 @@ class CourseDetailView(RequestLoggingMixin, APIView):
     def get(self, request, pk):
         course = get_course_for_view(pk, request.user)
         if course is None:
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": _("Not found.")}, status=status.HTTP_404_NOT_FOUND
+            )
         serializer = CourseDetailSerializer(
             course, context=_enrolled_context(request, course)
         )
@@ -221,8 +224,10 @@ class CourseDetailView(RequestLoggingMixin, APIView):
             # Its payments must be kept, and an open checkout could still be paid
             return Response(
                 {
-                    "detail": "Students have paid or started paying for this course, "
-                    "so it can't be deleted. Make it a draft instead."
+                    "detail": _(
+                        "Students have paid or started paying for this course, "
+                        "so it can't be deleted. Make it a draft instead."
+                    )
                 },
                 status=status.HTTP_409_CONFLICT,
             )
@@ -237,19 +242,19 @@ class CourseEnrollView(RequestLoggingMixin, APIView):
         course = get_object_or_404(Course, pk=pk)
         if not course.is_published and not is_course_owner(request.user, course):
             return Response(
-                {"detail": "Course is not available."},
+                {"detail": _("Course is not available.")},
                 status=status.HTTP_404_NOT_FOUND,
             )
         if not course.is_free:
             return Response(
-                {"detail": "This course is paid; use purchase instead."},
+                {"detail": _("This course is paid; use purchase instead.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
             enrollment = enroll_student(request.user, course)
         except AlreadyEnrolledError:
             return Response(
-                {"detail": "Already enrolled in this course."},
+                {"detail": _("Already enrolled in this course.")},
                 status=status.HTTP_409_CONFLICT,
             )
         logger.info("User %s enrolled in course %s", request.user.id, course.id)
@@ -268,12 +273,12 @@ class CoursePurchaseView(RequestLoggingMixin, APIView):
         course = get_object_or_404(Course, pk=pk)
         if not course.is_published and not is_course_owner(request.user, course):
             return Response(
-                {"detail": "Course is not available."},
+                {"detail": _("Course is not available.")},
                 status=status.HTTP_404_NOT_FOUND,
             )
         if course.is_free:
             return Response(
-                {"detail": "This course is free; use enroll instead."},
+                {"detail": _("This course is free; use enroll instead.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
@@ -282,21 +287,23 @@ class CoursePurchaseView(RequestLoggingMixin, APIView):
             )
         except AlreadyEnrolledError:
             return Response(
-                {"detail": "Already enrolled in this course."},
+                {"detail": _("Already enrolled in this course.")},
                 status=status.HTTP_409_CONFLICT,
             )
         except AlreadyPaidError:
             return Response(
                 {
-                    "detail": "You already paid for this course. "
-                    "It opens when Stripe confirms the payment."
+                    "detail": _(
+                        "You already paid for this course. "
+                        "It opens when Stripe confirms the payment."
+                    )
                 },
                 status=status.HTTP_409_CONFLICT,
             )
         except stripe.StripeError:
             logger.exception("Could not open a checkout for course %s", course.id)
             return Response(
-                {"detail": "Payments are not available right now. Try again later."},
+                {"detail": _("Payments are not available right now. Try again later.")},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         return Response({"checkout_url": checkout_url}, status=status.HTTP_201_CREATED)
@@ -312,7 +319,7 @@ class CourseProgressView(RequestLoggingMixin, APIView):
         )
         if not can_view:
             return Response(
-                {"detail": "You are not enrolled in this course."},
+                {"detail": _("You are not enrolled in this course.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
         return Response(get_course_progress(request.user, course))
@@ -331,7 +338,9 @@ class CourseSectionsView(RequestLoggingMixin, APIView):
     def get(self, request, pk):
         course = get_object_or_404(Course, pk=pk)
         if not (course.is_published or is_course_owner(request.user, course)):
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": _("Not found.")}, status=status.HTTP_404_NOT_FOUND
+            )
         serializer = SectionSerializer(
             course.sections.prefetch_related("lessons"),
             many=True,
@@ -343,7 +352,7 @@ class CourseSectionsView(RequestLoggingMixin, APIView):
         course = get_object_or_404(Course, pk=pk)
         if not is_course_owner(request.user, course):
             return Response(
-                {"detail": "You do not have permission to modify this course."},
+                {"detail": _("You do not have permission to modify this course.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
         serializer = SectionWriteSerializer(
@@ -383,17 +392,17 @@ class CourseReviewsView(RequestLoggingMixin, APIView):
         course = get_object_or_404(Course, pk=pk)
         if not request.user.is_student:
             return Response(
-                {"detail": "Only students can review courses."},
+                {"detail": _("Only students can review courses.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
         if not is_enrolled(request.user, course):
             return Response(
-                {"detail": "You must be enrolled to review this course."},
+                {"detail": _("You must be enrolled to review this course.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
         if Review.objects.filter(course=course, student=request.user).exists():
             return Response(
-                {"detail": "You have already reviewed this course."},
+                {"detail": _("You have already reviewed this course.")},
                 status=status.HTTP_409_CONFLICT,
             )
         serializer = ReviewSerializer(data=request.data, context={"request": request})
@@ -402,7 +411,7 @@ class CourseReviewsView(RequestLoggingMixin, APIView):
             review = serializer.save(course=course, student=request.user)
         except IntegrityError:
             return Response(
-                {"detail": "You have already reviewed this course."},
+                {"detail": _("You have already reviewed this course.")},
                 status=status.HTTP_409_CONFLICT,
             )
         notify_review(review)
@@ -475,7 +484,9 @@ class SectionDetailView(RequestLoggingMixin, APIView):
         section = self._get_section(pk)
         course = section.course
         if not (course.is_published or is_course_owner(request.user, course)):
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": _("Not found.")}, status=status.HTTP_404_NOT_FOUND
+            )
         serializer = SectionSerializer(
             section, context=_enrolled_context(request, course)
         )
@@ -518,7 +529,9 @@ class SectionLessonsView(RequestLoggingMixin, APIView):
         section = self._get_section(pk)
         course = section.course
         if not (course.is_published or is_course_owner(request.user, course)):
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": _("Not found.")}, status=status.HTTP_404_NOT_FOUND
+            )
         serializer = LessonSerializer(
             section.lessons.all(),
             many=True,
@@ -531,7 +544,7 @@ class SectionLessonsView(RequestLoggingMixin, APIView):
         course = section.course
         if not is_course_owner(request.user, course):
             return Response(
-                {"detail": "You do not have permission to modify this course."},
+                {"detail": _("You do not have permission to modify this course.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
         serializer = LessonWriteSerializer(
@@ -599,7 +612,7 @@ class LessonCompleteView(RequestLoggingMixin, APIView):
         )
         if not _can_track(request.user, lesson):
             return Response(
-                {"detail": "Enroll in this course to track progress."},
+                {"detail": _("Enroll in this course to track progress.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
         progress = mark_lesson_complete(request.user, lesson)
@@ -621,7 +634,7 @@ class LessonIncompleteView(RequestLoggingMixin, APIView):
         )
         if not _can_track(request.user, lesson):
             return Response(
-                {"detail": "Enroll in this course to track progress."},
+                {"detail": _("Enroll in this course to track progress.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
         progress = mark_lesson_incomplete(request.user, lesson)
@@ -669,7 +682,7 @@ class LessonCommentsView(RequestLoggingMixin, APIView):
         )
         if not allowed:
             return Response(
-                {"detail": "You must be enrolled to comment on this lesson."},
+                {"detail": _("You must be enrolled to comment on this lesson.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
         serializer = CommentCreateSerializer(data=request.data)
@@ -678,12 +691,12 @@ class LessonCommentsView(RequestLoggingMixin, APIView):
         if parent is not None:
             if parent.lesson_id != lesson.id:
                 return Response(
-                    {"parent": "Parent comment belongs to a different lesson."},
+                    {"parent": _("Parent comment belongs to a different lesson.")},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             if parent.parent_id is not None:
                 return Response(
-                    {"parent": "Replies can only be one level deep."},
+                    {"parent": _("Replies can only be one level deep.")},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
         comment = Comment.objects.create(
@@ -751,7 +764,7 @@ class ReviewRepliesView(RequestLoggingMixin, APIView):
         )
         if not allowed:
             return Response(
-                {"detail": "You must be enrolled to reply to this review."},
+                {"detail": _("You must be enrolled to reply to this review.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
         serializer = ReviewReplySerializer(data=request.data)

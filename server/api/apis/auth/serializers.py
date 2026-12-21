@@ -1,5 +1,6 @@
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils.translation import gettext as _
 
 from rest_framework import serializers
 
@@ -32,7 +33,9 @@ class RegisterSerializer(serializers.Serializer):
 
     def validate_email(self, value):
         if get_user_by_email(value):
-            raise serializers.ValidationError("A user with this email already exists.")
+            raise serializers.ValidationError(
+                _("A user with this email already exists.")
+            )
         return value
 
     def validate_password(self, value):
@@ -41,7 +44,7 @@ class RegisterSerializer(serializers.Serializer):
     def validate(self, data):
         if data["password"] != data["confirm_password"]:
             raise serializers.ValidationError(
-                {"confirm_password": "Passwords do not match."}
+                {"confirm_password": _("Passwords do not match.")}
             )
         data.pop("confirm_password")
         return data
@@ -54,7 +57,9 @@ class LoginSerializer(serializers.Serializer):
     def validate(self, data):
         user = get_user_by_email(data["email"])
         if not user or not user.check_password(data["password"]):
-            raise serializers.ValidationError({"error": "Invalid email or password."})
+            raise serializers.ValidationError(
+                {"error": _("Invalid email or password.")}
+            )
         data["user"] = user
         return data
 
@@ -98,7 +103,7 @@ class AvatarSerializer(serializers.Serializer):
 
     def validate_avatar(self, value):
         if value.size > MAX_AVATAR_SIZE:
-            raise serializers.ValidationError("Avatar file too large (max 5 MB).")
+            raise serializers.ValidationError(_("Avatar file too large (max 5 MB)."))
         return value
 
 
@@ -114,11 +119,11 @@ class ChangePasswordSerializer(serializers.Serializer):
         user = self.context["request"].user
         if not user.check_password(data["old_password"]):
             raise serializers.ValidationError(
-                {"old_password": "Current password is incorrect."}
+                {"old_password": _("Current password is incorrect.")}
             )
         if data["new_password"] != data["confirm_password"]:
             raise serializers.ValidationError(
-                {"confirm_password": "Passwords do not match."}
+                {"confirm_password": _("Passwords do not match.")}
             )
         return data
 
@@ -129,7 +134,7 @@ class DeactivateSerializer(serializers.Serializer):
     def validate(self, data):
         user = self.context["request"].user
         if not user.check_password(data["password"]):
-            raise serializers.ValidationError({"password": "Password is incorrect."})
+            raise serializers.ValidationError({"password": _("Password is incorrect.")})
         return data
 
 
@@ -153,6 +158,6 @@ class ResetPasswordSerializer(serializers.Serializer):
     def validate(self, data):
         if data["new_password"] != data["confirm_password"]:
             raise serializers.ValidationError(
-                {"confirm_password": "Passwords do not match."}
+                {"confirm_password": _("Passwords do not match.")}
             )
         return data

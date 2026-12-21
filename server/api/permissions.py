@@ -1,10 +1,12 @@
+from django.utils.translation import gettext_lazy as _
+
 from rest_framework.permissions import BasePermission
 
 from api.models import Role
 
 
 class IsStudent(BasePermission):
-    message = "Only students can perform this action."
+    message = _("Only students can perform this action.")
 
     def has_permission(self, request, view):
         return bool(
@@ -13,7 +15,7 @@ class IsStudent(BasePermission):
 
 
 class IsTeacher(BasePermission):
-    message = "Only teachers can perform this action."
+    message = _("Only teachers can perform this action.")
 
     def has_permission(self, request, view):
         return bool(
@@ -22,7 +24,7 @@ class IsTeacher(BasePermission):
 
 
 class IsAdmin(BasePermission):
-    message = "Only admins can perform this action."
+    message = _("Only admins can perform this action.")
 
     def has_permission(self, request, view):
         return bool(
@@ -31,7 +33,7 @@ class IsAdmin(BasePermission):
 
 
 class IsTeacherOrAdmin(BasePermission):
-    message = "Only teachers or admins can perform this action."
+    message = _("Only teachers or admins can perform this action.")
 
     def has_permission(self, request, view):
         return bool(
@@ -57,7 +59,7 @@ def _resolve_course(obj):
 class IsCourseOwner(BasePermission):
     """Object-level: only the owning teacher (or an admin) may modify."""
 
-    message = "You do not have permission to modify this course."
+    message = _("You do not have permission to modify this course.")
 
     def has_object_permission(self, request, view, obj):
         user = request.user
@@ -77,7 +79,7 @@ class IsEnrolledOrPreview(BasePermission):
     lesson's course.
     """
 
-    message = "Enroll in this course to access this lesson."
+    message = _("Enroll in this course to access this lesson.")
 
     def has_object_permission(self, request, view, obj):
         from api.models import Enrollment
@@ -100,7 +102,7 @@ class IsEnrolledOrPreview(BasePermission):
 
 
 class IsReviewAuthor(BasePermission):
-    message = "You can only modify your own review."
+    message = _("You can only modify your own review.")
 
     def has_object_permission(self, request, view, obj):
         user = request.user
@@ -112,7 +114,7 @@ class IsReviewAuthor(BasePermission):
 
 
 class IsCommentAuthor(BasePermission):
-    message = "You can only modify your own comment."
+    message = _("You can only modify your own comment.")
 
     def has_object_permission(self, request, view, obj):
         user = request.user
@@ -126,7 +128,7 @@ class IsCommentAuthor(BasePermission):
 class IsCommentAuthorOrModerator(BasePermission):
     """Comment author, the owning course teacher, or an admin may delete."""
 
-    message = "You cannot delete this comment."
+    message = _("You cannot delete this comment.")
 
     def has_object_permission(self, request, view, obj):
         user = request.user
@@ -138,7 +140,7 @@ class IsCommentAuthorOrModerator(BasePermission):
 
 
 class IsChatRequestReceiver(BasePermission):
-    message = "Only the receiver can respond to this chat request."
+    message = _("Only the receiver can respond to this chat request.")
 
     def has_object_permission(self, request, view, obj):
         user = request.user
@@ -146,7 +148,7 @@ class IsChatRequestReceiver(BasePermission):
 
 
 class IsConversationParticipant(BasePermission):
-    message = "You are not a participant in this conversation."
+    message = _("You are not a participant in this conversation.")
 
     def has_object_permission(self, request, view, obj):
         from api.selectors.messaging import is_conversation_participant
@@ -159,7 +161,7 @@ class IsConversationParticipant(BasePermission):
 
 
 class IsMessageSender(BasePermission):
-    message = "You can only modify your own messages."
+    message = _("You can only modify your own messages.")
 
     def has_object_permission(self, request, view, obj):
         user = request.user
