@@ -34,7 +34,9 @@ function Outline({ course, completedIds = [] }: OutlineProps) {
     <ol className={styles.outline}>
       {course.sections.map((section) => (
         <li key={section.id}>
-          <h3 className={styles.sectionTitle}>{section.title}</h3>
+          <h3 className={styles.sectionTitle}>
+            <bdi>{section.title}</bdi>
+          </h3>
           <ol>
             {section.lessons.map((lesson) => (
               <li key={lesson.id} className={styles.lesson}>
@@ -43,13 +45,15 @@ function Outline({ course, completedIds = [] }: OutlineProps) {
                   isDone={completedIds.includes(lesson.id)}
                 />
                 <span className={styles.title}>
-                  {lesson.is_locked ? (
-                    lesson.title
-                  ) : (
-                    <NavLink to={`/courses/${course.id}/lessons/${lesson.id}`}>
-                      {lesson.title}
-                    </NavLink>
-                  )}
+                  <bdi>
+                    {lesson.is_locked ? (
+                      lesson.title
+                    ) : (
+                      <NavLink to={`/courses/${course.id}/lessons/${lesson.id}`}>
+                        {lesson.title}
+                      </NavLink>
+                    )}
+                  </bdi>
                 </span>
                 {lesson.is_free && !course.is_enrolled && (
                   <span className={styles.preview}>{t('common.freePreview')}</span>

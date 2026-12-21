@@ -21,6 +21,8 @@
 
 textarea.input {
   padding: 10px 14px;
+  /* Each line follows what is typed in it, so English keeps its full stop in Arabic */
+  unicode-bidi: plaintext;
   resize: vertical;
 }
 

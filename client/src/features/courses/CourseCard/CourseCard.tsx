@@ -16,15 +16,16 @@ function CourseCard({
   children?: ReactNode
 }) {
   const { t } = useTranslation()
+  const title = <bdi>{course.title}</bdi>
   return (
     <article className={styles.card}>
       <Thumbnail src={course.thumbnail} />
       <h2 className={styles.title}>
         {/* Students can stay enrolled in a course its teacher unpublished */}
         {course.status === 'published' ? (
-          <Link to={`/courses/${course.id}`}>{course.title}</Link>
+          <Link to={`/courses/${course.id}`}>{title}</Link>
         ) : (
-          course.title
+          title
         )}
       </h2>
       <p className={styles.meta}>{formatName(course.teacher)}</p>

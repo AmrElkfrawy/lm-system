@@ -44,7 +44,9 @@ function Dashboard() {
               <Thumbnail src={course.thumbnail} />
               <div>
                 <div className={styles.name}>
-                  <Link to={`/teach/courses/${course.id}`}>{course.title}</Link>
+                  <Link to={`/teach/courses/${course.id}`}>
+                    <bdi>{course.title}</bdi>
+                  </Link>
                   <StatusBadge status={course.status} />
                 </div>
                 <p className={styles.meta}>

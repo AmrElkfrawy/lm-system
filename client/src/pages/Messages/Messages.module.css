@@ -85,8 +85,12 @@
   background: var(--accent);
 }
 
+/* The message sets the direction, so a long one is cut at its end. Being only as wide
+   as its text keeps a short one below the name. */
 .preview {
   overflow: hidden;
+  width: fit-content;
+  max-width: 100%;
   font-size: 0.9375rem;
   color: var(--text-muted);
   text-overflow: ellipsis;

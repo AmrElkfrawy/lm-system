@@ -31,7 +31,9 @@ function CoursePage({ course }: { course: CourseDetail }) {
         {course.category && (
           <p className={styles.category}>{course.category.name}</p>
         )}
-        <h1 className={styles.title}>{course.title}</h1>
+        <h1 className={styles.title}>
+          <bdi>{course.title}</bdi>
+        </h1>
         <p className={styles.muted}>
           <Trans
             i18nKey="course.by"
@@ -58,7 +60,9 @@ function CoursePage({ course }: { course: CourseDetail }) {
         {course.description && (
           <section className={styles.section}>
             <h2>{t('course.about')}</h2>
-            <p className={styles.description}>{course.description}</p>
+            <p className={styles.description}>
+              <bdi>{course.description}</bdi>
+            </p>
           </section>
         )}
         <section className={styles.section}>

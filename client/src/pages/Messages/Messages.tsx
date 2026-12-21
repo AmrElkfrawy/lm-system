@@ -159,7 +159,7 @@ function ChatLink({ chat, to, isOnline }: ChatLinkProps) {
           </span>
         )}
       </span>
-      <p className={styles.preview}>
+      <p className={styles.preview} dir="auto">
         {!latest
           ? t('messages.none')
           : latest.is_deleted

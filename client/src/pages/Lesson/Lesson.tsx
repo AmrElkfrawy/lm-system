@@ -64,8 +64,12 @@ function LessonPage({ course, lesson, next }: LessonPageProps) {
   return (
     <div className={styles.page}>
       <div className={styles.main}>
-        <Link to={`/courses/${course.id}`}>{course.title}</Link>
-        <h1 className={styles.title}>{lesson.title}</h1>
+        <Link to={`/courses/${course.id}`}>
+          <bdi>{course.title}</bdi>
+        </Link>
+        <h1 className={styles.title}>
+          <bdi>{lesson.title}</bdi>
+        </h1>
 
         {lesson.is_locked ? (
           <Message
@@ -111,7 +115,11 @@ function LessonPage({ course, lesson, next }: LessonPageProps) {
                 />
               </p>
             )}
-            {lesson.caption && <p className={styles.notes}>{lesson.caption}</p>}
+            {lesson.caption && (
+              <p className={styles.notes}>
+                <bdi>{lesson.caption}</bdi>
+              </p>
+            )}
             <Comments course={course} lessonId={lesson.id} />
           </>
         )}

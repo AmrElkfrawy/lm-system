@@ -61,7 +61,9 @@ function SectionEditor({ sections, index }: SectionEditorProps) {
         />
       ) : (
         <div className={styles.row}>
-          <h3 className={styles.rowTitle}>{title}</h3>
+          <h3 className={styles.rowTitle}>
+            <bdi>{title}</bdi>
+          </h3>
           <div className={styles.rowActions}>
             <MoveButtons kind="sections" items={sections} index={index} />
             <Button
@@ -133,7 +135,7 @@ function LessonRow({ lessons, index, onEdit }: LessonRowProps) {
     <div className={styles.row}>
       <Icon size={20} aria-label={isVideo ? t('common.video') : t('common.pdf')} />
       <div className={styles.rowTitle}>
-        {lesson.title}
+        <bdi>{lesson.title}</bdi>
         {details.length > 0 && (
           <span className={styles.details}>{details.join(t('common.separator'))}</span>
         )}
