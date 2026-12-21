@@ -271,6 +271,20 @@ test('messages are sent with Enter or the button, and stay put when that fails',
   })
 })
 
+test('an attached file is shown by its name until it is sent', async () => {
+  openApp('/messages/4')
+  const file = new File(['x'], 'sheet.pdf')
+  fireEvent.change(await screen.findByLabelText('Attach a file'), {
+    target: { files: [file] },
+  })
+  screen.getByText('sheet.pdf')
+  await click('Send')
+  await screen.findByText('Attach a file')
+  await waitFor(() =>
+    expect(writes.map(({ body }) => body)).toEqual([{ text: '', attachment: file }]),
+  )
+})
+
 test('messages typed quickly are all sent, in order', async () => {
   openApp('/messages/4')
   const box = await screen.findByLabelText('Your message')
