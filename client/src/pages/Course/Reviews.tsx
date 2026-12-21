@@ -84,8 +84,13 @@ function ReviewItem({ course, review, userId }: ReviewItemProps) {
             aria-label={t('reviews.outOf5', { rating: review.rating })}
             className={styles.rating}
           >
-            {Array.from({ length: review.rating }, (_, star) => (
-              <Star key={star} size={16} fill="currentColor" />
+            {[1, 2, 3, 4, 5].map((star) => (
+              <Star
+                key={star}
+                size={16}
+                fill="currentColor"
+                className={star > review.rating ? styles.off : undefined}
+              />
             ))}
           </span>
           {formatDate(review.created_at)}

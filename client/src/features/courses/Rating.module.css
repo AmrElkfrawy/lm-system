@@ -2,6 +2,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  /* Puts its text on the same line as the words next to it */
+  vertical-align: top;
 }
 
 .rating svg {
