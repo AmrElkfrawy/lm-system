@@ -50,8 +50,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Stays in view next to the comments. A list taller than the window scrolls by itself. */
 .side {
   composes: panel from '../../styles/panel.module.css';
+  position: sticky;
+  top: 24px;
+  max-height: calc(100svh - 48px);
+  overflow-y: auto;
 }
 
 .side > h2 {
@@ -105,6 +110,10 @@
   color: var(--text-muted);
 }
 
+.author a:not(:hover) {
+  text-decoration: none;
+}
+
 .author .muted {
   margin-inline-start: 8px;
   font-size: 0.875rem;
@@ -125,5 +134,10 @@
 @media (max-width: 900px) {
   .page {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    position: static;
+    max-height: none;
   }
 }

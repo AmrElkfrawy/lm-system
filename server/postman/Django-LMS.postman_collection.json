@@ -698,7 +698,7 @@
               "request": {
                 "method": "GET",
                 "url": "{{base_url}}/api/me/courses/",
-                "description": "Student only. Each course includes total_lessons and completed_lessons."
+                "description": "Student only. Each course includes total_lessons, completed_lessons and next_lesson_id, the first lesson not completed yet."
               }
             },
             {

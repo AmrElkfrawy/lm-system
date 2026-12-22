@@ -51,7 +51,9 @@ function UserProfile() {
         {user.bio && (
           <section className={styles.about}>
             <h2>{t('profile.about')}</h2>
-            <p>{user.bio}</p>
+            <p>
+              <bdi>{user.bio}</bdi>
+            </p>
           </section>
         )}
       </header>

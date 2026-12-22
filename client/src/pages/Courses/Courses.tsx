@@ -132,7 +132,7 @@ function Courses() {
               <ul className={styles.grid}>
                 {courses.data.results.map((course) => (
                   <li key={course.id}>
-                    <CourseCard course={course} glow />
+                    <CourseCard course={course} />
                   </li>
                 ))}
               </ul>

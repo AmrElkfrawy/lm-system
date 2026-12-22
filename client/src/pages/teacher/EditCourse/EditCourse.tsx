@@ -75,7 +75,9 @@ function Editor({ course }: { course: CourseDetail }) {
       <Link to="/teach">{t('common.yourCourses')}</Link>
       <header className={styles.header}>
         <div className={styles.name}>
-          <h1>{course.title}</h1>
+          <h1>
+            <bdi>{course.title}</bdi>
+          </h1>
           <StatusBadge status={course.status} />
         </div>
         <div className={styles.actions}>

@@ -214,11 +214,13 @@ class CourseListSerializer(serializers.ModelSerializer):
 class EnrolledCourseSerializer(CourseListSerializer):
     total_lessons = serializers.IntegerField(read_only=True)
     completed_lessons = serializers.IntegerField(read_only=True)
+    next_lesson_id = serializers.IntegerField(read_only=True)
 
     class Meta(CourseListSerializer.Meta):
         fields = CourseListSerializer.Meta.fields + [
             "total_lessons",
             "completed_lessons",
+            "next_lesson_id",
         ]
 
 

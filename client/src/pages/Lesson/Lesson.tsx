@@ -38,6 +38,12 @@ function Lesson() {
   )
 }
 
+// Opens a long list at this lesson. scrollIntoView would move the page too, on phones.
+function showCurrent(side: HTMLElement | null) {
+  const current = side?.querySelector<HTMLElement>('[aria-current]')
+  if (side && current) side.scrollTop = current.offsetTop - side.clientHeight / 2
+}
+
 type LessonPageProps = {
   course: CourseDetail
   lesson: LessonType
@@ -58,8 +64,12 @@ function LessonPage({ course, lesson, next }: LessonPageProps) {
   return (
     <div className={styles.page}>
       <div className={styles.main}>
-        <Link to={`/courses/${course.id}`}>{course.title}</Link>
-        <h1 className={styles.title}>{lesson.title}</h1>
+        <Link to={`/courses/${course.id}`}>
+          <bdi>{course.title}</bdi>
+        </Link>
+        <h1 className={styles.title}>
+          <bdi>{lesson.title}</bdi>
+        </h1>
 
         {lesson.is_locked ? (
           <Message
@@ -105,22 +115,26 @@ function LessonPage({ course, lesson, next }: LessonPageProps) {
                 />
               </p>
             )}
-            {lesson.caption && <p className={styles.notes}>{lesson.caption}</p>}
+            {lesson.caption && (
+              <p className={styles.notes}>
+                <bdi>{lesson.caption}</bdi>
+              </p>
+            )}
             <Comments course={course} lessonId={lesson.id} />
           </>
         )}
       </div>
 
-      <aside className={styles.side} aria-label={t('lesson.side')}>
+      <aside
+        ref={showCurrent}
+        className={styles.side}
+        aria-label={t('lesson.side')}
+      >
         <h2>{t('common.lessons')}</h2>
         {progress && (
           <ProgressBar
-            label={t('common.progress', {
-              done: progress.completed_lessons,
-              total: progress.total_lessons,
-            })}
-            value={progress.completed_lessons}
-            max={progress.total_lessons}
+            done={progress.completed_lessons}
+            total={progress.total_lessons}
           />
         )}
         <Outline course={course} completedIds={progress?.completed_lesson_ids} />

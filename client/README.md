@@ -38,4 +38,4 @@ Colors and spacing live as CSS variables in `src/styles/global.css`. Everything 
 
 The website is in English and Arabic, with react-i18next. Put every text in both `src/locales/en.json` and `ar.json`, and read it with `t('section.key')`. A test fails if the two files differ in keys, plural forms or `{{values}}`. Arabic counts need six plural forms (`_zero`, `_one`, `_two`, `_few`, `_many`, `_other`).
 
-Arabic pages run right to left, so use logical CSS properties: `margin-inline-start`, not `margin-left`, and `text-align: start`, not `left`. Every request sends the language in `Accept-Language`, so the server answers in it too.
+Arabic pages run right to left, so use logical CSS properties: `margin-inline-start`, not `margin-left`, and `text-align: start`, not `left`. Every request sends the language in `Accept-Language`, so the server answers in it too. Put text that people wrote, such as a title or a comment, inside `<bdi>`. Without it, an English sentence on an Arabic page shows its full stop at the wrong end.

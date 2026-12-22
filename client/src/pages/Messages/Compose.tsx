@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { Paperclip } from 'lucide-react'
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiMessage } from '../../api/formErrors'
@@ -15,6 +16,7 @@ function Compose({ chatId }: { chatId: number }) {
   const { t } = useTranslation()
   const form = useRef<HTMLFormElement>(null)
   const [error, setError] = useState<string>()
+  const [fileName, setFileName] = useState('')
   const sending = useMutation({
     // Messages typed quickly are sent one by one, in order
     scope: { id: `chat-${chatId}` },
@@ -42,7 +44,10 @@ function Compose({ chatId }: { chatId: number }) {
 
     function putBack() {
       box.value = [text, box.value].filter(Boolean).join('\n')
-      if (file && !picker.files?.length) picker.files = files
+      if (file && !picker.files?.length) {
+        picker.files = files
+        setFileName(file.name)
+      }
     }
     // Clear the form now, so the next message can be typed while this one is sent
     event.currentTarget.reset()
@@ -58,7 +63,13 @@ function Compose({ chatId }: { chatId: number }) {
   }
 
   return (
-    <form ref={form} className={styles.compose} noValidate onSubmit={onSubmit}>
+    <form
+      ref={form}
+      className={styles.compose}
+      noValidate
+      onSubmit={onSubmit}
+      onReset={() => setFileName('')}
+    >
       <TextAreaField
         label={t('messages.yourMessage')}
         name="text"
@@ -67,12 +78,17 @@ function Compose({ chatId }: { chatId: number }) {
         onKeyDown={onKeyDown}
       />
       <div className={styles.send}>
-        <input
-          type="file"
-          name="file"
-          aria-label={t('messages.attach')}
-          accept={ATTACHMENTS}
-        />
+        <label className={styles.attach}>
+          <Paperclip size={20} aria-hidden />
+          <bdi>{fileName || t('messages.attach')}</bdi>
+          <input
+            type="file"
+            name="file"
+            aria-label={t('messages.attach')}
+            accept={ATTACHMENTS}
+            onChange={({ target }) => setFileName(target.files?.[0]?.name ?? '')}
+          />
+        </label>
         <Button type="submit">{sending.isPending ? t('messages.sending') : t('messages.send')}</Button>
       </div>
     </form>

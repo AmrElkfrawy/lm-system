@@ -82,8 +82,41 @@ body::after {
 h1,
 h2,
 h3 {
+  font-weight: 600;
   line-height: 1.15;
   text-wrap: balance;
+}
+
+h1,
+h2 {
+  letter-spacing: -0.02em;
+}
+
+/* Browsers each draw their own bar, so this replaces all of them */
+progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: var(--border);
+}
+
+progress::-webkit-progress-bar {
+  background: none;
+}
+
+progress::-webkit-progress-value {
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+progress::-moz-progress-bar {
+  border-radius: 4px;
+  background: var(--accent);
 }
 
 a {

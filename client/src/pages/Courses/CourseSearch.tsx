@@ -127,7 +127,7 @@ function CourseSearch({ value, filters, onSearch }: CourseSearchProps) {
               aria-selected={index === activeIndex}
               onClick={() => search(title)}
             >
-              {title}
+              <bdi>{title}</bdi>
             </li>
           ))}
         </ul>

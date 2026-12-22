@@ -514,7 +514,7 @@ GET /api/admin/users/?role=teacher&is_active=true&search=tara
 | GET | `/courses/{id}/` | Public* | Anyone | Course detail + sections preview |
 | PATCH | `/courses/{id}/` | Required | Owner/Admin | Update course |
 | DELETE | `/courses/{id}/` | Required | Owner/Admin | Delete course. 409 once anyone has paid or started paying for it: make it a draft instead |
-| GET | `/me/courses/` | Required | Student | Enrolled courses, with `total_lessons` and `completed_lessons` |
+| GET | `/me/courses/` | Required | Student | Enrolled courses, with `total_lessons`, `completed_lessons` and `next_lesson_id`, the first lesson not completed yet (null when none is left) |
 | GET | `/me/teaching/` | Required | Teacher | Own courses, drafts included |
 | GET | `/me/teaching/stats/` | Required | Teacher | `students` and `earnings` from own courses, in all and for each of the last 12 `months` |
 | GET | `/users/{id}/` | Public† | Anyone | Someone's name, role, avatar, bio and published `courses`: taught by a teacher, enrolled in by a student |

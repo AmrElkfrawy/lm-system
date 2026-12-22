@@ -131,7 +131,11 @@ function MessageItem({ message, isOwn }: { message: Message; isOwn: boolean }) {
             )}
           </a>
         )}
-        {text && <p>{text}</p>}
+        {text && (
+          <p>
+            <bdi>{text}</bdi>
+          </p>
+        )}
       </div>
       <div className={styles.meta}>
         {formatTime(message.created_at)}

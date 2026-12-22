@@ -54,7 +54,8 @@ export async function setLessonDone(
   isDone: boolean,
 ) {
   await api.post(`/lessons/${lessonId}/${isDone ? 'complete' : 'incomplete'}/`)
-  reload('courses', 'mine')
+  // Even though My courses isn't open, so its Continue button is right when they go back
+  queryClient.invalidateQueries({ queryKey: ['courses', 'mine'], refetchType: 'all' })
   await reload('courses', String(courseId), 'progress')
 }
 

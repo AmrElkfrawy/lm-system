@@ -62,14 +62,7 @@ function Enroll({ course, lessons, progress }: EnrollProps) {
     return (
       <div className={styles.enroll}>
         {progress && lessons.length > 0 && (
-          <ProgressBar
-            label={t('common.progress', {
-              done: done.length,
-              total: lessons.length,
-            })}
-            value={done.length}
-            max={lessons.length}
-          />
+          <ProgressBar done={done.length} total={lessons.length} />
         )}
         {next && (
           <ButtonLink to={`/courses/${course.id}/lessons/${next.id}`}>

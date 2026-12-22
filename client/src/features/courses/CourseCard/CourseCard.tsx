@@ -10,23 +10,22 @@ import styles from './CourseCard.module.css'
 // Shows the price, unless there is something else to say about the course
 function CourseCard({
   course,
-  glow = false,
   children,
 }: {
   course: Course
-  glow?: boolean
   children?: ReactNode
 }) {
   const { t } = useTranslation()
+  const title = <bdi>{course.title}</bdi>
   return (
-    <article className={glow ? styles.glow : styles.card}>
+    <article className={styles.card}>
       <Thumbnail src={course.thumbnail} />
       <h2 className={styles.title}>
         {/* Students can stay enrolled in a course its teacher unpublished */}
         {course.status === 'published' ? (
-          <Link to={`/courses/${course.id}`}>{course.title}</Link>
+          <Link to={`/courses/${course.id}`}>{title}</Link>
         ) : (
-          course.title
+          title
         )}
       </h2>
       <p className={styles.meta}>{formatName(course.teacher)}</p>

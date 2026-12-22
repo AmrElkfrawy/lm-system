@@ -10,6 +10,7 @@ from api.tests.factories import (
     EnrollmentFactory,
     LessonFactory,
     ReviewFactory,
+    SectionFactory,
     StudentFactory,
 )
 
@@ -104,3 +105,27 @@ def test_my_courses_counts_only_own_completed_lessons(api_client, teacher, stude
         for c in resp.data["results"]
     }
     assert counts == {course.id: (1, 3, 2), empty.id: (0, 0, 0)}
+
+
+@pytest.mark.django_db
+def test_my_courses_gives_the_first_lesson_left(api_client, teacher, student):
+    course = CourseFactory(teacher=teacher)
+    EnrollmentFactory(student=student, course=course)
+    # Created last to first, so only their order can sort them
+    last = LessonFactory(section=SectionFactory(course=course, order=2), order=1)
+    basics = SectionFactory(course=course, order=1)
+    second = LessonFactory(section=basics, order=2)
+    first = LessonFactory(section=basics, order=1)
+    mark_lesson_complete(StudentFactory(), first)
+    _auth(api_client, student)
+
+    def next_lesson():
+        return api_client.get("/api/me/courses/").data["results"][0]["next_lesson_id"]
+
+    assert next_lesson() == first.id
+    mark_lesson_complete(student, second)
+    assert next_lesson() == first.id
+    mark_lesson_complete(student, first)
+    assert next_lesson() == last.id
+    mark_lesson_complete(student, last)
+    assert next_lesson() is None

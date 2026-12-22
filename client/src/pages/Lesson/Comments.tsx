@@ -110,7 +110,9 @@ function CommentItem({ comment, userId, isTeacher, canReply }: CommentItemProps)
         />
       ) : (
         <>
-          <p className={styles.body}>{comment.body}</p>
+          <p className={styles.body}>
+            <bdi>{comment.body}</bdi>
+          </p>
           <div className={styles.commentActions}>
             {canReply && (
               <Button

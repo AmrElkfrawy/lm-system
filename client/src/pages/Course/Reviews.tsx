@@ -84,13 +84,22 @@ function ReviewItem({ course, review, userId }: ReviewItemProps) {
             aria-label={t('reviews.outOf5', { rating: review.rating })}
             className={styles.rating}
           >
-            {Array.from({ length: review.rating }, (_, star) => (
-              <Star key={star} size={16} fill="currentColor" />
+            {[1, 2, 3, 4, 5].map((star) => (
+              <Star
+                key={star}
+                size={16}
+                fill="currentColor"
+                className={star > review.rating ? styles.off : undefined}
+              />
             ))}
           </span>
           {formatDate(review.created_at)}
         </p>
-        {review.comment && <p className={styles.description}>{review.comment}</p>}
+        {review.comment && (
+          <p className={styles.description}>
+            <bdi>{review.comment}</bdi>
+          </p>
+        )}
         <div className={styles.actions}>
           {(course.is_enrolled || isTeacher) && (
             <Button
@@ -166,7 +175,9 @@ function ReplyItem({ reply, canDelete }: ReplyItemProps) {
         <PersonLink person={reply.author} />
         <span className={styles.date}>{formatDate(reply.created_at)}</span>
       </p>
-      <p className={styles.description}>{reply.body}</p>
+      <p className={styles.description}>
+        <bdi>{reply.body}</bdi>
+      </p>
       {canDelete && (
         <div className={styles.actions}>
           <Button

@@ -69,7 +69,7 @@ function NotificationLink({ item }: { item: Notification }) {
           actor: formatName(item.actor),
           target: item.lesson_title ?? item.course_title,
         }}
-        components={{ b: <strong /> }}
+        components={{ b: <strong dir="auto" /> }}
       />
       <span className={styles.time}>{formatTime(item.created_at)}</span>
     </Link>

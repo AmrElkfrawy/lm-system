@@ -52,6 +52,8 @@ export type CourseDetail = Course & {
 export type EnrolledCourse = Course & {
   total_lessons: number
   completed_lessons: number
+  // The first lesson not completed yet. Null when none is left
+  next_lesson_id: number | null
 }
 
 export type Progress = {

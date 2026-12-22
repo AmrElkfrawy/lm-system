@@ -85,8 +85,12 @@
   background: var(--accent);
 }
 
+/* The message sets the direction, so a long one is cut at its end. Being only as wide
+   as its text keeps a short one below the name. */
 .preview {
   overflow: hidden;
+  width: fit-content;
+  max-width: 100%;
   font-size: 0.9375rem;
   color: var(--text-muted);
   text-overflow: ellipsis;
@@ -116,6 +120,10 @@
 .header h2 {
   font-size: 1.25rem;
   overflow-wrap: anywhere;
+}
+
+.header h2 a:not(:hover) {
+  text-decoration: none;
 }
 
 .back {
@@ -209,14 +217,48 @@
 .send {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
 }
 
-.send input {
-  flex: 1;
+.attach {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-  font: inherit;
-  font-size: 0.875rem;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.attach:hover {
+  text-decoration: underline;
+}
+
+.attach:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+
+.attach svg {
+  flex-shrink: 0;
+}
+
+.attach bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Lies on top, so a click or a dropped file still reaches it */
+.attach input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .error {
