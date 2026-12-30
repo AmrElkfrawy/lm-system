@@ -40,7 +40,12 @@
   gap: 10px;
   font-size: 1.125rem;
   font-weight: 700;
+  letter-spacing: -0.03em;
   text-decoration: none;
+}
+
+.loom {
+  color: var(--accent);
 }
 
 .nav {

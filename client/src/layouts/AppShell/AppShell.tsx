@@ -68,8 +68,10 @@ function AppShell() {
     <div className={styles.layout}>
       <header className={styles.header} data-scrolled={isScrolled}>
         <Link to="/" className={styles.brand}>
-          <img src="/favicon.svg" width="28" height="28" alt="" />
-          Learnloom
+          <img src="/favicon.svg" width="32" height="32" alt="" />
+          <span>
+            Learn<span className={styles.loom}>loom</span>
+          </span>
         </Link>
         <nav aria-label={t('shell.main')} className={styles.nav}>
           {links.map(({ to, label, end = true }) => (
