@@ -1,5 +1,5 @@
-import { Globe } from 'lucide-react'
-import { Suspense, useEffect } from 'react'
+import { ArrowRight, Globe } from 'lucide-react'
+import { Suspense, useEffect, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Link,
@@ -27,6 +27,11 @@ import NotificationBell from './NotificationBell'
 // end: false also marks the link as current on the pages below it
 type NavItem = { to: string; label: string; end?: boolean }
 
+function onScroll(update: () => void) {
+  window.addEventListener('scroll', update, { passive: true })
+  return () => window.removeEventListener('scroll', update)
+}
+
 // Wraps every page, so the menu depends on who is logged in and not on the page
 function AppShell() {
   const user = useAppSelector((state) => state.auth.session?.user)
@@ -34,6 +39,7 @@ function AppShell() {
   const page = useSearchParams()[0].get('page')
   const navigationType = useNavigationType()
   const { t, i18n } = useTranslation()
+  const isScrolled = useSyncExternalStore(onScroll, () => window.scrollY > 0)
   useLiveMessages()
 
   const messages = useMessagesLink(
@@ -60,7 +66,7 @@ function AppShell() {
 
   return (
     <div className={styles.layout}>
-      <header className={styles.header}>
+      <header className={styles.header} data-scrolled={isScrolled}>
         <Link to="/" className={styles.brand}>
           <img src="/favicon.svg" width="28" height="28" alt="" />
           Learnloom
@@ -97,8 +103,9 @@ function AppShell() {
               </Button>
             </>
           ) : (
-            <ButtonLink to="/login" variant="secondary">
-              {t('common.logIn')}
+            <ButtonLink to="/register">
+              {t('shell.getStarted')}
+              <ArrowRight size={18} aria-hidden className={styles.arrow} />
             </ButtonLink>
           )}
         </div>

@@ -96,6 +96,7 @@
     "notifications": "Notifications",
     "notificationsCount": "Notifications ({{count}})",
     "language": "Language",
+    "getStarted": "Get started",
     "footer": {
       "about": "About",
       "help": "Help",

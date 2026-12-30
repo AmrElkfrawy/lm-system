@@ -54,8 +54,8 @@
 .side {
   composes: panel from '../../styles/panel.module.css';
   position: sticky;
-  top: 24px;
-  max-height: calc(100svh - 48px);
+  top: var(--sticky-top);
+  max-height: calc(100svh - var(--sticky-top) - 24px);
   overflow-y: auto;
 }
 
