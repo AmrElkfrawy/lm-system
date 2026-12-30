@@ -79,6 +79,11 @@ function AppShell() {
               {label}
             </NavLink>
           ))}
+          {!user && (
+            <NavLink to="/login" className={`${styles.navLink} ${styles.logIn}`}>
+              {t('common.logIn')}
+            </NavLink>
+          )}
         </nav>
         <div className={styles.actions}>
           <label className={styles.language}>

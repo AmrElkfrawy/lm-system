@@ -50,7 +50,13 @@
 
 .nav {
   display: flex;
+  flex-grow: 1;
   gap: 20px;
+}
+
+/* At the far end, next to the buttons */
+.logIn {
+  margin-inline-start: auto;
 }
 
 .navLink {

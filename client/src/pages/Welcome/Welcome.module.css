@@ -52,6 +52,25 @@
   justify-content: center;
 }
 
+.courses {
+  padding-top: 72px;
+}
+
+.coursesTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.courseGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
 .topics {
   padding: 56px 0;
 }
@@ -90,8 +109,31 @@
   white-space: nowrap;
   align-items: center;
   gap: 12px;
+  min-height: 44px;
   font-size: 1.25rem;
   font-weight: 600;
+  text-decoration: none;
+}
+
+a.topic:hover {
+  color: var(--accent);
+}
+
+/* With the keyboard, all topics stand still in view, so none has focus off screen */
+.strip:has(:focus-visible) {
+  overflow: visible;
+  mask-image: none;
+}
+
+.strip:has(:focus-visible) .topicList {
+  flex-shrink: 1;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+  animation: none;
+}
+
+.strip:has(:focus-visible) .topicList[aria-hidden='true'] {
+  display: none;
 }
 
 .icon {
@@ -263,6 +305,18 @@
   background:
     radial-gradient(circle at 50% 120%, var(--glow), transparent 60%),
     var(--surface);
+}
+
+@media (max-width: 1100px) {
+  .courseGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .courseGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 800px) {

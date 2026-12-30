@@ -44,6 +44,7 @@ beforeEach(() => {
   listParams = []
   respond = ({ url, headers }) => {
     if (url === '/courses/') return [200, { count: 30, results: [course] }]
+    if (url === '/categories/') return [200, [{ id: 3, name: 'Coding', slug: 'coding' }]]
     if (url === '/courses/7/reviews/') return [200, []]
     if (url === '/courses/7/')
       return [
@@ -77,6 +78,10 @@ test('filters are sent to the API, and changing one goes back to page 1', async 
   fireEvent.click(screen.getByRole('link', { name: 'Next' }))
   await screen.findByText('Page 2 of 3')
   expect(listParams.at(-1)).toMatchObject({ is_free: 'true', page: '2' })
+
+  fireEvent.click(screen.getByRole('radio', { name: 'Coding' }))
+  await screen.findByText('Page 1 of 3')
+  expect(listParams.at(-1)).toMatchObject({ category: '3', is_free: 'true' })
 })
 
 test('typing suggests titles with one request, and a click or Enter searches', async () => {

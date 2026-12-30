@@ -86,6 +86,11 @@
   .filters {
     grid-template-columns: 1fr 1fr;
   }
+
+  /* The long list of categories stands next to the other two */
+  .filter:first-child {
+    grid-row: span 2;
+  }
 }
 
 @media (max-width: 560px) {

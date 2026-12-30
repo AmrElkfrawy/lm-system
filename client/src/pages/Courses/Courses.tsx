@@ -4,33 +4,12 @@ import Button from '../../components/Button/Button'
 import ButtonLink from '../../components/ButtonLink/ButtonLink'
 import Message from '../../components/Message/Message'
 import CourseCard from '../../features/courses/CourseCard/CourseCard'
-import { PAGE_SIZE, useCourses } from '../../features/courses/queries'
+import { PAGE_SIZE, useCategories, useCourses } from '../../features/courses/queries'
 import CourseSearch from './CourseSearch'
 import styles from './Courses.module.css'
 
 // These match the API's parameter names, so the URL can be passed straight on
-const FILTERS = ['search', 'is_free', 'ordering', 'page']
-
-const choices = [
-  {
-    name: 'is_free',
-    label: 'catalog.price',
-    options: [
-      ['', 'catalog.anyPrice'],
-      ['true', 'common.free'],
-      ['false', 'catalog.paid'],
-    ],
-  },
-  {
-    name: 'ordering',
-    label: 'catalog.sortBy',
-    options: [
-      ['', 'catalog.newest'],
-      ['price', 'catalog.priceLow'],
-      ['-price', 'catalog.priceHigh'],
-    ],
-  },
-] as const
+const FILTERS = ['search', 'category', 'is_free', 'ordering', 'page']
 
 function Courses() {
   const { t } = useTranslation()
@@ -42,6 +21,36 @@ function Courses() {
     }),
   )
   const courses = useCourses(filters)
+  const { data: categories = [] } = useCategories()
+
+  const choices = [
+    {
+      name: 'category',
+      label: t('teach.category'),
+      options: [
+        ['', t('catalog.anyCategory')],
+        ...categories.map(({ id, name }) => [String(id), name]),
+      ],
+    },
+    {
+      name: 'is_free',
+      label: t('catalog.price'),
+      options: [
+        ['', t('catalog.anyPrice')],
+        ['true', t('common.free')],
+        ['false', t('catalog.paid')],
+      ],
+    },
+    {
+      name: 'ordering',
+      label: t('catalog.sortBy'),
+      options: [
+        ['', t('catalog.newest')],
+        ['price', t('catalog.priceLow')],
+        ['-price', t('catalog.priceHigh')],
+      ],
+    },
+  ]
 
   function setFilter(name: string, value: string) {
     const next = new URLSearchParams(params)
@@ -74,7 +83,7 @@ function Courses() {
         <div className={styles.filters}>
           {choices.map(({ name, label, options }) => (
             <fieldset key={name} className={styles.filter}>
-              <legend>{t(label)}</legend>
+              <legend>{label}</legend>
               {options.map(([value, text]) => (
                 <label key={value}>
                   <input
@@ -83,7 +92,7 @@ function Courses() {
                     checked={(params.get(name) ?? '') === value}
                     onChange={() => setFilter(name, value)}
                   />
-                  {t(text)}
+                  {text}
                 </label>
               ))}
             </fieldset>

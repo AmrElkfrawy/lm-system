@@ -2,15 +2,20 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { api } from './api/client'
 import { sessionChanged } from './features/auth/authSlice'
-import { store } from './store/store'
+import { queryClient, store } from './store/store'
 import type { Role } from './types/auth'
 import { openApp } from './testApp'
 
 afterEach(cleanup)
 
-// These tests are about routes, so every list is empty
+// These tests are about routes, so the lists are empty, except for what the home page shows
+const categories = [{ id: 3, name: 'Coding', slug: 'coding' }]
+let courses: unknown[] = []
 api.defaults.adapter = async (config) => ({
-  data: { results: [] },
+  data:
+    config.url === '/categories/'
+      ? categories
+      : { count: 0, results: config.url === '/courses/' ? courses : [] },
   status: 200,
   statusText: '',
   headers: {},
@@ -90,4 +95,28 @@ test('the language list switches to Arabic, right to left, and back', async () =
   expect(await screen.findByRole('heading', { level: 1, name: welcome })).toBeTruthy()
   expect(document.documentElement.dir).toBe('ltr')
   localStorage.removeItem('language')
+})
+
+test('the home page shows the four newest courses, and topics open their category', async () => {
+  store.dispatch(sessionChanged(null))
+  queryClient.clear()
+  courses = [1, 2, 3, 4, 5].map((id) => ({
+    id,
+    title: `Course ${id}`,
+    teacher: { id: 2, first_name: 'Tara', last_name: 'Teacher' },
+    thumbnail: null,
+    price: '10.00',
+    status: 'published',
+    average_rating: null,
+    reviews_count: 0,
+    students_count: 0,
+  }))
+  openApp('/')
+  await screen.findByRole('link', { name: 'Course 4' })
+  expect(screen.queryByRole('link', { name: 'Course 5' })).toBeNull()
+
+  fireEvent.click(await screen.findByRole('link', { name: 'Coding' }))
+  await screen.findByRole('heading', { level: 1, name: 'Courses' })
+  const chosen = await screen.findByRole<HTMLInputElement>('radio', { name: 'Coding' })
+  expect(chosen.checked).toBe(true)
 })
