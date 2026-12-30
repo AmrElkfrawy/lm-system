@@ -25,6 +25,7 @@ import CourseCard from '../../features/courses/CourseCard/CourseCard'
 import { useCategories, useCourses } from '../../features/courses/queries'
 import { useAppSelector } from '../../store/store'
 import CoursePreview from './CoursePreview'
+import Loom from './Loom'
 import styles from './Welcome.module.css'
 
 // The text is in the translations, under welcome. The id is also the category's slug.
@@ -158,6 +159,8 @@ function Welcome() {
           ))}
         </div>
       </section>
+
+      {!role && <Loom />}
 
       <section className={styles.band}>
         <div className={styles.split}>

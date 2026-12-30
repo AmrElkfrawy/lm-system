@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { api } from './api/client'
 import { sessionChanged } from './features/auth/authSlice'
@@ -119,4 +119,21 @@ test('the home page shows the four newest courses, and topics open their categor
   await screen.findByRole('heading', { level: 1, name: 'Courses' })
   const chosen = await screen.findByRole<HTMLInputElement>('radio', { name: 'Coding' })
   expect(chosen.checked).toBe(true)
+})
+
+test('only visitors see the loom', async () => {
+  const loom = () => screen.queryByRole('heading', { name: 'Learn and teach, woven together.' })
+  store.dispatch(sessionChanged(null))
+  openApp('/')
+  await screen.findByRole('heading', { level: 1, name: welcome })
+  expect(loom()).toBeTruthy()
+
+  const user = { id: 1, email: 'a@b.co', first_name: 'A', last_name: 'B' }
+  act(() => {
+    store.dispatch(
+      sessionChanged({ tokens: { access: 'a' }, user: { ...user, role: 'student' } }),
+    )
+  })
+  await screen.findByRole('heading', { level: 1, name: studentWelcome })
+  expect(loom()).toBeNull()
 })

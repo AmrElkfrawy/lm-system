@@ -458,6 +458,9 @@
       "start": "Publish the course you wish you’d had."
     },
     "newestCourses": "Newest courses",
+    "loomTitle": ["Learn and teach,", "woven together."],
+    "loomLead": "Teachers bring the lessons and answers. Students bring the questions and progress. Together, they make a course.",
+    "loomThreads": ["Lessons", "Answers", "Questions", "Progress"],
     "topicsLabel": "Topics",
     "topics": {
       "coding": "Coding",
