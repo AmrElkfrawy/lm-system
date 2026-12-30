@@ -17,12 +17,22 @@
   --radius: 10px;
   --page-width: 1440px;
   --gutter: 24px;
+  /* Clears the header, which stays at the top of the window */
+  --sticky-top: 90px;
 
   /* Follows the system until a user picks a theme in their settings */
   color-scheme: light dark;
+  scroll-padding-top: var(--sticky-top);
   font: 16px/1.6 system-ui, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
+}
+
+/* The header has two rows here */
+@media (max-width: 800px) {
+  :root {
+    --sticky-top: 142px;
+  }
 }
 
 :root[data-theme='light'] {

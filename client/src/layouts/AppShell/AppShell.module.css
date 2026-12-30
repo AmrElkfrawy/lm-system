@@ -12,7 +12,26 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 24px;
-  padding: 20px 0;
+  /* Above the pop-up lists on the pages, which use 1 */
+  position: sticky;
+  z-index: 2;
+  top: 8px;
+  /* Wider than the page by its own padding, so the logo stays in line with the text */
+  margin: 9px -17px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+/* Only once the page moves under it */
+.header[data-scrolled='true'] {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.06);
+  backdrop-filter: blur(12px);
 }
 
 .brand {
@@ -21,12 +40,23 @@
   gap: 10px;
   font-size: 1.125rem;
   font-weight: 700;
+  letter-spacing: -0.03em;
   text-decoration: none;
+}
+
+.loom {
+  color: var(--accent);
 }
 
 .nav {
   display: flex;
+  flex-grow: 1;
   gap: 20px;
+}
+
+/* At the far end, next to the buttons */
+.logIn {
+  margin-inline-start: auto;
 }
 
 .navLink {
@@ -51,6 +81,14 @@
   align-items: center;
   gap: 8px;
   margin-inline-start: auto;
+}
+
+.arrow {
+  margin-inline-start: 8px;
+}
+
+.arrow:dir(rtl) {
+  transform: scaleX(-1);
 }
 
 /* The globe and the select look like one control, like the account menu */

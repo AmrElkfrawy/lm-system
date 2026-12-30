@@ -96,6 +96,7 @@
     "notifications": "Notifications",
     "notificationsCount": "Notifications ({{count}})",
     "language": "Language",
+    "getStarted": "Get started",
     "footer": {
       "about": "About",
       "help": "Help",
@@ -116,6 +117,7 @@
     "price": "Price",
     "anyPrice": "Any price",
     "paid": "Paid",
+    "anyCategory": "Any category",
     "sortBy": "Sort by",
     "newest": "Newest",
     "priceLow": "Price: low to high",
@@ -455,6 +457,10 @@
       "bandLead": "They work through your video and PDF lessons, and pick up where they left off.",
       "start": "Publish the course you wish you’d had."
     },
+    "newestCourses": "Newest courses",
+    "loomTitle": ["Learn and teach,", "woven together."],
+    "loomLead": "Teachers bring the lessons and answers. Students bring the questions and progress. Together, they make a course.",
+    "loomThreads": ["Lessons", "Answers", "Questions", "Progress"],
     "topicsLabel": "Topics",
     "topics": {
       "coding": "Coding",
@@ -462,9 +468,8 @@
       "marketing": "Marketing",
       "languages": "Languages",
       "finance": "Finance",
-      "design": "Design",
       "business": "Business",
-      "data": "Data Science"
+      "data-science": "Data Science"
     },
     "features": {
       "lessons": {

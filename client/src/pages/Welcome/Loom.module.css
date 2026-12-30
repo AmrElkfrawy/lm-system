@@ -1,0 +1,146 @@
+.loom {
+  composes: band split from './Welcome.module.css';
+}
+
+/* The logo's own colors, the same in both themes. The attribute makes this win over
+   .band, whichever file loads first. */
+.loom[data-playing] {
+  --green: #0d6b4a;
+  --accent: #5fd3a3;
+  --text-muted: #d7eee4;
+  overflow: hidden;
+  margin-bottom: 24px;
+  padding-block: 36px;
+  border-color: transparent;
+  color: #fff;
+  background: var(--green);
+}
+
+.loom .drawing {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  max-width: 400px;
+  margin-inline: auto;
+}
+
+.loom h2 {
+  font-size: clamp(1.75rem, 3.5vw, 2.75rem);
+}
+
+.loom p {
+  margin: 12px 0 0;
+}
+
+/* What is here without an animation is the finished logo. The dashes read:
+   nothing, skip up to the visible part, the visible part, nothing after it. */
+.thread,
+.edge {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0 var(--skip) 5.5 999;
+}
+
+.light .thread {
+  stroke: #5fd3a3;
+}
+
+/* A line of background around each thread, so crossings can be seen */
+.edge,
+.light .edge {
+  stroke: var(--green);
+  stroke-width: 4.5;
+}
+
+.label {
+  font-size: 2.1px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #06281b;
+  opacity: 0;
+}
+
+/* Weaves, rests as the logo, fades out, and starts again */
+@media (prefers-reduced-motion: no-preference) {
+  .drawing {
+    animation: fade 0.4s 7s forwards;
+    animation-play-state: paused;
+  }
+
+  .thread,
+  .edge {
+    animation:
+      weave 0.9s calc(var(--order) * 0.18s) cubic-bezier(0.22, 1, 0.36, 1) both,
+      tighten 0.9s 2.9s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+    animation-play-state: paused;
+  }
+
+  .label {
+    animation:
+      arrive 0.9s calc(var(--order) * 0.18s) cubic-bezier(0.22, 1, 0.36, 1) both,
+      fade 0.25s 2.8s forwards;
+    animation-play-state: paused;
+  }
+
+  .cloth {
+    animation: center 0.9s 2.9s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+    animation-play-state: paused;
+  }
+
+  .loom[data-playing='true'] :is(.drawing, .thread, .edge, .label, .cloth) {
+    animation-play-state: running;
+  }
+}
+
+/* 72 is the whole length of a thread: START + END in Loom.tsx */
+@keyframes weave {
+  from {
+    stroke-dasharray: 0 0 0 999;
+  }
+
+  to {
+    stroke-dasharray: 0 0 72 999;
+  }
+}
+
+@keyframes tighten {
+  from {
+    stroke-dasharray: 0 0 72 999;
+  }
+
+  to {
+    stroke-dasharray: 0 var(--skip) 5.5 999;
+  }
+}
+
+/* Rides on its thread, at the same speed */
+@keyframes arrive {
+  from {
+    opacity: 1;
+    transform: translateX(calc(var(--side) * 72px));
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* Until the threads tighten, the cloth stands aside to leave room for the labels */
+@keyframes center {
+  from {
+    transform: translateX(calc(var(--side) * -10px));
+  }
+}

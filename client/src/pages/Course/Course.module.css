@@ -24,7 +24,7 @@
 .summary {
   composes: panel from '../../styles/panel.module.css';
   position: sticky;
-  top: 24px;
+  top: var(--sticky-top);
   grid-row: span 2;
   align-self: start;
 }

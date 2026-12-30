@@ -34,13 +34,14 @@ export const useCourses = (filters: Record<string, string>) =>
 // Course titles to suggest while someone types in the search box
 export function useCourseTitles(
   title: string,
-  { is_free }: Record<string, string>,
+  { category, is_free }: Record<string, string>,
   enabled: boolean,
 ) {
   const params = {
     title__icontains: title,
     page_size: '6',
-    // Only suggest courses that the chosen price filter would show
+    // Only suggest courses that the chosen filters would show
+    ...(category && { category }),
     ...(is_free && { is_free }),
   }
   return useQuery({

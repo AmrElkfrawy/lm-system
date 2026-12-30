@@ -10,31 +10,33 @@ import {
   ListChecks,
   Megaphone,
   MessagesSquare,
-  Palette,
   Plus,
   Send,
   Star,
   Video,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import students from '../../assets/students.webp'
 import teaching from '../../assets/teaching.webp'
 import ButtonLink from '../../components/ButtonLink/ButtonLink'
 import { homePath } from '../../features/auth/homePath'
+import CourseCard from '../../features/courses/CourseCard/CourseCard'
+import { useCategories, useCourses } from '../../features/courses/queries'
 import { useAppSelector } from '../../store/store'
 import CoursePreview from './CoursePreview'
+import Loom from './Loom'
 import styles from './Welcome.module.css'
 
-// The text is in the translations, under welcome
+// The text is in the translations, under welcome. The id is also the category's slug.
 const topics = [
   { id: 'coding', Icon: CodeXml },
   { id: 'ai', Icon: BrainCircuit },
   { id: 'marketing', Icon: Megaphone },
   { id: 'languages', Icon: Languages },
   { id: 'finance', Icon: ChartCandlestick },
-  { id: 'design', Icon: Palette },
   { id: 'business', Icon: BriefcaseBusiness },
-  { id: 'data', Icon: ChartPie },
+  { id: 'data-science', Icon: ChartPie },
 ] as const
 
 const features = [
@@ -57,6 +59,9 @@ const questions = {
 function Welcome() {
   const role = useAppSelector((state) => state.auth.session?.user.role)
   const { t } = useTranslation()
+  const { data: categories } = useCategories()
+  // The same list as the first page of /courses, so that page then opens at once
+  const newest = useCourses({}).data?.results.slice(0, 4) ?? []
 
   // Admins see the visitor's text, without the account buttons
   const reader = role === 'student' || role === 'teacher' ? role : 'visitor'
@@ -97,6 +102,24 @@ function Welcome() {
 
       <CoursePreview />
 
+      {!isTeacher && newest.length > 0 && (
+        <section className={styles.courses}>
+          <div className={styles.coursesTop}>
+            <h2 className={styles.heading}>{t('welcome.newestCourses')}</h2>
+            <ButtonLink to="/courses" variant="secondary">
+              {t('common.browseCourses')}
+            </ButtonLink>
+          </div>
+          <ul className={styles.courseGrid}>
+            {newest.map((course) => (
+              <li key={course.id}>
+                <CourseCard course={course} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className={styles.topics}>
         <h2>{text.topics}</h2>
         <div className={styles.strip}>
@@ -108,16 +131,36 @@ function Welcome() {
               aria-hidden={isCopy}
               className={styles.topicList}
             >
-              {topics.map(({ id, Icon }) => (
-                <li key={id} className={styles.topic}>
-                  <Icon size={32} aria-hidden className={styles.icon} />
-                  {t(`welcome.topics.${id}`)}
-                </li>
-              ))}
+              {topics.map(({ id, Icon }) => {
+                const category = categories?.find(({ slug }) => slug === id)
+                const topic = (
+                  <>
+                    <Icon size={32} aria-hidden className={styles.icon} />
+                    {t(`welcome.topics.${id}`)}
+                  </>
+                )
+                return (
+                  <li key={id}>
+                    {category ? (
+                      <Link
+                        to={`/courses?category=${category.id}`}
+                        tabIndex={isCopy ? -1 : undefined}
+                        className={styles.topic}
+                      >
+                        {topic}
+                      </Link>
+                    ) : (
+                      <span className={styles.topic}>{topic}</span>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           ))}
         </div>
       </section>
+
+      {!role && <Loom />}
 
       <section className={styles.band}>
         <div className={styles.split}>
