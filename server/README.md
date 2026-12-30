@@ -88,7 +88,7 @@ api/
 config/              # Django settings, ASGI/WSGI, root URLs
 ```
 
-See **[usage.md](usage.md)** for full documentation: every model, file structure rationale, user flows, and complete API reference.
+See **[usage.md](usage.md#rest-api-reference)** for full documentation: every model, file structure rationale, user flows, and complete API reference.
 
 ## API overview
 
@@ -290,7 +290,7 @@ docker compose run --rm backend sh -c "python manage.py collectstatic --noinput"
 
 ## Documentation
 
-- **[usage.md](usage.md)** — Models, architecture, flows, and complete API reference
+- **[usage.md](usage.md#rest-api-reference)** — Models, architecture, flows, and complete API reference
 - **[postman/](postman/)** — Postman collection + local environment (import and run **Auth → Login** first)
 
 ## License
