@@ -41,19 +41,6 @@
 
 Admins manage users, categories and payments in Django admin.
 
-## Tech stack
-
-| Layer           | Technology                                                               |
-| --------------- | ------------------------------------------------------------------------ |
-| Frontend        | React 19, TypeScript, Vite, React Router, TanStack Query, Redux Toolkit  |
-| Backend         | Python 3.11, Django 5.1, Django REST Framework                           |
-| Real time       | Django Channels on Daphne, Redis                                         |
-| Background jobs | Celery, Celery Beat                                                      |
-| Database        | PostgreSQL 17                                                            |
-| Integrations    | Stripe Checkout, Google sign-in                                          |
-| Infrastructure  | Docker Compose, nginx, GitHub Actions                                    |
-| Tests           | pytest, Vitest, Testing Library                                          |
-
 ## Architecture
 
 In production, everything runs in Docker, and nginx is the only container open to the outside. The services are defined in [docker-compose.prod.yml](docker-compose.prod.yml).
